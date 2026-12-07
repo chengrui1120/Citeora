@@ -1,0 +1,122 @@
+{
+  "schemaVersion": 2,
+  "status": "ok",
+  "producer": {
+    "tool": "recognize_ui_components",
+    "model": "Qwen3_5_397B_A17B_w8a8_single",
+    "invocationId": "8f20bb14-962b-4de6-a2d4-8055162570c2",
+    "createdAt": "2026-11-17T03:15:31.010Z"
+  },
+  "inputs": {
+    "image": {
+      "path": ".hvigor/smoke/screens/us1_step0.png",
+      "sha256": "588a1aeb9c1bac44dd877203bfea35b55bba48bd211707def45da66505ed4b1d"
+    },
+    "requirements": {
+      "text": "这是 HarmonyOS 文献管理应用 Citeora 的主界面截图（3120x2080 横屏）。请描述：1. 当前显示的是主界面还是其他界面；2. 主界面各区域布局（侧栏、内容区、顶栏）；3. 设置入口的位置（图标描述+大致坐标，坐标按像素给出）；4. 顶栏上有哪些可见按钮/图标及其大致坐标。",
+      "sha256": "dd842d9fb35bc0b4656b22b4901f4e8f841f802ae61968df4bc51a1ca2f793a1"
+    }
+  },
+  "analysis": {
+    "canvas": {
+      "width": 3120,
+      "height": 2080
+    },
+    "visible_components": [
+      {
+        "id": "component-1",
+        "name": "侧边导航栏",
+        "visual_evidence": "界面左侧包含“我的文库”、“订阅”、“网站”等折叠分组，以及“最近阅读”、“New Category”等列表项的垂直导航区域。",
+        "component_candidates": [
+          {
+            "name": "Navigation",
+            "confidence": 0.9,
+            "reason": "ArkUI 的 Navigation 组件常用于构建包含侧边栏（NavigationDrawer）和主内容区的应用框架，符合此处的布局结构。"
+          },
+          {
+            "name": "List",
+            "confidence": 0.8,
+            "reason": "侧边栏内的分类和文件夹项呈现为垂直列表，适合使用 List 组件实现。"
+          }
+        ]
+      },
+      {
+        "id": "component-2",
+        "name": "搜索栏",
+        "visual_evidence": "内容区域顶部有一个包含“搜索文献...”占位符文本的输入框，右侧有“添加时间”和“排序”按钮。",
+        "component_candidates": [
+          {
+            "name": "Search",
+            "confidence": 0.95,
+            "reason": "具有搜索图标（隐含）和提示文本的输入框，是典型的 Search 组件应用场景。"
+          },
+          {
+            "name": "TextInput",
+            "confidence": 0.8,
+            "reason": "基础的文本输入功能，配合右侧的按钮可组合成搜索栏。"
+          }
+        ]
+      },
+      {
+        "id": "component-3",
+        "name": "空状态提示",
+        "visual_evidence": "界面中央显示一个文件图标，下方有“暂无文献”标题和“拖入 PDF 文件...”的说明文字。",
+        "component_candidates": [
+          {
+            "name": "EmptyView",
+            "confidence": 0.9,
+            "reason": "ArkUI 中专门用于展示列表或页面为空时的状态组件，通常包含图标和提示文本。"
+          },
+          {
+            "name": "Column",
+            "confidence": 0.7,
+            "reason": "可以通过 Column 布局容器手动组合 Image 和 Text 组件来实现此效果。"
+          }
+        ]
+      },
+      {
+        "id": "component-4",
+        "name": "顶部标题栏",
+        "visual_evidence": "界面最上方显示“AAANew Category”标题，左侧有返回/菜单图标，右侧有窗口控制按钮。",
+        "component_candidates": [
+          {
+            "name": "TitleBar",
+            "confidence": 0.85,
+            "reason": "位于窗口顶部的标准标题区域，包含标题文本和导航/控制元素。"
+          },
+          {
+            "name": "Row",
+            "confidence": 0.7,
+            "reason": "可以使用 Row 容器自定义实现顶部栏的布局。"
+          }
+        ]
+      },
+      {
+        "id": "component-5",
+        "name": "底部任务栏/Dock",
+        "visual_evidence": "屏幕最底部显示一排应用程序图标（如文件夹、设置、Citeora图标等）以及右侧的系统状态信息（时间、音量等）。",
+        "component_candidates": [
+          {
+            "name": "Row",
+            "confidence": 0.9,
+            "reason": "底部图标呈水平排列，适合使用 Row 容器进行布局。"
+          },
+          {
+            "name": "Tabs",
+            "confidence": 0.6,
+            "reason": "如果这些图标代表应用内的不同主要视图，也可能对应 Tabs 组件，但此处更像是系统级 Dock。"
+          }
+        ]
+      }
+    ],
+    "global_observations": [
+      "界面采用经典的三栏式或侧边栏布局（Sidebar + Main Content），左侧为导航，右侧为主要操作区。",
+      "当前处于“AAANew Category”分类下，且该分类下没有文献，因此显示了空状态页面。",
+      "整体风格符合桌面端应用的设计规范，具有清晰的层级结构。"
+    ],
+    "uncertainties": [
+      "由于无法确定具体的代码实现，侧边栏是使用独立的 NavigationDrawer 组件还是自定义的 Column 布局存在不确定性。",
+      "底部的任务栏看起来像是操作系统（如 HarmonyOS PC 或 Windows）的系统级 Dock，而非应用内的 ArkUI 组件，但在应用全屏模式下可能由应用模拟。"
+    ]
+  }
+}

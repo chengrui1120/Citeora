@@ -1,0 +1,117 @@
+{
+  "schemaVersion": 2,
+  "status": "ok",
+  "producer": {
+    "tool": "recognize_ui_components",
+    "model": "Qwen3_5_397B_A17B_w8a8_single",
+    "invocationId": "594098d9-04cd-4910-ad90-13080474ffbc",
+    "createdAt": "2026-11-17T04:44:59.642Z"
+  },
+  "inputs": {
+    "image": {
+      "path": ".hvigor/smoke/screens/explore_main.png",
+      "sha256": "88af70cb6dee26770b9684119cfc33dc050abb3c9b1619b7b5edef88e1bb2691"
+    },
+    "requirements": {
+      "text": "这是文献管理应用 Citeora 的主界面截图（宽屏平板布局）。请识别：1) 左侧边栏的所有可点击元素及其位置（特别是\"添加文献/导入/新建\"类按钮，订阅分区旁的+按钮）2) 顶部工具栏按钮 3) 主内容区域当前显示的状态（空文献列表？有什么按钮？）4) 界面上任何能打开\"智能导入/添加文献\"对话框的入口按钮及其大致坐标。请给出所有按钮的屏幕坐标（像素）。",
+      "sha256": "c8554c84a315f3a6b1a409f9afc824cba3048e1a04b7745ff2afc9e296075be3"
+    }
+  },
+  "analysis": {
+    "canvas": {
+      "width": 3120,
+      "height": 2080
+    },
+    "visible_components": [
+      {
+        "id": "component-1",
+        "name": "侧边导航栏",
+        "visual_evidence": "界面左侧包含'我的文库'、'订阅'、'网站'等折叠分组，以及'未分类'、'回收站'等列表项，当前选中项有蓝色背景高亮。",
+        "component_candidates": [
+          {
+            "name": "NavigationDrawer",
+            "confidence": 0.9,
+            "reason": "用于展示应用的主要导航结构，支持折叠分组和层级列表，符合侧边栏特征。"
+          },
+          {
+            "name": "List",
+            "confidence": 0.8,
+            "reason": "侧边栏内部由多个列表项组成，支持选中态样式。"
+          }
+        ]
+      },
+      {
+        "id": "component-2",
+        "name": "顶部搜索栏",
+        "visual_evidence": "主内容区域顶部有一个长条形输入框，显示占位符文本'搜索文献...'，右侧有'添加时间'和'排序'按钮。",
+        "component_candidates": [
+          {
+            "name": "Search",
+            "confidence": 0.95,
+            "reason": "标准的搜索输入组件，包含输入区域和右侧的操作按钮区。"
+          },
+          {
+            "name": "TextInput",
+            "confidence": 0.8,
+            "reason": "用于接收用户输入的文本字段。"
+          }
+        ]
+      },
+      {
+        "id": "component-3",
+        "name": "空状态视图",
+        "visual_evidence": "主内容区域中央显示一个文件图标，下方文字提示'暂无文献'，并说明'拖入 PDF 文件，或点击「导入文献」添加文件'。",
+        "component_candidates": [
+          {
+            "name": "EmptyView",
+            "confidence": 0.9,
+            "reason": "用于在列表或数据为空时展示提示信息和引导操作，符合当前界面状态。"
+          },
+          {
+            "name": "Column",
+            "confidence": 0.8,
+            "reason": "通过垂直布局容器组合图标和文本提示。"
+          }
+        ]
+      },
+      {
+        "id": "component-4",
+        "name": "底部状态栏",
+        "visual_evidence": "界面最底部显示'0 篇文献'的统计信息。",
+        "component_candidates": [
+          {
+            "name": "StatusBar",
+            "confidence": 0.85,
+            "reason": "位于窗口底部，用于显示当前视图的统计摘要信息。"
+          },
+          {
+            "name": "Text",
+            "confidence": 0.9,
+            "reason": "简单的文本展示组件。"
+          }
+        ]
+      },
+      {
+        "id": "component-5",
+        "name": "窗口控制按钮",
+        "visual_evidence": "界面右上角可见最小化、最大化/还原、关闭按钮。",
+        "component_candidates": [
+          {
+            "name": "WindowControlButtons",
+            "confidence": 0.95,
+            "reason": "操作系统窗口标准的控制组件。"
+          }
+        ]
+      }
+    ],
+    "global_observations": [
+      "界面采用经典的三栏式布局（侧边栏 + 工具栏 + 内容区），适合宽屏设备。",
+      "当前处于'未分类'文件夹下，且该文件夹为空，因此展示了空状态引导。",
+      "侧边栏支持树形结构展示（如'我的文库'下的子项）。"
+    ],
+    "uncertainties": [
+      "无法确定侧边栏中'+'按钮的具体交互逻辑（是展开菜单还是直接新建），推荐组件时暂按通用按钮处理。",
+      "无法确定'导入文献'的具体触发方式（是点击文字还是隐藏的按钮），空状态区域可能包含未显式绘制的点击热区。"
+    ]
+  }
+}

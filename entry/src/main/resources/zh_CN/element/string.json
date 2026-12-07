@@ -1,0 +1,3856 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "模块描述"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "描述"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "Citeora"
+    },
+    {
+      "name": "perm_download_reason",
+      "value": "用于导入本地 PDF 和 EPUB 文档文件"
+    },
+    {
+      "name": "perm_file_access_reason",
+      "value": "用于将文献 PDF 保存到您选择的本地文件夹"
+    },
+    {
+      "name": "perm_distributed_sync_reason",
+      "value": "用于在同一华为账号的设备间同步文献库与阅读进度"
+    },
+    {
+      "name": "btn_cancel",
+      "value": "取消"
+    },
+    {
+      "name": "btn_save",
+      "value": "保存"
+    },
+    {
+      "name": "btn_confirm",
+      "value": "确定"
+    },
+    {
+      "name": "btn_delete",
+      "value": "删除"
+    },
+    {
+      "name": "btn_add",
+      "value": "添加"
+    },
+    {
+      "name": "btn_close",
+      "value": "关闭"
+    },
+    {
+      "name": "btn_retry",
+      "value": "重试"
+    },
+    {
+      "name": "btn_refresh",
+      "value": "刷新"
+    },
+    {
+      "name": "btn_start_using",
+      "value": "开始使用"
+    },
+    {
+      "name": "btn_import",
+      "value": "导入"
+    },
+    {
+      "name": "btn_doi_import",
+      "value": "DOI 导入"
+    },
+    {
+      "name": "btn_download",
+      "value": "下载中..."
+    },
+    {
+      "name": "btn_copy_to_clipboard",
+      "value": "复制到剪贴板"
+    },
+    {
+      "name": "btn_save_to_file",
+      "value": "保存到文件"
+    },
+    {
+      "name": "btn_create_and_select",
+      "value": "创建并选择"
+    },
+    {
+      "name": "btn_permanent_delete",
+      "value": "永久删除"
+    },
+    {
+      "name": "btn_empty_trash",
+      "value": "清空"
+    },
+    {
+      "name": "btn_mark_all_read",
+      "value": "全部标记已读"
+    },
+    {
+      "name": "btn_sync_now",
+      "value": "立即同步"
+    },
+    {
+      "name": "btn_reload",
+      "value": "重新加载"
+    },
+    {
+      "name": "btn_view_full_help",
+      "value": "查看完整使用帮助"
+    },
+    {
+      "name": "label_title",
+      "value": "标题"
+    },
+    {
+      "name": "label_author",
+      "value": "作者"
+    },
+    {
+      "name": "label_year",
+      "value": "年份"
+    },
+    {
+      "name": "label_journal",
+      "value": "期刊/来源"
+    },
+    {
+      "name": "label_volume",
+      "value": "卷"
+    },
+    {
+      "name": "label_issue",
+      "value": "期"
+    },
+    {
+      "name": "label_pages",
+      "value": "页码"
+    },
+    {
+      "name": "label_publisher",
+      "value": "出版商"
+    },
+    {
+      "name": "label_conference",
+      "value": "会议"
+    },
+    {
+      "name": "label_keywords",
+      "value": "关键词"
+    },
+    {
+      "name": "label_abstract",
+      "value": "摘要"
+    },
+    {
+      "name": "label_vip",
+      "value": "卷/期/页"
+    },
+    {
+      "name": "label_link",
+      "value": "链接"
+    },
+    {
+      "name": "label_file",
+      "value": "文件"
+    },
+    {
+      "name": "label_type",
+      "value": "类型"
+    },
+    {
+      "name": "label_date",
+      "value": "日期"
+    },
+    {
+      "name": "label_date_added",
+      "value": "添加时间"
+    },
+    {
+      "name": "label_date_modified",
+      "value": "修改时间"
+    },
+    {
+      "name": "label_publish_date",
+      "value": "发布日期"
+    },
+    {
+      "name": "label_publication",
+      "value": "出版物"
+    },
+    {
+      "name": "label_original_link",
+      "value": "原始链接"
+    },
+    {
+      "name": "label_pdf_link",
+      "value": "PDF 链接"
+    },
+    {
+      "name": "label_article_list",
+      "value": "文章列表"
+    },
+    {
+      "name": "label_article_detail",
+      "value": "文章详情"
+    },
+    {
+      "name": "label_literature_info",
+      "value": "文献信息"
+    },
+    {
+      "name": "label_literature_name",
+      "value": "文献名称"
+    },
+    {
+      "name": "label_name",
+      "value": "名称"
+    },
+    {
+      "name": "label_url",
+      "value": "地址"
+    },
+    {
+      "name": "label_rss_url",
+      "value": "RSS 地址"
+    },
+    {
+      "name": "label_feed_name",
+      "value": "订阅名称"
+    },
+    {
+      "name": "label_theme_name",
+      "value": "主题名称"
+    },
+    {
+      "name": "label_bg_color",
+      "value": "背景色"
+    },
+    {
+      "name": "label_fg_color",
+      "value": "字体色"
+    },
+    {
+      "name": "label_unread_retention",
+      "value": "未读文章保留"
+    },
+    {
+      "name": "label_read_retention",
+      "value": "已读文章保留"
+    },
+    {
+      "name": "label_refresh_interval",
+      "value": "自动更新间隔"
+    },
+    {
+      "name": "label_article_retention",
+      "value": "文章保留策略"
+    },
+    {
+      "name": "label_update_frequency",
+      "value": "更新频率"
+    },
+    {
+      "name": "label_current_tags",
+      "value": "当前标签"
+    },
+    {
+      "name": "label_storage_location",
+      "value": "存储位置"
+    },
+    {
+      "name": "label_internal_storage",
+      "value": "应用内部存储"
+    },
+    {
+      "name": "label_current_root_dir",
+      "value": "当前根目录: "
+    },
+    {
+      "name": "label_save_to_category",
+      "value": "保存到分类"
+    },
+    {
+      "name": "label_import_to_category",
+      "value": "导入到所选分类"
+    },
+    {
+      "name": "unit_days",
+      "value": " 天"
+    },
+    {
+      "name": "unit_minutes",
+      "value": " 分钟"
+    },
+    {
+      "name": "unit_articles",
+      "value": " 篇文献"
+    },
+    {
+      "name": "count_articles",
+      "value": "%s 篇文献"
+    },
+    {
+      "name": "no_title",
+      "value": "(无标题)"
+    },
+    {
+      "name": "unknown",
+      "value": "未知"
+    },
+    {
+      "name": "nav_my_library",
+      "value": "我的文库"
+    },
+    {
+      "name": "nav_subscriptions",
+      "value": "订阅"
+    },
+    {
+      "name": "nav_websites",
+      "value": "网站"
+    },
+    {
+      "name": "nav_all_subscriptions",
+      "value": "全部订阅"
+    },
+    {
+      "name": "nav_recently_read",
+      "value": "最近阅读"
+    },
+    {
+      "name": "nav_recently_added",
+      "value": "最近添加"
+    },
+    {
+      "name": "nav_unfiled",
+      "value": "未分类"
+    },
+    {
+      "name": "nav_trash",
+      "value": "回收站"
+    },
+    {
+      "name": "nav_library",
+      "value": "文献库"
+    },
+    {
+      "name": "nav_categories",
+      "value": "分类"
+    },
+    {
+      "name": "status_unread",
+      "value": "未读"
+    },
+    {
+      "name": "status_reading",
+      "value": "在读"
+    },
+    {
+      "name": "status_read",
+      "value": "已读"
+    },
+    {
+      "name": "itemtype_journal",
+      "value": "期刊论文"
+    },
+    {
+      "name": "itemtype_book",
+      "value": "书籍"
+    },
+    {
+      "name": "itemtype_book_section",
+      "value": "书籍章节"
+    },
+    {
+      "name": "itemtype_conference",
+      "value": "会议论文"
+    },
+    {
+      "name": "itemtype_thesis",
+      "value": "学位论文"
+    },
+    {
+      "name": "itemtype_preprint",
+      "value": "预印本"
+    },
+    {
+      "name": "itemtype_report",
+      "value": "报告"
+    },
+    {
+      "name": "itemtype_webpage",
+      "value": "网页"
+    },
+    {
+      "name": "status_all",
+      "value": "全部"
+    },
+    {
+      "name": "status_mark_read",
+      "value": "标记已读"
+    },
+    {
+      "name": "status_mark_unread",
+      "value": "标记未读"
+    },
+    {
+      "name": "status_mark_reading",
+      "value": "标记在读"
+    },
+    {
+      "name": "ctx_mark_read",
+      "value": "标记已读"
+    },
+    {
+      "name": "ctx_mark_unread",
+      "value": "标记未读"
+    },
+    {
+      "name": "ctx_view_online",
+      "value": "在线查看"
+    },
+    {
+      "name": "ctx_edit_info",
+      "value": "编辑信息"
+    },
+    {
+      "name": "ctx_add_to_category",
+      "value": "添加到分类"
+    },
+    {
+      "name": "ctx_move_to_trash",
+      "value": "移到回收站"
+    },
+    {
+      "name": "ctx_restore",
+      "value": "恢复"
+    },
+    {
+      "name": "ctx_permanent_delete",
+      "value": "永久删除"
+    },
+    {
+      "name": "ctx_open_pdf",
+      "value": "打开 PDF"
+    },
+    {
+      "name": "ctx_open_folder",
+      "value": "打开所在文件夹"
+    },
+    {
+      "name": "ctx_export_citation",
+      "value": "导出引用"
+    },
+    {
+      "name": "ctx_ai_summary",
+      "value": "AI 总结"
+    },
+    {
+      "name": "ctx_ai_summary_collection",
+      "value": "AI 批量总结本分类"
+    },
+    {
+      "name": "ctx_ai_review_collection",
+      "value": "AI 文献综述本分类"
+    },
+    {
+      "name": "ctx_ai_mindmap",
+      "value": "AI 思维导图"
+    },
+    {
+      "name": "ctx_fetch_pdf",
+      "value": "自动获取 PDF（开放获取）"
+    },
+    {
+      "name": "ctx_fetch_pdf_collection",
+      "value": "补全缺失 PDF（开放获取）"
+    },
+    {
+      "name": "ai_summary_done",
+      "value": "AI 总结已写入笔记"
+    },
+    {
+      "name": "ctx_export_collection_citation",
+      "value": "导出分类引用"
+    },
+    {
+      "name": "ctx_export_all_citation",
+      "value": "导出全部引用"
+    },
+    {
+      "name": "ctx_add_subcategory",
+      "value": "添加子分类"
+    },
+    {
+      "name": "ctx_rename",
+      "value": "重命名"
+    },
+    {
+      "name": "ctx_move_up",
+      "value": "上移"
+    },
+    {
+      "name": "ctx_move_down",
+      "value": "下移"
+    },
+    {
+      "name": "ctx_delete_category",
+      "value": "删除分类"
+    },
+    {
+      "name": "ctx_add_category",
+      "value": "添加分类"
+    },
+    {
+      "name": "ctx_add_subscription",
+      "value": "添加订阅"
+    },
+    {
+      "name": "ctx_add_website",
+      "value": "添加网站"
+    },
+    {
+      "name": "ctx_edit_subscription",
+      "value": "编辑订阅"
+    },
+    {
+      "name": "ctx_unsubscribe",
+      "value": "取消订阅"
+    },
+    {
+      "name": "ctx_refresh",
+      "value": "刷新"
+    },
+    {
+      "name": "ctx_refresh_all",
+      "value": "全部刷新"
+    },
+    {
+      "name": "ctx_mark_all_read",
+      "value": "全部标记已读"
+    },
+    {
+      "name": "ctx_delete_website",
+      "value": "删除网站"
+    },
+    {
+      "name": "ph_search_articles",
+      "value": "搜索文献..."
+    },
+    {
+      "name": "ph_search_trash",
+      "value": "搜索回收站..."
+    },
+    {
+      "name": "ph_search_literature",
+      "value": "搜索文献..."
+    },
+    {
+      "name": "ph_enter_rss_url",
+      "value": "输入 RSS/Atom 地址 (http://...)"
+    },
+    {
+      "name": "ph_feed_name_optional",
+      "value": "订阅名称 (可选, 留空自动获取)"
+    },
+    {
+      "name": "ph_enter_doi",
+      "value": "输入 DOI (如 10.1000/xyz123)"
+    },
+    {
+      "name": "ph_enter_note",
+      "value": "输入笔记内容..."
+    },
+    {
+      "name": "ph_enter_url",
+      "value": "输入网址..."
+    },
+    {
+      "name": "ph_enter_category_name",
+      "value": "输入新分类名称"
+    },
+    {
+      "name": "ph_search_or_new_tag",
+      "value": "搜索或新建标签"
+    },
+    {
+      "name": "ph_enter_website_name",
+      "value": "网站名称"
+    },
+    {
+      "name": "ph_enter_website_url",
+      "value": "网站地址 (https://...)"
+    },
+    {
+      "name": "err_website_name_url_required",
+      "value": "请输入网站名称和地址"
+    },
+    {
+      "name": "err_website_https_required",
+      "value": "仅支持添加安全的 HTTPS 网站"
+    },
+    {
+      "name": "err_website_save_failed",
+      "value": "网站保存失败"
+    },
+    {
+      "name": "ph_enter_title",
+      "value": "输入文献标题"
+    },
+    {
+      "name": "ph_enter_abstract",
+      "value": "输入摘要"
+    },
+    {
+      "name": "ph_fts_search",
+      "value": "搜索标题、作者、关键词、摘要、DOI…"
+    },
+    {
+      "name": "ph_pdf_search",
+      "value": "搜索..."
+    },
+    {
+      "name": "ph_enter_color",
+      "value": "请输入 #RRGGBB 格式的颜色值"
+    },
+    {
+      "name": "dialog_add_subscription_title",
+      "value": "添加订阅"
+    },
+    {
+      "name": "dialog_edit_subscription_title",
+      "value": "编辑订阅"
+    },
+    {
+      "name": "dialog_add_note_title",
+      "value": "添加笔记"
+    },
+    {
+      "name": "dialog_edit_note_title",
+      "value": "编辑笔记"
+    },
+    {
+      "name": "dialog_edit_literature_title",
+      "value": "编辑文献信息"
+    },
+    {
+      "name": "dialog_import_literature_title",
+      "value": "导入文献"
+    },
+    {
+      "name": "dialog_export_citation_title",
+      "value": "导出引用"
+    },
+    {
+      "name": "dialog_tag_management_title",
+      "value": "标签管理"
+    },
+    {
+      "name": "dialog_storage_settings_title",
+      "value": "设置"
+    },
+    {
+      "name": "dialog_custom_reader_theme_title",
+      "value": "自定义阅读主题"
+    },
+    {
+      "name": "dialog_help_title",
+      "value": "Citeora 使用指南"
+    },
+    {
+      "name": "dialog_delete_category_title",
+      "value": "删除分类"
+    },
+    {
+      "name": "dialog_delete_website_title",
+      "value": "删除网站"
+    },
+    {
+      "name": "dialog_unsubscribe_title",
+      "value": "取消订阅"
+    },
+    {
+      "name": "dialog_permanent_delete_title",
+      "value": "永久删除文献"
+    },
+    {
+      "name": "dialog_empty_trash_title",
+      "value": "清空回收站"
+    },
+    {
+      "name": "dialog_add_website_title",
+      "value": "添加网站"
+    },
+    {
+      "name": "empty_select_article",
+      "value": "选择一篇文章查看详情"
+    },
+    {
+      "name": "empty_select_literature",
+      "value": "选择一篇文献查看详情"
+    },
+    {
+      "name": "empty_no_articles",
+      "value": "暂无文章"
+    },
+    {
+      "name": "empty_no_articles_desc",
+      "value": "该订阅源没有文章，或尚未同步"
+    },
+    {
+      "name": "empty_loading_articles",
+      "value": "正在加载文章..."
+    },
+    {
+      "name": "empty_load_failed",
+      "value": "加载失败"
+    },
+    {
+      "name": "empty_no_literature",
+      "value": "暂无文献"
+    },
+    {
+      "name": "empty_add_to_start",
+      "value": "点击「导入文献」添加 PDF 或 EPUB 文件"
+    },
+    {
+      "name": "empty_trash",
+      "value": "回收站为空"
+    },
+    {
+      "name": "empty_trash_desc",
+      "value": "删除的文献将在这里保留 30 天"
+    },
+    {
+      "name": "empty_no_search_results",
+      "value": "无搜索结果"
+    },
+    {
+      "name": "empty_try_other_keywords",
+      "value": "尝试其他关键词"
+    },
+    {
+      "name": "empty_no_category",
+      "value": "暂无分类，请先创建分类"
+    },
+    {
+      "name": "empty_no_tags",
+      "value": "暂无标签"
+    },
+    {
+      "name": "empty_no_notes",
+      "value": "暂无笔记"
+    },
+    {
+      "name": "empty_fts_no_results",
+      "value": "未找到匹配的文献"
+    },
+    {
+      "name": "empty_fts_try_other",
+      "value": "尝试其他关键词或检查拼写"
+    },
+    {
+      "name": "empty_fts_start",
+      "value": "输入关键词开始全文搜索"
+    },
+    {
+      "name": "empty_fts_supports",
+      "value": "支持标题、作者、关键词、摘要、DOI、期刊名"
+    },
+    {
+      "name": "empty_no_subscriptions",
+      "value": "暂无订阅内容"
+    },
+    {
+      "name": "empty_no_subscriptions_desc",
+      "value": "添加 RSS 订阅源以获取最新学术动态和文章推送。"
+    },
+    {
+      "name": "empty_add_rss",
+      "value": "添加 RSS 订阅源..."
+    },
+    {
+      "name": "empty_select_subscription",
+      "value": "选择订阅源"
+    },
+    {
+      "name": "empty_click_subscription",
+      "value": "点击左侧树中的订阅源查看文章内容"
+    },
+    {
+      "name": "empty_welcome",
+      "value": "欢迎使用 Citeora"
+    },
+    {
+      "name": "empty_welcome_desc",
+      "value": "集中管理文献 — 导入、整理、阅读注记"
+    },
+    {
+      "name": "empty_add_first_subscription",
+      "value": "添加第一个订阅"
+    },
+    {
+      "name": "empty_select_node",
+      "value": "选择左侧的节点"
+    },
+    {
+      "name": "empty_click_node",
+      "value": "点击左侧树中的订阅源或分类查看内容"
+    },
+    {
+      "name": "empty_select_article_detail",
+      "value": "选择文章查看详情"
+    },
+    {
+      "name": "empty_click_article_detail",
+      "value": "在中间列表中点击文章以查看详细内容"
+    },
+    {
+      "name": "empty_no_literature_in_category",
+      "value": "该分类下没有文献"
+    },
+    {
+      "name": "empty_page_load_failed",
+      "value": "页面暂时无法加载"
+    },
+    {
+      "name": "msg_fetching_feed",
+      "value": "正在获取订阅源..."
+    },
+    {
+      "name": "msg_fetching_metadata",
+      "value": "正在从 Crossref 获取元数据..."
+    },
+    {
+      "name": "msg_identifying",
+      "value": "正在识别文献标识..."
+    },
+    {
+      "name": "msg_saving",
+      "value": "正在保存..."
+    },
+    {
+      "name": "msg_migrating",
+      "value": "正在迁移文献文件..."
+    },
+    {
+      "name": "msg_processing_library",
+      "value": "正在处理文库，请勿关闭软件..."
+    },
+    {
+      "name": "msg_filling_authors",
+      "value": "正在补全作者信息"
+    },
+    {
+      "name": "msg_added_to_library",
+      "value": "已添加到文库"
+    },
+    {
+      "name": "msg_added_to_library_failed",
+      "value": "添加到文库失败"
+    },
+    {
+      "name": "msg_status_update_failed",
+      "value": "更新阅读状态失败"
+    },
+    {
+      "name": "btn_continue",
+      "value": "继续"
+    },
+    {
+      "name": "msg_storage_nopersist_hint",
+      "value": "已使用所选文件夹。本设备无法跨重启保持授权，重启应用后需重新选择文献目录"
+    },
+    {
+      "name": "settings_storage_internal",
+      "value": "内部存储"
+    },
+    {
+      "name": "settings_storage_external",
+      "value": "外部文件夹"
+    },
+    {
+      "name": "settings_storage_internal_desc",
+      "value": "应用沙箱内，随应用卸载一并删除"
+    },
+    {
+      "name": "welcome_mode_external_desc",
+      "value": "从设备中选择一个文件夹作为文献库，PDF 保存在你选择的位置"
+    },
+    {
+      "name": "welcome_btn_start",
+      "value": "开始使用"
+    },
+    {
+      "name": "settings_sync_title",
+      "value": "多端同步"
+    },
+    {
+      "name": "settings_account_title",
+      "value": "华为账号"
+    },
+    {
+      "name": "rpane_detail",
+      "value": "详情"
+    },
+    {
+      "name": "rpane_notes",
+      "value": "笔记"
+    },
+    {
+      "name": "notes_filter_all",
+      "value": "全部"
+    },
+    {
+      "name": "notes_filter_item",
+      "value": "本文献"
+    },
+    {
+      "name": "notes_filter_standalone",
+      "value": "独立"
+    },
+    {
+      "name": "notes_quick_hint",
+      "value": "记录想法，支持 Markdown"
+    },
+    {
+      "name": "notes_save",
+      "value": "保存"
+    },
+    {
+      "name": "notes_empty",
+      "value": "还没有笔记"
+    },
+    {
+      "name": "notes_select_article",
+      "value": "点击左侧文献，在此记录该文献的笔记"
+    },
+    {
+      "name": "rpane_ai",
+      "value": "AI"
+    },
+    {
+      "name": "ai_summarizing",
+      "value": "正在总结…"
+    },
+    {
+      "name": "ai_summarize",
+      "value": "总结"
+    },
+    {
+      "name": "ai_thinking",
+      "value": "思考中…"
+    },
+    {
+      "name": "ai_config_enable_label",
+      "value": "启用 AI"
+    },
+    {
+      "name": "ai_config_enable_desc",
+      "value": "开启后可使用 AI 问答、总结、审阅与 LLM 翻译"
+    },
+    {
+      "name": "ai_cfg_url",
+      "value": "服务地址 (如 https://api.openai.com/v1)"
+    },
+    {
+      "name": "ai_cfg_key",
+      "value": "API Key"
+    },
+    {
+      "name": "ai_endpoint_list",
+      "value": "端点"
+    },
+    {
+      "name": "ai_endpoint_add",
+      "value": "+ 新增端点"
+    },
+    {
+      "name": "ai_endpoint_delete",
+      "value": "删除此端点"
+    },
+    {
+      "name": "ai_cfg_name",
+      "value": "端点名称"
+    },
+    {
+      "name": "ai_cfg_keys",
+      "value": "API Key（多个用英文逗号分隔，自动轮换）"
+    },
+    {
+      "name": "ai_temperature",
+      "value": "Temperature（留空默认）"
+    },
+    {
+      "name": "ai_max_tokens",
+      "value": "Max Tokens（留空默认）"
+    },
+    {
+      "name": "ai_prompt_hint",
+      "value": "自定义总结提示词（留空用内置学术模板）"
+    },
+    {
+      "name": "ai_prompt_save",
+      "value": "保存提示词"
+    },
+    {
+      "name": "ai_prompt_summary",
+      "value": "总结提示词"
+    },
+    {
+      "name": "ai_prompt_mindmap",
+      "value": "思维导图提示词"
+    },
+    {
+      "name": "ai_prompt_reset",
+      "value": "恢复默认"
+    },
+    {
+      "name": "ai_cfg_model",
+      "value": "模型 (如 gpt-4o-mini)"
+    },
+    {
+      "name": "ai_cfg_save",
+      "value": "保存"
+    },
+    {
+      "name": "ai_cfg_saved",
+      "value": "已保存"
+    },
+    {
+      "name": "ai_role_user",
+      "value": "我"
+    },
+    {
+      "name": "ai_role_assistant",
+      "value": "AI"
+    },
+    {
+      "name": "ai_input_hint",
+      "value": "输入追问…"
+    },
+    {
+      "name": "ai_send",
+      "value": "发送"
+    },
+    {
+      "name": "ai_need_config",
+      "value": "未配置 AI 服务，请先填写右侧配置"
+    },
+    {
+      "name": "notes_autosave_hint",
+      "value": "停顿自动保存"
+    },
+    {
+      "name": "notes_done",
+      "value": "完成"
+    },
+    {
+      "name": "mindmap_title",
+      "value": "思维导图"
+    },
+    {
+      "name": "notes_link_current",
+      "value": "关联本文献"
+    },
+    {
+      "name": "settings_ai_title",
+      "value": "AI 服务（优化中）"
+    },
+    {
+      "name": "settings_ai_subtitle",
+      "value": "配置总结与对话使用的模型"
+    },
+    {
+      "name": "ai_fetch_models",
+      "value": "拉取模型"
+    },
+    {
+      "name": "ai_test_btn",
+      "value": "测试连接"
+    },
+    {
+      "name": "ai_test_ok",
+      "value": "连接正常"
+    },
+    {
+      "name": "ai_testing",
+      "value": "测试中…"
+    },
+    {
+      "name": "ai_pick_model",
+      "value": "点击选择模型："
+    },
+    {
+      "name": "ai_models_found",
+      "value": "已找到模型"
+    },
+    {
+      "name": "ai_test_empty",
+      "value": "端点未返回模型"
+    },
+    {
+      "name": "ai_route_strategy",
+      "value": "路由策略"
+    },
+    {
+      "name": "ai_max_switch",
+      "value": "最大切换次数"
+    },
+    {
+      "name": "ai_copy_report",
+      "value": "复制详情"
+    },
+    {
+      "name": "settings_account_login_failed",
+      "value": "未完成登录，请确认设备已登录华为账号且应用已开通账号服务"
+    },
+    {
+      "name": "settings_account_subtitle",
+      "value": "点击一键登录，用于多端识别"
+    },
+    {
+      "name": "settings_sync_subtitle",
+      "value": "同华为账号设备间同步文献库"
+    },
+    {
+      "name": "settings_sync_now",
+      "value": "立即同步"
+    },
+    {
+      "name": "settings_sync_now_subtitle",
+      "value": "同步元数据到信任环设备"
+    },
+    {
+      "name": "settings_sync_done",
+      "value": "同步完成"
+    },
+    {
+      "name": "settings_sync_failed",
+      "value": "同步失败，请检查网络与账号"
+    },
+    {
+      "name": "settings_sync_permission_denied",
+      "value": "未获得同步授权"
+    },
+    {
+      "name": "msg_switch_internal_title",
+      "value": "切换到内部存储？"
+    },
+    {
+      "name": "msg_switch_internal_msg",
+      "value": "将把全部 PDF 从外部文件夹复制回应用内部存储，完成后外部文件夹中的文库数据会被清理。数据量较大时需要一些时间。"
+    },
+    {
+      "name": "msg_word_imported",
+      "value": "新增"
+    },
+    {
+      "name": "msg_word_duplicate",
+      "value": "重复"
+    },
+    {
+      "name": "msg_word_failed",
+      "value": "失败"
+    },
+    {
+      "name": "msg_moved_to_trash",
+      "value": "已移到回收站，将保留 30 天"
+    },
+    {
+      "name": "msg_moved_to_trash_external",
+      "value": "已移到回收站，外部目录稍后重新同步"
+    },
+    {
+      "name": "msg_move_to_trash_failed",
+      "value": "移到回收站失败，请重试"
+    },
+    {
+      "name": "msg_restored",
+      "value": "文献已恢复到原分类"
+    },
+    {
+      "name": "msg_restored_external",
+      "value": "文献已恢复，外部目录稍后重新同步"
+    },
+    {
+      "name": "msg_restore_failed",
+      "value": "恢复失败，请重试"
+    },
+    {
+      "name": "msg_permanent_delete_confirm",
+      "value": "永久删除后文献无法恢复，是否继续？"
+    },
+    {
+      "name": "msg_empty_trash_confirm",
+      "value": "回收站中的全部文献将被永久删除且无法恢复，是否继续？"
+    },
+    {
+      "name": "msg_file_delete_later",
+      "value": "文件暂时无法删除，已保留记录供下次重试"
+    },
+    {
+      "name": "msg_permanent_deleted",
+      "value": "文献已永久删除"
+    },
+    {
+      "name": "msg_permanent_delete_failed",
+      "value": "永久删除失败，请重试"
+    },
+    {
+      "name": "msg_empty_trash_failed",
+      "value": "清空回收站失败，请重试"
+    },
+    {
+      "name": "msg_copied_to_clipboard",
+      "value": "已复制到剪贴板"
+    },
+    {
+      "name": "msg_copy_failed",
+      "value": "复制失败"
+    },
+    {
+      "name": "msg_all_authors_filled",
+      "value": "所有文献均已有作者信息"
+    },
+    {
+      "name": "msg_fill_authors_done",
+      "value": "补全完成：%s 篇成功，%s 篇未找到"
+    },
+    {
+      "name": "msg_fill_authors_failed",
+      "value": "补全作者信息失败"
+    },
+    {
+      "name": "msg_added_to_category",
+      "value": "已添加到分类并同步文件夹"
+    },
+    {
+      "name": "msg_no_local_attachment",
+      "value": "该文献没有本地附件"
+    },
+    {
+      "name": "msg_cloud_pdf_fetching",
+      "value": "正在从云端拉取 PDF…"
+    },
+    {
+      "name": "msg_cloud_pdf_pulled",
+      "value": "PDF 已下载"
+    },
+    {
+      "name": "msg_pdf_download_failed_metadata_saved",
+      "value": "PDF 下载失败，但元数据已保存"
+    },
+    {
+      "name": "msg_first_select_storage",
+      "value": "首次使用需要先选择文献存储位置"
+    },
+    {
+      "name": "msg_subscription_not_found",
+      "value": "订阅不存在"
+    },
+    {
+      "name": "msg_category_deleted_unfiled",
+      "value": "分类已删除，文献已转入「未分类」"
+    },
+    {
+      "name": "msg_category_deleted_sync_failed",
+      "value": "数据库已更新，但文献文件夹同步失败"
+    },
+    {
+      "name": "msg_category_delete_failed",
+      "value": "删除分类失败，请重试"
+    },
+    {
+      "name": "msg_category_saved_sync_failed",
+      "value": "分类已保存，但文件夹或元数据同步失败"
+    },
+    {
+      "name": "msg_delete_custom_theme",
+      "value": "删除自定义主题"
+    },
+    {
+      "name": "msg_export_citation_failed",
+      "value": "导出引用失败"
+    },
+    {
+      "name": "err_enter_rss_url",
+      "value": "请输入 RSS 地址"
+    },
+    {
+      "name": "err_url_must_http",
+      "value": "地址必须以 http:// 或 https:// 开头"
+    },
+    {
+      "name": "err_save_feed_exists",
+      "value": "保存订阅失败, 该地址可能已存在"
+    },
+    {
+      "name": "err_fetch_feed_failed",
+      "value": "获取订阅失败: "
+    },
+    {
+      "name": "err_enter_doi_or_link",
+      "value": "请输入 DOI 或论文链接"
+    },
+    {
+      "name": "err_cannot_fetch_info",
+      "value": "无法获取文献信息，请检查输入是否为有效的 DOI 或论文页面链接"
+    },
+    {
+      "name": "err_doi_empty",
+      "value": "DOI 不能为空"
+    },
+    {
+      "name": "err_doi_not_found",
+      "value": "未找到该 DOI 对应的元数据"
+    },
+    {
+      "name": "err_fetch_metadata_failed",
+      "value": "获取元数据失败: "
+    },
+    {
+      "name": "err_title_required",
+      "value": "标题不能为空"
+    },
+    {
+      "name": "err_year_format",
+      "value": "年份应为 1 至 4 位数字"
+    },
+    {
+      "name": "err_save_failed",
+      "value": "保存失败："
+    },
+    {
+      "name": "err_category_name_required",
+      "value": "请输入分类名称"
+    },
+    {
+      "name": "err_create_category_failed",
+      "value": "新建分类失败"
+    },
+    {
+      "name": "err_create_category_first",
+      "value": "请先新建分类"
+    },
+    {
+      "name": "err_select_import_category",
+      "value": "请选择导入分类"
+    },
+    {
+      "name": "err_category_save_sync_failed",
+      "value": "分类已保存，但文件夹或元数据同步失败"
+    },
+    {
+      "name": "err_category_save_failed",
+      "value": "保存分类失败"
+    },
+    {
+      "name": "err_pdf_chunk_invalid",
+      "value": "PDF 数据分块参数无效"
+    },
+    {
+      "name": "err_pdf_chunk_mismatch",
+      "value": "PDF 数据分块总数不一致"
+    },
+    {
+      "name": "err_pdf_download_timeout",
+      "value": "PDF 下载超时，30秒内未收到数据"
+    },
+    {
+      "name": "err_pdf_empty_oversize",
+      "value": "PDF 文件为空或超过可导入大小"
+    },
+    {
+      "name": "err_pdf_not_pdf",
+      "value": "下载的内容不是 PDF 文件"
+    },
+    {
+      "name": "err_pdf_save_failed",
+      "value": "PDF 文件保存失败"
+    },
+    {
+      "name": "err_pdf_download_failed",
+      "value": "PDF 下载失败"
+    },
+    {
+      "name": "err_server_status",
+      "value": "服务器返回状态码 %s"
+    },
+    {
+      "name": "err_feed_empty",
+      "value": "订阅源返回空内容"
+    },
+    {
+      "name": "err_not_xml",
+      "value": "返回内容不是 XML 格式，可能不是有效的 RSS 地址"
+    },
+    {
+      "name": "err_xml_parse_failed",
+      "value": "XML 解析失败: "
+    },
+    {
+      "name": "err_cannot_preserve_pdf",
+      "value": "无法保留待删除文献的 PDF，已取消移入回收站"
+    },
+    {
+      "name": "err_folder_picker_unsupported",
+      "value": "此设备不支持文件夹选择: "
+    },
+    {
+      "name": "err_no_valid_export_location",
+      "value": "未选择有效的导出位置"
+    },
+    {
+      "name": "err_not_citeora_package",
+      "value": "所选文件夹不是 Citeora 文库包：缺少 library.json"
+    },
+    {
+      "name": "err_unsupported_package_format",
+      "value": "文库包格式或版本不受支持"
+    },
+    {
+      "name": "err_no_rdf_found",
+      "value": "未找到 Zotero RDF 文件。请在 Zotero 中选择“导出文库 → Zotero RDF”，然后选择导出的 .rdf 文件"
+    },
+    {
+      "name": "err_rdf_no_records",
+      "value": "RDF 中没有找到可导入的 Zotero 文献记录（已识别 %s 个资源、%s 个 Zotero 类型）"
+    },
+    {
+      "name": "err_no_metadata_json",
+      "value": "未找到可恢复的 metadata.json 文献记录"
+    },
+    {
+      "name": "err_no_valid_target_folder",
+      "value": "未选择有效的目标文件夹"
+    },
+    {
+      "name": "err_location_inside_library",
+      "value": "新位置不能位于当前文库目录内部"
+    },
+    {
+      "name": "err_import_failed",
+      "value": "导入失败："
+    },
+    {
+      "name": "err_export_failed",
+      "value": "导出失败："
+    },
+    {
+      "name": "transfer_export_done",
+      "value": "导出完成：%s 篇文献、%s 个附件"
+    },
+    {
+      "name": "transfer_export_done_with_missing",
+      "value": "导出完成：%s 篇文献、%s 个附件，%s 个缺失附件未导出"
+    },
+    {
+      "name": "transfer_zotero_done",
+      "value": "Zotero 导入完成：新增 %s 篇，合并 %s 篇，导入 %s 个 PDF"
+    },
+    {
+      "name": "transfer_zotero_missing_pdfs",
+      "value": "；RDF 引用 %s 个 PDF，其中 %s 个未随导出包提供"
+    },
+    {
+      "name": "transfer_zotero_linked_paths",
+      "value": "链接附件路径 %s"
+    },
+    {
+      "name": "transfer_zotero_stored_paths",
+      "value": "Zotero 存储路径 %s"
+    },
+    {
+      "name": "transfer_zotero_absolute_paths",
+      "value": "本机绝对路径 %s"
+    },
+    {
+      "name": "transfer_zotero_other_paths",
+      "value": "外部或非便携路径 %s"
+    },
+    {
+      "name": "transfer_zotero_failed",
+      "value": "Zotero 导入失败："
+    },
+    {
+      "name": "transfer_legacy_done",
+      "value": "旧目录恢复完成：新增 %s 篇，合并 %s 篇，恢复 %s 个附件"
+    },
+    {
+      "name": "transfer_legacy_done_with_failed",
+      "value": "，失败 %s 项"
+    },
+    {
+      "name": "transfer_import_done",
+      "value": "导入完成：新增 %s 篇，合并 %s 篇，导入 %s 个附件"
+    },
+    {
+      "name": "transfer_import_incomplete",
+      "value": "导入未完成，请检查文库目录权限和数据文件"
+    },
+    {
+      "name": "transfer_switch_failed_partial",
+      "value": "切换失败：%s 个附件未能复制，原位置保持不变"
+    },
+    {
+      "name": "transfer_switch_partial_success",
+      "value": "附件已迁移，但类别目录或元数据生成失败，请重新选择该文件夹进行修复"
+    },
+    {
+      "name": "transfer_switch_done",
+      "value": "切换完成：已迁移 %s 个附件，分类目录已直接写入所选文件夹"
+    },
+    {
+      "name": "transfer_switch_done_partial",
+      "value": "已迁移 %s 个附件，但旧文库数据未完全清理"
+    },
+    {
+      "name": "smart_import_existing",
+      "value": "文献已存在"
+    },
+    {
+      "name": "smart_import_failed",
+      "value": "导入失败"
+    },
+    {
+      "name": "smart_import_pdf_acquired",
+      "value": "PDF 已获取"
+    },
+    {
+      "name": "smart_import_pdf_downloading",
+      "value": "正在下载 PDF..."
+    },
+    {
+      "name": "smart_import_no_pdf",
+      "value": "未获取到 PDF（仅保存元数据）"
+    },
+    {
+      "name": "smart_import_cannot_identify",
+      "value": "无法识别导入内容"
+    },
+    {
+      "name": "smart_import_already_exists_desc",
+      "value": "文献已存在，可将它添加到所选分类"
+    },
+    {
+      "name": "smart_import_fetch_info_failed",
+      "value": "获取文献信息失败"
+    },
+    {
+      "name": "smart_import_network_failed",
+      "value": "网络请求失败"
+    },
+    {
+      "name": "smart_import_existing_has_pdf",
+      "value": "文献已有 PDF"
+    },
+    {
+      "name": "smart_import_pdf_acquired_desc",
+      "value": "PDF 已获取"
+    },
+    {
+      "name": "smart_import_no_pdf_desc",
+      "value": "未获取到 PDF"
+    },
+    {
+      "name": "smart_import_parsing_bibtex",
+      "value": "正在解析 BibTeX…"
+    },
+    {
+      "name": "smart_import_no_valid_bibtex",
+      "value": "没有找到有效的 BibTeX 条目"
+    },
+    {
+      "name": "smart_import_bibtex_parse_failed",
+      "value": "BibTeX 解析失败"
+    },
+    {
+      "name": "storage_change_folder",
+      "value": "更换文件夹（自动迁移）"
+    },
+    {
+      "name": "storage_select_external",
+      "value": "选择外部文件夹（自动迁移）"
+    },
+    {
+      "name": "storage_non_pc_notice",
+      "value": "非 PC 端仅支持内部存储"
+    },
+    {
+      "name": "storage_non_pc_notice_detail",
+      "value": "手机、平板等非 PC 设备仅支持应用内部存储；如需迁移数据，请使用文献库导出/导入功能。"
+    },
+    {
+      "name": "storage_library_transfer",
+      "value": "文库迁移与恢复"
+    },
+    {
+      "name": "storage_export_library",
+      "value": "导出整库"
+    },
+    {
+      "name": "storage_import_library",
+      "value": "导入整库"
+    },
+    {
+      "name": "storage_import_zotero_rdf",
+      "value": "导入 Zotero 文库（RDF）"
+    },
+    {
+      "name": "storage_import_endnote_xml",
+      "value": "导入 EndNote 文库（XML）"
+    },
+    {
+      "name": "storage_endnote_hint",
+      "value": "先在 EndNote 中将附件转换为相对链接，再把 XML 导出到对应 .Data 文件夹并选择该文件夹。"
+    },
+    {
+      "name": "transfer_endnote_failed",
+      "value": "EndNote 导入失败：%s"
+    },
+    {
+      "name": "storage_rdf_ref_pdfs",
+      "value": "RDF 引用 %s 个 PDF，%s 个未随导出包提供"
+    },
+    {
+      "name": "storage_items_preserved",
+      "value": "文献条目已保留，修复后重新导入即可补齐附件。"
+    },
+    {
+      "name": "storage_collapse_steps",
+      "value": "收起处理步骤"
+    },
+    {
+      "name": "storage_how_to_fix_pdfs",
+      "value": "如何补齐这些 PDF"
+    },
+    {
+      "name": "storage_step1",
+      "value": "1. 在 Zotero 中双击缺失条目的 PDF..."
+    },
+    {
+      "name": "storage_step2_linked",
+      "value": "2. 对链接附件..."
+    },
+    {
+      "name": "storage_step2_zotero_broken",
+      "value": "2. 若 Zotero 也打不开附件..."
+    },
+    {
+      "name": "storage_step3_stored",
+      "value": "3. 存储附件缺失..."
+    },
+    {
+      "name": "storage_step4_reexport",
+      "value": "4. 重新选择“导出文库...”"
+    },
+    {
+      "name": "storage_step5_copy",
+      "value": "5. 完整复制包含 .rdf 和 files 的外层文件夹..."
+    },
+    {
+      "name": "storage_save_location",
+      "value": "保存位置："
+    },
+    {
+      "name": "pdf_loading",
+      "value": "加载 PDF 中..."
+    },
+    {
+      "name": "pdf_prev_page",
+      "value": "上一页"
+    },
+    {
+      "name": "pdf_next_page",
+      "value": "下一页"
+    },
+    {
+      "name": "pdf_close_current",
+      "value": "关闭当前 PDF"
+    },
+    {
+      "name": "pdf_close_others",
+      "value": "关闭其他 PDF"
+    },
+    {
+      "name": "pdf_close_all",
+      "value": "关闭全部 PDF"
+    },
+    {
+      "name": "pdf_fit_width",
+      "value": "适合宽度"
+    },
+    {
+      "name": "pdf_more_tools",
+      "value": "更多 PDF 工具"
+    },
+    {
+      "name": "pdf_single_scroll",
+      "value": "单页滚动"
+    },
+    {
+      "name": "pdf_dual_scroll",
+      "value": "双页滚动"
+    },
+    {
+      "name": "pdf_highlight_color",
+      "value": "标注颜色"
+    },
+    {
+      "name": "pdf_reader_theme",
+      "value": "阅读主题"
+    },
+    {
+      "name": "pdf_add_custom_theme",
+      "value": "添加自定义主题…"
+    },
+    {
+      "name": "pdf_theme_original",
+      "value": "原始"
+    },
+    {
+      "name": "pdf_theme_snow",
+      "value": "雪色"
+    },
+    {
+      "name": "pdf_theme_sepia",
+      "value": "棕褐"
+    },
+    {
+      "name": "pdf_custom_theme",
+      "value": "自定义主题"
+    },
+    {
+      "name": "pdf_viewer_released",
+      "value": "PDF 已释放"
+    },
+    {
+      "name": "pdf_viewer_invalid_size",
+      "value": "PDF 文件大小无效"
+    },
+    {
+      "name": "pdf_viewer_transferring",
+      "value": "正在传输本地 PDF…"
+    },
+    {
+      "name": "pdf_viewer_not_started",
+      "value": "PDF 传输尚未开始"
+    },
+    {
+      "name": "pdf_viewer_wrong_order",
+      "value": "PDF 分块顺序错误"
+    },
+    {
+      "name": "pdf_viewer_overflow",
+      "value": "PDF 数据超过预期大小"
+    },
+    {
+      "name": "pdf_viewer_parsing",
+      "value": "正在解析本地 PDF…"
+    },
+    {
+      "name": "pdf_viewer_incomplete",
+      "value": "PDF 数据传输不完整"
+    },
+    {
+      "name": "pdf_viewer_load_failed_prefix",
+      "value": "PDF 加载失败："
+    },
+    {
+      "name": "pdf_text_annotation",
+      "value": "文字批注"
+    },
+    {
+      "name": "pdf_delete_annotation",
+      "value": "删除标注"
+    },
+    {
+      "name": "pdf_change_color",
+      "value": "修改颜色"
+    },
+    {
+      "name": "pdf_copy_text",
+      "value": "复制文本"
+    },
+    {
+      "name": "pdf_highlight",
+      "value": "高亮"
+    },
+    {
+      "name": "pdf_underline",
+      "value": "下划线"
+    },
+    {
+      "name": "pdf_note",
+      "value": "注释"
+    },
+    {
+      "name": "pdf_text",
+      "value": "文字"
+    },
+    {
+      "name": "pdf_area_annotation",
+      "value": "区域标注"
+    },
+    {
+      "name": "pdf_ink",
+      "value": "手绘"
+    },
+    {
+      "name": "pdf_zoom_in",
+      "value": "放大"
+    },
+    {
+      "name": "pdf_zoom_out",
+      "value": "缩小"
+    },
+    {
+      "name": "pdf_annotation",
+      "value": "注释"
+    },
+    {
+      "name": "pdf_copy",
+      "value": "复制"
+    },
+    {
+      "name": "pdf_select_all",
+      "value": "选择全部"
+    },
+    {
+      "name": "pdf_preview_text",
+      "value": "Aa  文献预览"
+    },
+    {
+      "name": "help_quick_start",
+      "value": "快速开始"
+    },
+    {
+      "name": "help_import_migration",
+      "value": "导入与迁移"
+    },
+    {
+      "name": "help_organization",
+      "value": "文献整理"
+    },
+    {
+      "name": "help_websites_subscriptions",
+      "value": "网站与订阅"
+    },
+    {
+      "name": "help_pdf_reading",
+      "value": "PDF 阅读与注记"
+    },
+    {
+      "name": "help_files_trash",
+      "value": "文件、回收站与备份"
+    },
+    {
+      "name": "help_faq",
+      "value": "常见问题"
+    },
+    {
+      "name": "help_reopen_tip",
+      "value": "以后可点击左侧“文献库”标题旁的问号图标再次打开本指南"
+    },
+    {
+      "name": "help_qstart_step1_title",
+      "value": "导入文献"
+    },
+    {
+      "name": "help_qstart_step1_detail",
+      "value": "将 PDF/EPUB 文件拖入应用，或点击“导入”选择文件。支持批量导入。"
+    },
+    {
+      "name": "help_qstart_step2_title",
+      "value": "按分类整理"
+    },
+    {
+      "name": "help_qstart_step2_detail",
+      "value": "右键侧边栏创建分类，拖拽文献到分类中整理。"
+    },
+    {
+      "name": "help_qstart_step3_title",
+      "value": "阅读与注记"
+    },
+    {
+      "name": "help_qstart_step3_detail",
+      "value": "双击文献打开 PDF 阅读器，使用工具栏高亮、批注、切换主题。"
+    },
+    {
+      "name": "help_import_step1_title",
+      "value": "拖放导入"
+    },
+    {
+      "name": "help_import_step1_detail",
+      "value": "直接将 PDF/EPUB 文件拖入应用窗口，自动提取元数据。"
+    },
+    {
+      "name": "help_import_step2_title",
+      "value": "DOI 导入"
+    },
+    {
+      "name": "help_import_step2_detail",
+      "value": "在编辑对话框中输入 DOI，自动从 Crossref 获取元数据。"
+    },
+    {
+      "name": "help_import_step3_title",
+      "value": "Zotero 迁移"
+    },
+    {
+      "name": "help_import_step3_detail",
+      "value": "在 Zotero 中导出为 RDF（含文件），通过存储设置导入。"
+    },
+    {
+      "name": "help_org_step1_title",
+      "value": "创建分类"
+    },
+    {
+      "name": "help_org_step1_detail",
+      "value": "右键侧边栏选择“添加分类”，支持嵌套子分类。"
+    },
+    {
+      "name": "help_org_step2_title",
+      "value": "管理标签"
+    },
+    {
+      "name": "help_org_step2_detail",
+      "value": "点击文献详情中的标签区域，添加或创建标签。"
+    },
+    {
+      "name": "help_web_step1_title",
+      "value": "添加网站"
+    },
+    {
+      "name": "help_web_step1_detail",
+      "value": "右键“网站”节点，添加内置或自定义网站进行浏览。"
+    },
+    {
+      "name": "help_web_step2_title",
+      "value": "订阅源"
+    },
+    {
+      "name": "help_web_step2_detail",
+      "value": "添加 RSS/Atom 订阅源，跟踪期刊和仓储的新文章。"
+    },
+    {
+      "name": "help_pdf_step1_title",
+      "value": "高亮与批注"
+    },
+    {
+      "name": "help_pdf_step1_detail",
+      "value": "选中 PDF 文字进行高亮，使用工具栏添加笔记和更换颜色。"
+    },
+    {
+      "name": "help_pdf_step2_title",
+      "value": "阅读主题"
+    },
+    {
+      "name": "help_pdf_step2_detail",
+      "value": "在原始、雪色、棕褐主题间切换，或创建自定义主题。"
+    },
+    {
+      "name": "help_files_step1_title",
+      "value": "外部存储"
+    },
+    {
+      "name": "help_files_step1_detail",
+      "value": "将文库移至外部文件夹，在应用沙箱外也能访问。"
+    },
+    {
+      "name": "help_files_step2_title",
+      "value": "备份恢复"
+    },
+    {
+      "name": "help_files_step2_detail",
+      "value": "通过存储设置导出/导入整库，用于备份或迁移。"
+    },
+    {
+      "name": "help_faq_q1",
+      "value": "问：PDF 文件存储在哪里？"
+    },
+    {
+      "name": "help_faq_a1",
+      "value": "答：默认在应用沙箱内，可通过存储设置切换到外部文件夹。"
+    },
+    {
+      "name": "help_faq_q2",
+      "value": "问：如何从 Zotero 导入？"
+    },
+    {
+      "name": "help_faq_a2",
+      "value": "答：在 Zotero 中导出为“Zotero RDF”，然后通过设置选择导出的 .rdf 文件。"
+    },
+    {
+      "name": "help_faq_q3",
+      "value": "问：能否跨设备同步？"
+    },
+    {
+      "name": "help_faq_a3",
+      "value": "答：使用导出/导入整库手动转移，或将文库存储在云同步的外部文件夹上。"
+    },
+    {
+      "name": "citation_articles_count",
+      "value": "%s 篇文献"
+    },
+    {
+      "name": "citation_export_desc",
+      "value": "当前分类/筛选下的 %s 篇文献将合并导出"
+    },
+    {
+      "name": "citation_saved_file",
+      "value": "已保存 %s 篇文献的引用"
+    },
+    {
+      "name": "citation_save_failed",
+      "value": "保存失败"
+    },
+    {
+      "name": "citation_clipboard_too_large",
+      "value": "引用数量过多，无法复制到剪贴板，请改为保存到文件。"
+    },
+    {
+      "name": "citation_export_selection_too_large",
+      "value": "该类别文献过多，无法进行交互式引用导出，请缩小选择范围。"
+    },
+    {
+      "name": "citation_total_results",
+      "value": "共 %s 条结果"
+    },
+    {
+      "name": "tag_new_tag_prefix",
+      "value": "新建标签「"
+    },
+    {
+      "name": "tag_new_tag_suffix",
+      "value": "」"
+    },
+    {
+      "name": "tag_new_tag",
+      "value": "新建标签「%s」"
+    },
+    {
+      "name": "new_collection",
+      "value": "新分类"
+    },
+    {
+      "name": "literature_prefix",
+      "value": "文献-"
+    },
+    {
+      "name": "click_to_add",
+      "value": "点击添加"
+    },
+    {
+      "name": "click_to_add_abstract",
+      "value": "点击添加摘要"
+    },
+    {
+      "name": "click_to_add_title",
+      "value": "点击添加标题"
+    },
+    {
+      "name": "show_empty_fields",
+      "value": "显示更多字段"
+    },
+    {
+      "name": "hide_empty_fields",
+      "value": "隐藏空字段"
+    },
+    {
+      "name": "enter_or_click_save",
+      "value": "Enter 或点击空白处保存"
+    },
+    {
+      "name": "input_label",
+      "value": "输入"
+    },
+    {
+      "name": "open_label",
+      "value": "打开"
+    },
+    {
+      "name": "edit_label",
+      "value": "编辑"
+    },
+    {
+      "name": "sort_delete_time",
+      "value": "删除时间"
+    },
+    {
+      "name": "sort_add_time",
+      "value": "添加时间"
+    },
+    {
+      "name": "filter_all",
+      "value": "全部"
+    },
+    {
+      "name": "filter_unread",
+      "value": "未读"
+    },
+    {
+      "name": "filter_reading",
+      "value": "在读"
+    },
+    {
+      "name": "filter_read",
+      "value": "已读"
+    },
+    {
+      "name": "filter_status_label",
+      "value": "状态"
+    },
+    {
+      "name": "filter_sort_label",
+      "value": "排序"
+    },
+    {
+      "name": "this_category",
+      "value": "此分类"
+    },
+    {
+      "name": "this_website",
+      "value": "此网站"
+    },
+    {
+      "name": "this_subscription",
+      "value": "此订阅"
+    },
+    {
+      "name": "confirm_delete_category_msg",
+      "value": "分类「%s」及其子分类将被删除，文献将转入「未分类」"
+    },
+    {
+      "name": "confirm_delete_website_msg",
+      "value": "网站「%s」将被移除，是否确定？"
+    },
+    {
+      "name": "confirm_unsubscribe_msg",
+      "value": "取消订阅「%s」？相关文章将被移除。"
+    },
+    {
+      "name": "add_new_category",
+      "value": "+ 新建分类"
+    },
+    {
+      "name": "clear_trash",
+      "value": "清空回收站"
+    },
+    {
+      "name": "clear_trash_desc",
+      "value": "回收站中的全部文献将被永久删除"
+    },
+    {
+      "name": "deleted_permanently_count",
+      "value": "%s 篇文献已永久删除"
+    },
+    {
+      "name": "deleted_retained_count",
+      "value": "%s 篇因文件锁定而保留"
+    },
+    {
+      "name": "help_first_run_badge",
+      "value": "首次使用"
+    },
+    {
+      "name": "help_subtitle",
+      "value": "开始使用 Citeora 所需的一切"
+    },
+    {
+      "name": "help_qstart_subtitle",
+      "value": "四个简单步骤，快速上手"
+    },
+    {
+      "name": "help_qstart_step4_title",
+      "value": "智能导入"
+    },
+    {
+      "name": "help_qstart_step4_detail",
+      "value": "粘贴 DOI 或论文链接，自动获取元数据并下载 PDF。"
+    },
+    {
+      "name": "help_qstart_notice_title",
+      "value": "提示"
+    },
+    {
+      "name": "help_qstart_notice_detail",
+      "value": "随时可点击左侧「文献库」标题旁的问号图标重新打开本指南。"
+    },
+    {
+      "name": "help_import_subtitle",
+      "value": "多种方式将文献导入 Citeora"
+    },
+    {
+      "name": "help_import_section_zotero",
+      "value": "Zotero 导入"
+    },
+    {
+      "name": "help_import_step4_title",
+      "value": "智能导入"
+    },
+    {
+      "name": "help_import_step4_detail",
+      "value": "在编辑对话框中粘贴 DOI 或论文链接，自动获取元数据并下载 PDF。"
+    },
+    {
+      "name": "help_import_notice_title",
+      "value": "注意"
+    },
+    {
+      "name": "help_import_notice_detail",
+      "value": "从 Zotero 导出时，务必勾选「导出文件」，以确保 PDF 包含在导出包中。"
+    },
+    {
+      "name": "help_import_section_endnote",
+      "value": "导入 EndNote 文库（.enl / .enlx / .xml）"
+    },
+    {
+      "name": "help_import_enl_step1_title",
+      "value": "选择库文件"
+    },
+    {
+      "name": "help_import_enl_step1_detail",
+      "value": "设置 → 存储与数据 → 导入 EndNote 文库。PC 上推荐选择包含库文件的文件夹（一次授权即可带入全部附件）；也可直接选择 .enl / .enlx / .xml 单个文件。"
+    },
+    {
+      "name": "help_import_enl_step2_title",
+      "value": "附件自动导入"
+    },
+    {
+      "name": "help_import_enl_step2_detail",
+      "value": ".enl 需与同名 .Data 文件夹放在同一目录；.enlx 为压缩库，应用会自动解压读取；.xml 导出时需在 EndNote 中勾选 Export file attachments。附件 PDF 会自动复制进应用存储。"
+    },
+    {
+      "name": "help_import_enl_step3_title",
+      "value": "结果确认"
+    },
+    {
+      "name": "help_import_enl_step3_detail",
+      "value": "导入完成后会提示新增/合并篇数与附件数量；未能带入的附件会单独计数列出。导入的文献可在「我的文库」对应分类中查看。"
+    },
+    {
+      "name": "help_import_enl_notice_title",
+      "value": "版本与格式"
+    },
+    {
+      "name": "help_import_enl_notice_detail",
+      "value": "支持 EndNote X8 及以上版本的 .enl / .enlx 库；.xml 需为 EndNote 导出的 XML 格式。Zotero 用户请使用「导入 Zotero 文库」。"
+    },
+    {
+      "name": "help_import_section_migration",
+      "value": "迁移与恢复"
+    },
+    {
+      "name": "help_import_migrate_old",
+      "value": "在存储设置中使用「扫描旧目录」恢复之前安装的文献。"
+    },
+    {
+      "name": "help_import_migrate_new",
+      "value": "使用「导入整库」导入 Citeora 文库包（.json + 附件）。"
+    },
+    {
+      "name": "help_import_migrate_legacy",
+      "value": "使用「导入 Zotero 文库（RDF）」从 Zotero RDF 导出迁移。"
+    },
+    {
+      "name": "help_org_subtitle",
+      "value": "让文献井井有条、轻松查找"
+    },
+    {
+      "name": "help_org_section_category",
+      "value": "分类"
+    },
+    {
+      "name": "help_org_category_text1",
+      "value": "右键侧边栏选择「添加分类」创建新分类，支持嵌套子分类。"
+    },
+    {
+      "name": "help_org_category_text2",
+      "value": "拖拽文献到分类中整理，一篇文献可归属于多个分类。"
+    },
+    {
+      "name": "help_org_section_list",
+      "value": "文献列表"
+    },
+    {
+      "name": "help_org_list_text1",
+      "value": "点击侧边栏的分类查看该分类下的文献列表。"
+    },
+    {
+      "name": "help_org_list_text2",
+      "value": "使用列表上方的排序和筛选控件按状态重新排序和过滤。"
+    },
+    {
+      "name": "help_org_list_text3",
+      "value": "右键文献项可快速操作：编辑、导出引用、移到回收站等。"
+    },
+    {
+      "name": "help_org_list_text4",
+      "value": "双击文献项在 PDF 阅读器中打开。"
+    },
+    {
+      "name": "help_org_section_context",
+      "value": "上下文菜单"
+    },
+    {
+      "name": "help_org_context_text1",
+      "value": "右键（或长按）分类、订阅或网站节点可进行管理操作。"
+    },
+    {
+      "name": "help_web_subtitle",
+      "value": "浏览网站和订阅 RSS 源"
+    },
+    {
+      "name": "help_web_section_website_add",
+      "value": "添加网站"
+    },
+    {
+      "name": "help_web_website_text1",
+      "value": "右键侧边栏「网站」节点，选择「添加网站」。"
+    },
+    {
+      "name": "help_web_website_text2",
+      "value": "输入名称和网址，也可添加内置学术搜索引擎。"
+    },
+    {
+      "name": "help_web_section_website_import",
+      "value": "从网站导入"
+    },
+    {
+      "name": "help_web_import_text1",
+      "value": "浏览网站时，点击工具栏的「导入」按钮。"
+    },
+    {
+      "name": "help_web_import_text2",
+      "value": "Citeora 将自动从页面提取元数据（标题、作者、DOI）。"
+    },
+    {
+      "name": "help_web_import_text3",
+      "value": "如果检测到 PDF 链接，将自动下载。"
+    },
+    {
+      "name": "help_web_section_feed_manage",
+      "value": "管理订阅源"
+    },
+    {
+      "name": "help_web_feed_text1",
+      "value": "右键订阅源可刷新、编辑或取消订阅。"
+    },
+    {
+      "name": "help_web_feed_text2",
+      "value": "使用「全部标记已读」清除订阅源的未读计数。"
+    },
+    {
+      "name": "help_web_section_feed_article",
+      "value": "阅读文章"
+    },
+    {
+      "name": "help_web_article_text1",
+      "value": "点击侧边栏的订阅源查看其文章列表。"
+    },
+    {
+      "name": "help_web_article_text2",
+      "value": "点击文章查看摘要，双击打开原文链接。"
+    },
+    {
+      "name": "help_web_notice_title",
+      "value": "提示"
+    },
+    {
+      "name": "help_web_notice_detail",
+      "value": "RSS 订阅源会定期检查更新，可为每个订阅源设置刷新间隔。"
+    },
+    {
+      "name": "help_pdf_subtitle",
+      "value": "内置 PDF 阅读器，支持批注"
+    },
+    {
+      "name": "help_pdf_section_view",
+      "value": "查看"
+    },
+    {
+      "name": "help_pdf_view_text1",
+      "value": "双击文献项在内置阅读器中打开 PDF。"
+    },
+    {
+      "name": "help_pdf_view_text2",
+      "value": "使用工具栏缩放、适合宽度、切换单页和双页滚动模式。"
+    },
+    {
+      "name": "help_pdf_section_annotation",
+      "value": "批注"
+    },
+    {
+      "name": "help_pdf_anno_text1",
+      "value": "选中文字并选择颜色即可创建高亮批注。"
+    },
+    {
+      "name": "help_pdf_anno_text2",
+      "value": "使用下划线工具对选中文字添加下划线批注。"
+    },
+    {
+      "name": "help_pdf_anno_text3",
+      "value": "使用便签工具在指定位置添加便签批注。"
+    },
+    {
+      "name": "help_pdf_anno_text4",
+      "value": "右键批注可更改颜色或删除。"
+    },
+    {
+      "name": "help_pdf_section_theme",
+      "value": "阅读主题"
+    },
+    {
+      "name": "help_pdf_theme_text1",
+      "value": "在原始、雪色、棕褐主题间切换，或创建自定义配色主题。"
+    },
+    {
+      "name": "help_files_subtitle",
+      "value": "管理存储、恢复删除项和备份文库"
+    },
+    {
+      "name": "help_files_section_location",
+      "value": "存储位置"
+    },
+    {
+      "name": "help_files_location_text1",
+      "value": "默认文件存储在应用沙箱内，可通过存储设置切换到外部文件夹。"
+    },
+    {
+      "name": "help_files_location_text2",
+      "value": "移至外部文件夹后可在应用外访问，并支持云同步。"
+    },
+    {
+      "name": "help_files_location_tablet",
+      "value": "平板端无法直接选择文件夹。请在该文件夹中选中任意一个文件，Citeora 会自动使用其所在目录作为存储位置。"
+    },
+    {
+      "name": "help_files_location_tablet_title",
+      "value": "平板端提示"
+    },
+    {
+      "name": "help_files_section_trash",
+      "value": "回收站"
+    },
+    {
+      "name": "help_files_trash_text1",
+      "value": "删除的文献会移到回收站，保留 30 天后永久删除。"
+    },
+    {
+      "name": "help_files_trash_text2",
+      "value": "可以从回收站恢复文献或永久删除。"
+    },
+    {
+      "name": "help_files_section_backup",
+      "value": "备份与恢复"
+    },
+    {
+      "name": "help_files_backup_text1",
+      "value": "在存储设置中使用「导出整库」和「导入整库」备份和恢复整个文库。"
+    },
+    {
+      "name": "help_faq_subtitle",
+      "value": "常见问题解答"
+    },
+    {
+      "name": "help_faq_section_missing",
+      "value": "PDF 缺失"
+    },
+    {
+      "name": "help_faq_missing_text1",
+      "value": "如果 PDF 缺失，可能是导入时未成功下载。"
+    },
+    {
+      "name": "help_faq_missing_text2",
+      "value": "Zotero 导入时，请确保在导出时勾选了「导出文件」。"
+    },
+    {
+      "name": "help_faq_missing_text3",
+      "value": "可以通过编辑文献并提供 DOI 或 PDF 链接重新下载 PDF。"
+    },
+    {
+      "name": "help_faq_missing_text4",
+      "value": "如果文件在磁盘上但 Citeora 找不到，尝试重新导入该文献。"
+    },
+    {
+      "name": "help_faq_section_pdf",
+      "value": "PDF 阅读问题"
+    },
+    {
+      "name": "help_faq_pdf_text1",
+      "value": "如果 PDF 渲染不正确，尝试重新加载页面。部分加密 PDF 可能不受支持。"
+    },
+    {
+      "name": "help_faq_section_count",
+      "value": "引用计数差异"
+    },
+    {
+      "name": "help_faq_count_text1",
+      "value": "Citeora 统计文库中的文献条目数，如果计数不对，请检查文献是否在正确的分类中。"
+    },
+    {
+      "name": "help_faq_section_unresolved",
+      "value": "其他问题"
+    },
+    {
+      "name": "help_faq_unresolved_text1",
+      "value": "如果问题未在此列出，尝试重启应用或重新导入文库。"
+    },
+    {
+      "name": "label_tags",
+      "value": "标签"
+    },
+    {
+      "name": "label_notes",
+      "value": "笔记"
+    },
+    {
+      "name": "fts_searching",
+      "value": "搜索中…"
+    },
+    {
+      "name": "citation_export_desc_before",
+      "value": "当前分类/筛选下的 "
+    },
+    {
+      "name": "citation_export_desc_after",
+      "value": " 篇文献将合并导出"
+    },
+    {
+      "name": "citation_total_prefix",
+      "value": "共 "
+    },
+    {
+      "name": "citation_total_suffix",
+      "value": " 条结果"
+    },
+    {
+      "name": "err_switch_failed",
+      "value": "切换失败: "
+    },
+    {
+      "name": "msg_permanent_delete_detail",
+      "value": "永久删除后，PDF、元数据、笔记、标签关系和注记都无法恢复。确定继续吗？"
+    },
+    {
+      "name": "msg_empty_trash_detail",
+      "value": "回收站中的全部 PDF、元数据、笔记和注记都将永久删除，且无法恢复。"
+    },
+    {
+      "name": "msg_fill_authors_progress",
+      "value": "正在补全作者信息 (%s/%s)"
+    },
+    {
+      "name": "msg_fill_authors_progress_simple",
+      "value": "已检查 %s 条记录…"
+    },
+    {
+      "name": "msg_fill_authors_done_detail",
+      "value": "补全完成：%s 篇成功，%s 篇未找到"
+    },
+    {
+      "name": "msg_category_deleted_with_unfiled",
+      "value": "分类已删除，%s 篇文献已转入「未分类」"
+    },
+    {
+      "name": "msg_category_deleted_no_unfiled",
+      "value": "分类已删除，没有文献需要转入「未分类」"
+    },
+    {
+      "name": "msg_category_deleted_sync_issue",
+      "value": "；数据库已更新，但文献文件夹同步失败"
+    },
+    {
+      "name": "err_fetch_metadata_detail",
+      "value": "获取元数据失败: "
+    },
+    {
+      "name": "err_save_inline_detail",
+      "value": "保存失败："
+    },
+    {
+      "name": "citation_preview_more",
+      "value": "... 共 %s 篇文献"
+    },
+    {
+      "name": "citation_saved_format",
+      "value": "已保存 %s 篇文献的 %s 引用"
+    },
+    {
+      "name": "citation_category_label",
+      "value": "引用格式"
+    },
+    {
+      "name": "data_category_label",
+      "value": "数据格式"
+    },
+    {
+      "name": "btn_copy_plain",
+      "value": "复制纯文本"
+    },
+    {
+      "name": "btn_copy_rich",
+      "value": "复制富文本"
+    },
+    {
+      "name": "label_use_abbreviated_journal",
+      "value": "使用期刊缩写"
+    },
+    {
+      "name": "ctx_upload_pdf_to_category",
+      "value": "上传 PDF 到此分类"
+    },
+    {
+      "name": "ctx_upload_pdf_to_current_category",
+      "value": "上传 PDF 到当前分类"
+    },
+    {
+      "name": "ctx_upload_pdf_to_library",
+      "value": "上传 PDF 到文库"
+    },
+    {
+      "name": "ctx_attach_pdf_to_article",
+      "value": "关联或替换此文献的 PDF"
+    },
+    {
+      "name": "ctx_batch_import",
+      "value": "批量导入"
+    },
+    {
+      "name": "ctx_clear_unread",
+      "value": "清空未读"
+    },
+    {
+      "name": "ctx_mark_priority",
+      "value": "标记为重要"
+    },
+    {
+      "name": "ctx_unmark_priority",
+      "value": "取消重要标记"
+    },
+    {
+      "name": "ctx_manage_tags",
+      "value": "管理标签"
+    },
+    {
+      "name": "ctx_delete_read_articles",
+      "value": "删除已读文章"
+    },
+    {
+      "name": "ctx_show_unread_only",
+      "value": "仅显示未读"
+    },
+    {
+      "name": "ctx_show_all_articles",
+      "value": "显示全部"
+    },
+    {
+      "name": "msg_pdf_upload_busy",
+      "value": "已有 PDF 导入任务正在进行"
+    },
+    {
+      "name": "msg_pdf_upload_failed",
+      "value": "PDF 导入失败，请检查文件和存储目录权限"
+    },
+    {
+      "name": "msg_pdf_upload_success",
+      "value": "已导入 %s 个 PDF"
+    },
+    {
+      "name": "msg_pdf_upload_partial",
+      "value": "已导入 %s 个 PDF，%s 个失败"
+    },
+    {
+      "name": "msg_pdf_upload_sync_failed",
+      "value": "已保存 %s 个 PDF，但本地目录同步失败，将在稍后重试"
+    },
+    {
+      "name": "msg_pdf_attach_success",
+      "value": "PDF 已关联到此文献"
+    },
+    {
+      "name": "msg_pdf_attach_sync_failed",
+      "value": "PDF 已关联，但本地目录同步将在稍后重试"
+    },
+    {
+      "name": "msg_pdf_download_needs_import",
+      "value": "请先导入文献，再下载并关联 PDF"
+    },
+    {
+      "name": "tip_refresh_all",
+      "value": "刷新全部"
+    },
+    {
+      "name": "tip_settings",
+      "value": "存储设置"
+    },
+    {
+      "name": "tip_add_feed",
+      "value": "添加订阅源"
+    },
+    {
+      "name": "tip_add_collection",
+      "value": "新建分类"
+    },
+    {
+      "name": "tip_add_website",
+      "value": "添加网站"
+    },
+    {
+      "name": "tip_toggle_sidebar",
+      "value": "切换侧边栏"
+    },
+    {
+      "name": "tip_toggle_detail",
+      "value": "切换详情面板"
+    },
+    {
+      "name": "tip_toggle_appearance",
+      "value": "切换外观"
+    },
+    {
+      "name": "tip_fts_search",
+      "value": "搜索文献库"
+    },
+    {
+      "name": "label_appearance",
+      "value": "外观"
+    },
+    {
+      "name": "label_appearance_auto",
+      "value": "跟随系统"
+    },
+    {
+      "name": "label_appearance_light",
+      "value": "浅色"
+    },
+    {
+      "name": "label_appearance_dark",
+      "value": "深色"
+    },
+    {
+      "name": "empty_welcome_short",
+      "value": "欢迎使用 Citeora"
+    },
+    {
+      "name": "empty_welcome_subtitle",
+      "value": "您的个人研究助手"
+    },
+    {
+      "name": "empty_start_journey",
+      "value": "开始使用"
+    },
+    {
+      "name": "empty_welcome_subtitle_warm",
+      "value": "让我们开启您的学术研究之旅"
+    },
+    {
+      "name": "empty_no_subs_welcome",
+      "value": "还没有订阅源？"
+    },
+    {
+      "name": "empty_no_subs_desc",
+      "value": "添加您感兴趣的学术博客或期刊，获取最新研究动态"
+    },
+    {
+      "name": "empty_subs_action",
+      "value": "添加第一个订阅源"
+    },
+    {
+      "name": "empty_library_welcome",
+      "value": "您的知识库还是空的"
+    },
+    {
+      "name": "empty_library_desc",
+      "value": "从网页导入文献，或添加新的收藏夹来整理您的资料"
+    },
+    {
+      "name": "empty_select_collection_desc",
+      "value": "选择一个分类来查看文献，或创建新的收藏夹"
+    },
+    {
+      "name": "empty_no_collection_articles_desc",
+      "value": "这个分类还没有文献，试试从其他地方导入一些吧"
+    },
+    {
+      "name": "empty_detail_desc",
+      "value": "点击文献查看详细信息，或添加笔记来记录您的想法"
+    },
+    {
+      "name": "tip_close_tab",
+      "value": "关闭标签页"
+    },
+    {
+      "name": "tip_more_tabs",
+      "value": "更多标签"
+    },
+    {
+      "name": "tip_add_tag",
+      "value": "添加标签"
+    },
+    {
+      "name": "tip_add_note",
+      "value": "添加笔记"
+    },
+    {
+      "name": "tip_web_back",
+      "value": "后退"
+    },
+    {
+      "name": "tip_web_forward",
+      "value": "前进"
+    },
+    {
+      "name": "tip_web_refresh",
+      "value": "刷新网页"
+    },
+    {
+      "name": "tip_pdf_back",
+      "value": "返回"
+    },
+    {
+      "name": "tip_expand_collapse",
+      "value": "展开/折叠"
+    },
+    {
+      "name": "status_loading_more",
+      "value": "正在加载更多…"
+    },
+    {
+      "name": "status_scroll_for_more",
+      "value": "滚动到底部继续加载"
+    },
+    {
+      "name": "title_theme_selector",
+      "value": "选择主题"
+    },
+    {
+      "name": "title_appearance_mode",
+      "value": "外观模式"
+    },
+    {
+      "name": "title_color_scheme",
+      "value": "主题配色"
+    },
+    {
+      "name": "theme_follow_system",
+      "value": "跟随系统"
+    },
+    {
+      "name": "theme_follow_system_desc",
+      "value": "跟随系统主题设置"
+    },
+    {
+      "name": "theme_light",
+      "value": "浅色"
+    },
+    {
+      "name": "theme_light_desc",
+      "value": "始终使用浅色主题"
+    },
+    {
+      "name": "theme_dark",
+      "value": "深色"
+    },
+    {
+      "name": "theme_dark_desc",
+      "value": "始终使用深色主题"
+    },
+    {
+      "name": "msg_theme_changed",
+      "value": "已切换到 %s"
+    },
+    {
+      "name": "help_icp_label",
+      "value": "苏ICP备2025161216号-2A"
+    },
+    {
+      "name": "settings_section_appearance",
+      "value": "外观与主题"
+    },
+    {
+      "name": "settings_section_storage",
+      "value": "存储与数据"
+    },
+    {
+      "name": "settings_section_help",
+      "value": "帮助"
+    },
+    {
+      "name": "settings_storage_location",
+      "value": "存储位置"
+    },
+    {
+      "name": "settings_export_library",
+      "value": "导出文献库"
+    },
+    {
+      "name": "settings_import_library",
+      "value": "导入文献库"
+    },
+    {
+      "name": "settings_import_zotero",
+      "value": "导入 Zotero 文库"
+    },
+    {
+      "name": "settings_import_endnote",
+      "value": "导入 EndNote 文库"
+    },
+    {
+      "name": "settings_user_guide",
+      "value": "使用指南"
+    },
+    {
+      "name": "settings_feedback",
+      "value": "意见反馈"
+    },
+    {
+      "name": "settings_about",
+      "value": "关于 Citorea"
+    },
+    {
+      "name": "settings_version",
+      "value": "版本"
+    },
+    {
+      "name": "settings_copyright",
+      "value": "© 2026 Citorea"
+    },
+    {
+      "name": "settings_section_language",
+      "value": "语言"
+    },
+    {
+      "name": "settings_lang_chinese",
+      "value": "简体中文"
+    },
+    {
+      "name": "settings_lang_english",
+      "value": "English"
+    },
+    {
+      "name": "settings_lang_follow_system",
+      "value": "跟随系统"
+    },
+    {
+      "name": "settings_storage_subtitle",
+      "value": "应用内部存储"
+    },
+    {
+      "name": "settings_export_subtitle",
+      "value": "备份全部文献数据"
+    },
+    {
+      "name": "settings_import_subtitle",
+      "value": "从备份文件恢复"
+    },
+    {
+      "name": "settings_import_zotero_subtitle",
+      "value": "Zotero RDF：选择导出文件夹，或直接选择 .rdf 文件"
+    },
+    {
+      "name": "settings_import_endnote_subtitle",
+      "value": "支持 .enl / .enlx 库文件（含附件）及 XML 导出"
+    },
+    {
+      "name": "welcome_title",
+      "value": "欢迎使用 Citeora"
+    },
+    {
+      "name": "welcome_storage_hint",
+      "value": "请先选择文献存储位置"
+    },
+    {
+      "name": "welcome_storage_desc",
+      "value": "所有文献和 PDF 将保存在此目录"
+    },
+    {
+      "name": "welcome_btn_choose",
+      "value": "选择文件夹"
+    },
+    {
+      "name": "welcome_btn_later",
+      "value": "稍后设置"
+    },
+    {
+      "name": "welcome_storage_set",
+      "value": "存储位置已设置"
+    },
+    {
+      "name": "empty_no_website",
+      "value": "未选择网站"
+    },
+    {
+      "name": "empty_no_website_desc",
+      "value": "从左侧栏选择网站开始浏览"
+    },
+    {
+      "name": "drag_drop_hint",
+      "value": "拖入 PDF 文件以导入"
+    },
+    {
+      "name": "drag_drop_pdf_only",
+      "value": "仅支持 PDF 文件"
+    },
+    {
+      "name": "empty_library_drag_hint",
+      "value": "拖入 PDF 文件，或点击「导入文献」添加文件"
+    },
+    {
+      "name": "empty_websites_hub",
+      "value": "网站"
+    },
+    {
+      "name": "empty_websites_hub_desc",
+      "value": "添加网站以浏览网页并直接从网页导入文献"
+    },
+    {
+      "name": "empty_websites_hub_action",
+      "value": "添加网站"
+    },
+    {
+      "name": "pdf_sidebar",
+      "value": "侧边栏"
+    },
+    {
+      "name": "pdf_outline",
+      "value": "目录"
+    },
+    {
+      "name": "pdf_thumbnails",
+      "value": "缩略图"
+    },
+    {
+      "name": "pdf_outline_loading",
+      "value": "正在加载目录…"
+    },
+    {
+      "name": "pdf_outline_empty",
+      "value": "本文档没有目录"
+    },
+    {
+      "name": "pdf_close_sidebar",
+      "value": "关闭"
+    },
+    {
+      "name": "pdf_undo",
+      "value": "撤销"
+    },
+    {
+      "name": "pdf_redo",
+      "value": "重做"
+    },
+    {
+      "name": "pdf_sidebar_follow",
+      "value": "跟随"
+    },
+    {
+      "name": "rss_add_to_library",
+      "value": "入库"
+    },
+    {
+      "name": "rss_adding_to_library",
+      "value": "入库中…"
+    },
+    {
+      "name": "rss_added_to_library",
+      "value": "已入库（未分类）"
+    },
+    {
+      "name": "rss_already_in_library",
+      "value": "已在文库中"
+    },
+    {
+      "name": "rss_import_failed",
+      "value": "入库失败"
+    },
+    {
+      "name": "rss_no_import_link",
+      "value": "没有可导入的链接"
+    },
+    {
+      "name": "err_no_online_link",
+      "value": "该文献没有可在线打开的链接或 DOI，请先在“编辑信息”中补充"
+    },
+    {
+      "name": "continuation_no_local_data",
+      "value": "接续仅同步阅读位置——该文献数据不在本设备，请先导入归档或完成资料库同步"
+    },
+    {
+      "name": "settings_section_cloud",
+      "value": "云同步"
+    },
+    {
+      "name": "cloud_sync_entry",
+      "value": "云同步"
+    },
+    {
+      "name": "cloud_sync_entry_desc",
+      "value": "选择一个云服务同步文献库"
+    },
+    {
+      "name": "cloud_sync_title",
+      "value": "云同步"
+    },
+    {
+      "name": "cloud_sync_desc",
+      "value": "一个按键完成拉取、合并、上传和分类目录校验。其他设备删除的文献会移入本机回收站。"
+    },
+    {
+      "name": "cloud_provider_label",
+      "value": "当前云服务（仅启用一个）"
+    },
+    {
+      "name": "cloud_provider_webdav",
+      "value": "坚果云 / WebDAV"
+    },
+    {
+      "name": "cloud_provider_huawei",
+      "value": "华为云空间"
+    },
+    {
+      "name": "cloud_huawei_account",
+      "value": "账号"
+    },
+    {
+      "name": "cloud_huawei_system_account",
+      "value": "当前系统华为账号"
+    },
+    {
+      "name": "cloud_huawei_location",
+      "value": "同步位置"
+    },
+    {
+      "name": "cloud_huawei_private_space",
+      "value": "Citeora 应用云空间"
+    },
+    {
+      "name": "cloud_huawei_system_hint",
+      "value": "请先在“设置 → 华为账号 → 云空间”中开启 Citeora。此模式用于安装 Citeora 的鸿蒙设备间同步，Windows 华为云盘暂不保证可见。"
+    },
+    {
+      "name": "cloud_huawei_check",
+      "value": "检查华为云空间状态"
+    },
+    {
+      "name": "cloud_huawei_unavailable",
+      "value": "华为云空间暂不可用。模拟器不支持此功能；真机请确认已登录华为账号，并在系统云空间中开启 Citeora"
+    },
+    {
+      "name": "cloud_huawei_auto_sync_desc",
+      "value": "由 Citeora 定期协调本地文献库与系统应用云空间"
+    },
+    {
+      "name": "cloud_server",
+      "value": "服务器地址"
+    },
+    {
+      "name": "cloud_account",
+      "value": "账号"
+    },
+    {
+      "name": "cloud_app_password",
+      "value": "应用密码"
+    },
+    {
+      "name": "cloud_password_hint",
+      "value": "坚果云请使用“应用密码”：登录网页版 → 右上角账户名 → 账户信息 → 安全选项 → 第三方应用管理 中添加并生成，不要使用登录密码"
+    },
+    {
+      "name": "cloud_remote_dir",
+      "value": "远端文件夹"
+    },
+    {
+      "name": "cloud_dir_hint",
+      "value": "同步时会自动创建该文件夹（建议使用 \"Citeora\"）"
+    },
+    {
+      "name": "cloud_auto_sync",
+      "value": "自动同步"
+    },
+    {
+      "name": "cloud_auto_sync_desc",
+      "value": "本地增加或删除文献约 4 秒后自动同步，打开应用时自动拉取云端；默认开启"
+    },
+    {
+      "name": "cloud_no_backup_stage",
+      "value": "云端暂无备份数据"
+    },
+    {
+      "name": "cloud_guard_no_remote",
+      "value": "云端暂无备份数据（若刚开启同步，数据可能仍在下发，请稍后再次同步）；本机文库保持不变"
+    },
+    {
+      "name": "cloud_first_upload_done",
+      "value": "云端原无备份，已上传当前文库"
+    },
+    {
+      "name": "cloud_test_connection",
+      "value": "测试连接"
+    },
+    {
+      "name": "cloud_test_ok",
+      "value": "连接成功——云端已有备份"
+    },
+    {
+      "name": "cloud_test_ok_empty",
+      "value": "连接成功——云端暂无备份"
+    },
+    {
+      "name": "cloud_switch_off_stage",
+      "value": "云空间同步开关未开启，已跳过等待下发"
+    },
+    {
+      "name": "cloud_switch_off_title",
+      "value": "华为云空间中 Citeora 的同步开关未开启"
+    },
+    {
+      "name": "cloud_switch_off_body",
+      "value": "本机无法接收其它设备上传的文献与 PDF。请在 设置 → 华为账号 → 云空间 → 使用云空间的应用 中开启 Citeora。若你已登录，云空间的登录页通常会在联网后数秒内自动完成登录。"
+    },
+    {
+      "name": "cloud_switch_off_retry",
+      "value": "重试检测"
+    },
+    {
+      "name": "cloud_switch_off_open",
+      "value": "打开云空间设置"
+    },
+    {
+      "name": "cloud_test_failed",
+      "value": "连接失败："
+    },
+    {
+      "name": "cloud_upload",
+      "value": "立即同步"
+    },
+    {
+      "name": "cloud_download",
+      "value": "恢复到本机"
+    },
+    {
+      "name": "cloud_confirm_overwrite",
+      "value": "云端已有备份，再次点击“上传”将覆盖它"
+    },
+    {
+      "name": "cloud_confirm_overwrite_short",
+      "value": "确认覆盖"
+    },
+    {
+      "name": "cloud_confirm_restore",
+      "value": "恢复会把云端归档合并进本机资料库（相同条目以云端为准，恢复前自动保留本机备份），再次点击“恢复到本机”继续"
+    },
+    {
+      "name": "cloud_confirm_restore_short",
+      "value": "确认恢复"
+    },
+    {
+      "name": "cloud_remote_info",
+      "value": "云端备份来自"
+    },
+    {
+      "name": "cloud_no_remote",
+      "value": "云端文件夹还没有备份，请先上传"
+    },
+    {
+      "name": "cloud_fill_all",
+      "value": "请填写服务器地址、账号、应用密码和文件夹"
+    },
+    {
+      "name": "cloud_uploading",
+      "value": "正在打包并上传资料库…"
+    },
+    {
+      "name": "cloud_downloading",
+      "value": "正在下载并合并恢复（会先保留本机备份）…"
+    },
+    {
+      "name": "cloud_done_upload",
+      "value": "同步完成"
+    },
+    {
+      "name": "cloud_done_restore",
+      "value": "恢复完成"
+    },
+    {
+      "name": "cloud_action_failed",
+      "value": "失败："
+    },
+    {
+      "name": "cloud_sync_busy",
+      "value": "已有云同步任务正在进行，请稍后再试"
+    },
+    {
+      "name": "cloud_last_sync",
+      "value": "上次同步："
+    },
+    {
+      "name": "cloud_err_folder_missing",
+      "value": "远端文件夹不存在——请先在坚果云/网盘客户端中创建"
+    },
+    {
+      "name": "cloud_err_unauthorized",
+      "value": "认证失败（401）。请检查：① 账号填的是注册邮箱/手机号；② 密码用的是坚果云“应用密码”（网页版 → 账户信息 → 安全选项 → 第三方应用管理 中生成），不是登录密码；③ 该应用密码未被删除或重新生成"
+    },
+    {
+      "name": "cloud_stage_pull",
+      "value": "正在获取云端变更…"
+    },
+    {
+      "name": "cloud_stage_delta",
+      "value": "正在打包增量变更…"
+    },
+    {
+      "name": "cloud_up_to_date",
+      "value": "本机与云端已一致"
+    },
+    {
+      "name": "cloud_fetch_item",
+      "value": "正在从云端获取该文献…"
+    },
+    {
+      "name": "cloud_mirror_button",
+      "value": "校验分类文件"
+    },
+    {
+      "name": "cloud_mirror_unsorted",
+      "value": "未分类"
+    },
+    {
+      "name": "cloud_mirror_stage",
+      "value": "正在生成分类镜像"
+    },
+    {
+      "name": "cloud_mirror_cleaning",
+      "value": "正在清理云端多余文件…"
+    },
+    {
+      "name": "cloud_mirror_done_detail",
+      "value": "分类文件已校验：上传 %s 个，云端已有 %s 个，删除 %s 个，失败 %s 个。若本地存储不可完整读取，本轮不会删除云端文件"
+    },
+    {
+      "name": "cloud_mirror_upload_unconfirmed",
+      "value": "部分文件已写入本地云端目录，但系统云同步未确认上传完成；已标记待重传，下次同步会自动补传"
+    },
+    {
+      "name": "cloud_err_unauthorized_huawei",
+      "value": "华为云空间认证失败（401）：请确认设备已登录华为账号、已开通云空间，并允许本应用使用云盘文件"
+    },
+    {
+      "name": "cloud_err_dir_missing_huawei",
+      "value": "华为云空间目录不可用：请确认已登录华为账号并开启云空间同步"
+    },
+    {
+      "name": "cloud_export_missing",
+      "value": "注意：%s 个附件文件缺失，已跳过（下次同步将重试）"
+    },
+    {
+      "name": "cloud_artifact_failures",
+      "value": "注意：%s 篇文献的按需文件上传失败（首篇：%s），其余已同步"
+    },
+    {
+      "name": "cloud_err_rate_limited",
+      "value": "坚果云请求频率超限（503），请等几分钟后再试。自动同步已自动延长重试间隔"
+    },
+    {
+      "name": "cloud_err_download_limited",
+      "value": "坚果云流量超限（409），相关传输已自动延后重试；可等待流量周期重置或升级套餐"
+    },
+    {
+      "name": "cloud_password_saved_ph",
+      "value": "已保存，留空则沿用原密码"
+    },
+    {
+      "name": "cloud_status_connected",
+      "value": "已连接"
+    },
+    {
+      "name": "cloud_status_not_connected",
+      "value": "未连接，填写后点击“测试连接”验证"
+    },
+    {
+      "name": "cloud_probe_interval",
+      "value": "自动检查云端频率"
+    },
+    {
+      "name": "cloud_interval_min_suffix",
+      "value": "分钟"
+    },
+    {
+      "name": "msg_pdf_fetching",
+      "value": "正在从云端下载 PDF…"
+    },
+    {
+      "name": "msg_pdf_fetch_fallback",
+      "value": "云端没有这篇文献的 PDF，已打开网页版"
+    },
+    {
+      "name": "msg_cloud_pdf_unavailable",
+      "value": "云端 PDF 暂时无法拉取（服务限流），请稍后重试"
+    },
+    {
+      "name": "cloud_err_throttled",
+      "value": "坚果云正在限流此设备（HTTP 409），请等待几分钟后再试"
+    },
+    {
+      "name": "cloud_guide_title",
+      "value": "尚未连接云服务"
+    },
+    {
+      "name": "cloud_guide_desc",
+      "value": "连接坚果云后，可在多设备间同步文献库"
+    },
+    {
+      "name": "cloud_test_and_connect",
+      "value": "测试并连接"
+    },
+    {
+      "name": "cloud_logout",
+      "value": "退出登录"
+    },
+    {
+      "name": "cloud_rel_now",
+      "value": "刚刚"
+    },
+    {
+      "name": "cloud_rel_min",
+      "value": "%s分钟前"
+    },
+    {
+      "name": "cloud_rel_hour",
+      "value": "%s小时前"
+    },
+    {
+      "name": "cloud_rel_day",
+      "value": "%s天前"
+    },
+    {
+      "name": "cloud_synced_tail",
+      "value": "已同步"
+    },
+    {
+      "name": "cloud_conflict_title",
+      "value": "冲突策略"
+    },
+    {
+      "name": "cloud_conflict_local",
+      "value": "以本地为准"
+    },
+    {
+      "name": "cloud_conflict_cloud",
+      "value": "以云端为准"
+    },
+    {
+      "name": "cloud_conflict_ask",
+      "value": "询问我"
+    },
+    {
+      "name": "cloud_recent_logs",
+      "value": "最近日志"
+    },
+    {
+      "name": "cloud_logs_all",
+      "value": "全部"
+    },
+    {
+      "name": "cloud_activity_push_ok",
+      "value": "同步完成（已推送）"
+    },
+    {
+      "name": "cloud_activity_changes",
+      "value": "自动同步完成（有变更）"
+    },
+    {
+      "name": "cloud_activity_uptodate",
+      "value": "云端同步：已是最新"
+    },
+    {
+      "name": "cloud_activity_fail",
+      "value": "云端同步失败"
+    },
+    {
+      "name": "cloud_huawei_restore_pending",
+      "value": "云端数据正在同步到本机，请稍后再次同步"
+    },
+    {
+      "name": "cloud_reset_cloud",
+      "value": "重置云端数据"
+    },
+    {
+      "name": "cloud_reset_cloud_hint",
+      "value": "清空应用云空间中的全部文件（含重复副本），然后用当前文库重新上传一份干净数据。本地文献与 PDF 不受影响。"
+    },
+    {
+      "name": "settings_translate_title",
+      "value": "翻译"
+    },
+    {
+      "name": "settings_translate_subtitle",
+      "value": "25+ 翻译服务与语言偏好"
+    },
+    {
+      "name": "translate_group_free",
+      "value": "免费服务"
+    },
+    {
+      "name": "translate_group_keyed",
+      "value": "密钥服务"
+    },
+    {
+      "name": "translate_group_signed",
+      "value": "签名服务"
+    },
+    {
+      "name": "translate_group_llm",
+      "value": "AI 服务"
+    },
+    {
+      "name": "translate_config_enable_label",
+      "value": "启用翻译"
+    },
+    {
+      "name": "translate_config_enable_desc",
+      "value": "开启后可在 PDF 阅读与文献详情中使用翻译"
+    },
+    {
+      "name": "translate_config_default_service",
+      "value": "默认服务"
+    },
+    {
+      "name": "translate_config_source_lang",
+      "value": "源语言"
+    },
+    {
+      "name": "translate_config_target_lang",
+      "value": "目标语言"
+    },
+    {
+      "name": "translate_config_candidates",
+      "value": "候选服务"
+    },
+    {
+      "name": "translate_config_candidates_hint",
+      "value": "默认服务失败时依次降级，最多选 2 个"
+    },
+    {
+      "name": "translate_config_secret",
+      "value": "密钥"
+    },
+    {
+      "name": "translate_config_endpoint",
+      "value": "端点"
+    },
+    {
+      "name": "translate_config_save",
+      "value": "保存"
+    },
+    {
+      "name": "translate_config_saved",
+      "value": "翻译设置已保存"
+    },
+    {
+      "name": "translate_config_endpoint_deeplx",
+      "value": "DeepLX 端点"
+    },
+    {
+      "name": "translate_config_endpoint_deeplcustom",
+      "value": "自定义端点"
+    },
+    {
+      "name": "translate_config_endpoint_libretranslate",
+      "value": "LibreTranslate 端点"
+    },
+    {
+      "name": "translate_config_endpoint_mtranserver",
+      "value": "MTranServer 端点"
+    },
+    {
+      "name": "translate_config_mymemory_email",
+      "value": "MyMemory 邮箱（可选，提高额度）"
+    },
+    {
+      "name": "translate_config_endpoint_required_hint",
+      "value": "必填项，留空时翻译会失败"
+    },
+    {
+      "name": "translate_config_section_label",
+      "value": "服务配置"
+    },
+    {
+      "name": "translate_badge_configured",
+      "value": "已配置"
+    },
+    {
+      "name": "translate_badge_missing_secret",
+      "value": "缺密钥"
+    },
+    {
+      "name": "translate_badge_missing_endpoint",
+      "value": "缺端点"
+    },
+    {
+      "name": "translate_badge_free",
+      "value": "免配置"
+    },
+    {
+      "name": "translate_badge_llm_not_configured",
+      "value": "AI 未配置"
+    },
+    {
+      "name": "translate_service_google",
+      "value": "谷歌翻译"
+    },
+    {
+      "name": "translate_service_googleapi",
+      "value": "谷歌翻译（API）"
+    },
+    {
+      "name": "translate_service_bing",
+      "value": "必应翻译"
+    },
+    {
+      "name": "translate_service_mymemory",
+      "value": "MyMemory"
+    },
+    {
+      "name": "translate_service_youdao",
+      "value": "有道词典"
+    },
+    {
+      "name": "translate_service_haici",
+      "value": "海词词典"
+    },
+    {
+      "name": "translate_service_huoshanweb",
+      "value": "火山同传（网页版）"
+    },
+    {
+      "name": "translate_service_tencenttransmart",
+      "value": "腾讯交互翻译"
+    },
+    {
+      "name": "translate_service_deeplx",
+      "value": "DeepLX"
+    },
+    {
+      "name": "translate_service_deeplcustom",
+      "value": "DeepL 自定义"
+    },
+    {
+      "name": "translate_service_libretranslate",
+      "value": "LibreTranslate"
+    },
+    {
+      "name": "translate_service_mtranserver",
+      "value": "MTranServer"
+    },
+    {
+      "name": "translate_service_microsoft",
+      "value": "微软翻译"
+    },
+    {
+      "name": "translate_service_deeplfree",
+      "value": "DeepL Free"
+    },
+    {
+      "name": "translate_service_deeplpro",
+      "value": "DeepL Pro"
+    },
+    {
+      "name": "translate_service_niutranspro",
+      "value": "小牛翻译"
+    },
+    {
+      "name": "translate_service_caiyun",
+      "value": "彩云小译"
+    },
+    {
+      "name": "translate_service_youdaozhiyun",
+      "value": "有道智云"
+    },
+    {
+      "name": "translate_service_baidu",
+      "value": "百度翻译"
+    },
+    {
+      "name": "translate_service_baidufield",
+      "value": "百度垂直领域翻译"
+    },
+    {
+      "name": "translate_service_tencent",
+      "value": "腾讯云"
+    },
+    {
+      "name": "translate_service_aliyun",
+      "value": "阿里云"
+    },
+    {
+      "name": "translate_service_xftrans",
+      "value": "讯飞翻译"
+    },
+    {
+      "name": "translate_service_cnki",
+      "value": "CNKI 学术翻译"
+    },
+    {
+      "name": "translate_service_iciba",
+      "value": "爱词霸"
+    },
+    {
+      "name": "translate_service_llm",
+      "value": "AI 大模型"
+    },
+    {
+      "name": "translate_secret_ph_google",
+      "value": "镜像 URL（可选），如 https://mirror.example.com"
+    },
+    {
+      "name": "translate_secret_ph_microsoft",
+      "value": "密钥#region，如 abc123#eastus"
+    },
+    {
+      "name": "translate_secret_ph_deeplfree",
+      "value": "DeepL 密钥（≥36 位，可选 #glossaryId）"
+    },
+    {
+      "name": "translate_secret_ph_deeplpro",
+      "value": "DeepL 密钥（≥36 位，可选 #glossaryId）"
+    },
+    {
+      "name": "translate_secret_ph_niutranspro",
+      "value": "32 位 APIKEY"
+    },
+    {
+      "name": "translate_secret_ph_caiyun",
+      "value": "彩云小译 token"
+    },
+    {
+      "name": "translate_secret_ph_youdaozhiyun",
+      "value": "应用ID#应用密钥[#词汇表ID]"
+    },
+    {
+      "name": "translate_secret_ph_baidu",
+      "value": "appid#密钥[#action]"
+    },
+    {
+      "name": "translate_secret_ph_baidufield",
+      "value": "appid#密钥#领域代码"
+    },
+    {
+      "name": "translate_secret_ph_tencent",
+      "value": "secretId#secretKey[#region][#projectId]"
+    },
+    {
+      "name": "translate_secret_ph_aliyun",
+      "value": "accessKeyId#accessKeySecret[#endpoint]"
+    },
+    {
+      "name": "translate_secret_ph_xftrans",
+      "value": "AppID#ApiSecret#ApiKey"
+    },
+    {
+      "name": "translate_secret_ph_libretranslate",
+      "value": "API 密钥（可选，服务端开启鉴权时填写）"
+    },
+    {
+      "name": "translate_secret_ph_mtranserver",
+      "value": "访问令牌（可选，服务端开启鉴权时填写）"
+    },
+    {
+      "name": "translate_result_title",
+      "value": "翻译结果"
+    },
+    {
+      "name": "translate_result_copy",
+      "value": "复制"
+    },
+    {
+      "name": "translate_result_retry",
+      "value": "重试"
+    },
+    {
+      "name": "translate_result_translating",
+      "value": "翻译中…"
+    },
+    {
+      "name": "translate_result_copied",
+      "value": "已复制"
+    },
+    {
+      "name": "translate_result_failed",
+      "value": "翻译失败"
+    },
+    {
+      "name": "translate_error_no_secret",
+      "value": "密钥未配置，请在 设置 → 翻译 中填写"
+    },
+    {
+      "name": "translate_error_llm_not_configured",
+      "value": "尚未配置 AI 服务，请先在设置中配置"
+    },
+    {
+      "name": "translate_error_ai_disabled",
+      "value": "AI 功能已停用，请在 设置 → AI 配置 中开启"
+    },
+    {
+      "name": "translate_service_llm_reuse_hint",
+      "value": "复用 AI 大模型配置"
+    },
+    {
+      "name": "translate_action_title",
+      "value": "翻译标题"
+    },
+    {
+      "name": "translate_action_summary",
+      "value": "翻译摘要"
+    },
+    {
+      "name": "browser_tab_limit_toast",
+      "value": "标签页已达上限"
+    },
+    {
+      "name": "browser_new_tab_title",
+      "value": "新标签页"
+    },
+    {
+      "name": "browser_start_page_hint",
+      "value": "输入网址开始浏览，或从左侧网站库选择网站"
+    },
+    {
+      "name": "browser_ctx_translate_selection",
+      "value": "翻译选中文字"
+    },
+    {
+      "name": "browser_ctx_translate_page",
+      "value": "翻译整个网页"
+    },
+    {
+      "name": "browser_ctx_show_original",
+      "value": "显示原文"
+    },
+    {
+      "name": "browser_page_translating",
+      "value": "正在翻译网页…"
+    },
+    {
+      "name": "browser_page_translated",
+      "value": "网页翻译完成"
+    },
+    {
+      "name": "browser_page_no_text",
+      "value": "未找到可翻译内容"
+    }
+  ]
+}

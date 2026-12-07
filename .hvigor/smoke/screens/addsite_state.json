@@ -1,0 +1,159 @@
+{
+  "schemaVersion": 2,
+  "status": "ok",
+  "producer": {
+    "tool": "recognize_ui_components",
+    "model": "Qwen3_5_397B_A17B_w8a8_single",
+    "invocationId": "b8aa99e7-97e1-41f8-a083-6c20f628de60",
+    "createdAt": "2026-11-17T05:26:17.681Z"
+  },
+  "inputs": {
+    "image": {
+      "path": ".hvigor/smoke/screens/addsite_state.png",
+      "sha256": "2f397d3bbe9be296184c62d439af126669bac9a5bd3639edb2af3f7deed29a0a"
+    },
+    "requirements": {
+      "text": "这是 HarmonyOS 文献管理应用截图。当前应该有一个\"添加网站\"对话框打开。请描述：1) 对话框是否可见？里面有什么内容（输入框的文字、按钮）2) 屏幕底部是否有软键盘弹出？3) 对话框的\"取消\"和\"确定\"按钮在什么位置（像素坐标）4) 主界面后面显示什么",
+      "sha256": "899556bbced3d45977f1827636719644777d9a10fa59f4e945dc0b2decb87114"
+    }
+  },
+  "analysis": {
+    "canvas": {
+      "width": 3120,
+      "height": 2080
+    },
+    "visible_components": [
+      {
+        "id": "component-1",
+        "name": "添加网站对话框",
+        "visual_evidence": "屏幕中央有一个白色圆角矩形弹窗，标题为“添加网站”，包含两个输入框、红色提示文字和两个按钮。",
+        "component_candidates": [
+          {
+            "name": "Dialog",
+            "confidence": 0.95,
+            "reason": "这是一个典型的模态对话框，用于收集用户输入，符合 Dialog 组件的用途。"
+          }
+        ]
+      },
+      {
+        "id": "component-2",
+        "name": "对话框标题",
+        "visual_evidence": "对话框顶部居中显示黑色粗体文字“添加网站”。",
+        "component_candidates": [
+          {
+            "name": "Text",
+            "confidence": 0.9,
+            "reason": "纯文本标题，通常使用 Text 组件渲染。"
+          }
+        ]
+      },
+      {
+        "id": "component-3",
+        "name": "网址输入框",
+        "visual_evidence": "第一个输入框内显示文本“https://arxiv.org/abs/1706.03762”，光标在末尾闪烁（视觉上可见）。",
+        "component_candidates": [
+          {
+            "name": "TextInput",
+            "confidence": 0.95,
+            "reason": "用于输入单行文本，支持 URL 格式，是 TextInput 的典型应用场景。"
+          }
+        ]
+      },
+      {
+        "id": "component-4",
+        "name": "网站名称输入框",
+        "visual_evidence": "第二个输入框内有灰色占位符文字“网站名称”，当前为空。",
+        "component_candidates": [
+          {
+            "name": "TextInput",
+            "confidence": 0.95,
+            "reason": "带占位符的单行文本输入框，符合 TextInput 组件特征。"
+          }
+        ]
+      },
+      {
+        "id": "component-5",
+        "name": "错误提示文字",
+        "visual_evidence": "两个输入框下方有一行红色小字：“请输入网站名称和地址”。",
+        "component_candidates": [
+          {
+            "name": "Text",
+            "confidence": 0.9,
+            "reason": "静态提示性文本，颜色为红色，用于表单验证反馈。"
+          }
+        ]
+      },
+      {
+        "id": "component-6",
+        "name": "取消按钮",
+        "visual_evidence": "对话框底部左侧有一个浅灰色背景、黑色文字的按钮，文字为“取消”。",
+        "component_candidates": [
+          {
+            "name": "Button",
+            "confidence": 0.9,
+            "reason": "标准操作按钮，样式为次级按钮（非高亮），符合 Button 组件。"
+          }
+        ]
+      },
+      {
+        "id": "component-7",
+        "name": "确定按钮",
+        "visual_evidence": "对话框底部右侧有一个蓝色背景、白色文字的按钮，文字为“确定”。",
+        "component_candidates": [
+          {
+            "name": "Button",
+            "confidence": 0.9,
+            "reason": "主要操作按钮，高亮样式，符合 Button 组件作为确认操作的视觉规范。"
+          }
+        ]
+      },
+      {
+        "id": "component-8",
+        "name": "主界面文献列表",
+        "visual_evidence": "对话框后方可见多行文献标题、作者、日期等信息，呈表格或列表布局。",
+        "component_candidates": [
+          {
+            "name": "List",
+            "confidence": 0.85,
+            "reason": "垂直排列的多个条目，每个条目包含标题、作者、日期等字段，符合 List 组件结构。"
+          }
+        ]
+      },
+      {
+        "id": "component-9",
+        "name": "左侧导航栏",
+        "visual_evidence": "屏幕左侧有折叠式菜单，包含“我的文库”、“最近阅读”、“订阅 (1)”、“网站 (0)”等条目，部分带有图标和数字徽章。",
+        "component_candidates": [
+          {
+            "name": "Navigation",
+            "confidence": 0.8,
+            "reason": "侧边栏导航结构，支持展开/收起和子项选择，符合 Navigation 组件功能。"
+          }
+        ]
+      },
+      {
+        "id": "component-10",
+        "name": "底部输入法工具栏",
+        "visual_evidence": "屏幕右下角显示输入法状态栏，包含语言切换、表情、语音输入等图标。",
+        "component_candidates": [
+          {
+            "name": "Unknown",
+            "confidence": 0.5,
+            "reason": "系统级输入法界面，非应用内 UI 组件，ArkUI 无直接对应组件。"
+          }
+        ]
+      }
+    ],
+    "global_observations": [
+      "当前“添加网站”对话框处于激活状态，覆盖在主界面之上。",
+      "对话框内两个输入框均未完整填写，触发红色错误提示。",
+      "屏幕底部未弹出软键盘，但输入法工具栏可见，表明输入焦点可能在对话框外或系统未自动唤起键盘。",
+      "主界面文献列表被对话框遮挡，但仍可辨识其内容为学术文献条目。"
+    ],
+    "uncertainties": [
+      "无法确定“取消”和“确定”按钮的具体像素坐标，因截图未提供坐标参考系。",
+      "底部输入法工具栏是否属于应用内 UI 存疑，可能是系统级组件，故标记为 Unknown。",
+      "左侧导航栏的具体实现方式（如是否使用 Tabs 或自定义布局）无法从截图完全确认。"
+    ]
+  }
+}

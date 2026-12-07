@@ -1,0 +1,58 @@
+﻿[0,0,3120,1955]
+  DecorBar#ContainerModalTitleRow [0,0,3120,70]
+    Image#enhanceAppIcon [37,16,75,54]
+    Text#enhanceAppLabel [97,17,197,53] "Citeora"
+  Stack#ContainerModalStack [0,70,3120,1955]
+    Stack [15,85,76,146] clickable
+    Row [76,84,407,149] clickable
+      Text [140,102,387,131] "New Category"
+    Stack [3044,85,3105,146] clickable
+    Stack#collection_tree_root [0,161,494,1955]
+      Column [0,161,494,1955] clickable
+        Text [22,180,370,211] "文献库"
+        SymbolGlyph [370,170,421,220] clickable
+        SymbolGlyph [421,170,472,220] clickable
+        Row#root_library [15,229,479,305] clickable longClickable
+          Row [30,239,75,296] clickable
+          Text [120,252,432,283] "我的文库"
+          Text [432,246,464,288] "+" clickable
+        Row#col_reading [15,309,479,385] clickable longClickable
+          Text [162,332,464,363] "最近阅读"
+        Row#col_recent [15,389,479,465] clickable longClickable
+          Text [162,412,464,443] "最近添加"
+        Row#col_node_2 [15,468,479,544] clickable longClickable
+          Text [162,491,464,522] "New Category"
+        Row#col_node_3 [15,548,479,624] clickable longClickable
+          Text [162,571,464,602] "New Category分类C"
+        Row#col_node_1 [15,628,479,704] clickable longClickable
+          Text [162,651,464,682] "New Categ分类Aory"
+        Row#col_node_4 [15,708,479,784] clickable longClickable
+          Text [162,731,464,762] "AAANew Category"
+        Row#col_node_5 [15,788,479,864] clickable longClickable
+          TextInput [162,802,467,851] "New Category" clickable longClickable scrollable
+        Row#col_unfiled [15,867,479,943] clickable longClickable
+          Text [162,890,464,921] "未分类"
+        Row#col_trash [15,947,479,1023] clickable longClickable
+          Text [162,970,464,1001] "回收站"
+        Row#root_subscriptions [15,1027,479,1103] clickable longClickable
+          Row [30,1037,75,1094] clickable
+          Text [120,1050,432,1081] "订阅 (0)"
+          Text [432,1044,464,1086] "+" clickable
+        Row#root_websites [15,1107,479,1183] clickable longClickable
+          Row [30,1117,75,1174] clickable
+          Text [120,1130,432,1161] "网站 (0)"
+          Text [432,1124,464,1166] "+" clickable
+    Stack#article_list_container [494,161,3120,1955]
+      Row [494,161,3120,237] longClickable
+        Text [524,181,3090,217] "New Category"
+      TextInput#localArticleSearchInput [524,243,2920,312] clickable longClickable scrollable
+      Button [2920,250,3026,304] "添加时间" clickable
+      Button [3026,250,3090,304] "排序" clickable
+      Text [1739,1135,1876,1175] "暂无文献"
+      Text [1541,1190,2073,1282] "拖入 PDF 文件，或点击「导入文献」添加文件"
+      Text [524,1920,536,1944] "0"
+      Text [536,1920,605,1944] " 篇文献"
+  Row#containerModalButtonRowId [2855,0,3120,70]
+    Button#EnhanceMaximizeBtn [2877,9,2930,62] clickable longClickable
+    Button#EnhanceMinimizeBtn [2953,9,3006,62] clickable
+    Button#EnhanceCloseBtn [3029,9,3082,62] clickable

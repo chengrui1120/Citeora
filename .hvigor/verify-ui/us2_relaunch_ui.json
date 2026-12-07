@@ -1,0 +1,101 @@
+{
+  "schemaVersion": 2,
+  "status": "ok",
+  "producer": {
+    "tool": "recognize_ui_components",
+    "model": "Qwen3_5_397B_A17B_w8a8_single",
+    "invocationId": "9093d71c-3c8f-4747-94db-dffb6b5ef0ba",
+    "createdAt": "2026-11-17T08:05:20.398Z"
+  },
+  "inputs": {
+    "image": {
+      "path": ".hvigor/verify-ui/us2_relaunch.png",
+      "sha256": "9ed7e3e7c10e169720d94b3064d7490234b6384ae542135a2f840346459867cf"
+    },
+    "requirements": {
+      "text": "这是文献管理应用截图，PDF 显示论文第1页。请精确定位摘要 Abstract 正文第一句 \"The dominant sequence transduction models are based on complex recurrent or convolutional neural networks\" 在屏幕上的位置：1) \"Abstract\" 标题的像素坐标（x,y）；2) 摘要第一行文字的像素坐标范围（起始x, y, 结束x, y）；3) 长单词 \"transduction\" 的近似像素坐标（它大概在第一行的什么位置）。截图尺寸 3120x2080 像素。",
+      "sha256": "43329777c4025510588d495966387a5fe61cb8418cd4019e6d51ad2ddac6b212"
+    }
+  },
+  "analysis": {
+    "canvas": {
+      "width": 3120,
+      "height": 2080
+    },
+    "visible_components": [
+      {
+        "id": "component-1",
+        "name": "侧边栏导航树",
+        "visual_evidence": "左侧区域显示层级结构的文件夹列表，包含“我的文库”、“最近阅读”、“订阅”等节点，支持展开和折叠。",
+        "component_candidates": [
+          {
+            "name": "Tree",
+            "confidence": 0.95,
+            "reason": "ArkUI 的 Tree 组件专门用于展示具有层级关系的数据结构，如文件目录或分类列表，完全符合左侧导航栏的视觉特征。"
+          }
+        ]
+      },
+      {
+        "id": "component-2",
+        "name": "PDF 文档查看器",
+        "visual_evidence": "屏幕中央占据主要区域，显示学术论文《Attention Is All You Need》的页面内容，包括标题、作者列表和摘要部分。",
+        "component_candidates": [
+          {
+            "name": "PdfView",
+            "confidence": 0.9,
+            "reason": "ArkUI 提供了 PdfView 组件用于加载和渲染 PDF 文档，这是显示论文内容的标准组件。"
+          }
+        ]
+      },
+      {
+        "id": "component-3",
+        "name": "顶部工具栏",
+        "visual_evidence": "位于 PDF 查看区域上方，包含缩放控制（放大镜图标）、页码显示（1 / 15）、翻页箭头以及视图切换按钮。",
+        "component_candidates": [
+          {
+            "name": "Row",
+            "confidence": 0.85,
+            "reason": "工具栏通常由水平排列的多个图标和文本组成，Row 容器是构建此类线性布局的基础组件。"
+          },
+          {
+            "name": "Stepper",
+            "confidence": 0.7,
+            "reason": "页码部分包含左右箭头和数字输入，类似于 Stepper 组件的交互模式，用于调整数值。"
+          }
+        ]
+      },
+      {
+        "id": "component-4",
+        "name": "标签页 (Tab)",
+        "visual_evidence": "顶部显示当前打开的文档标题“Attention Is All You ...”，带有可关闭的“x”图标，表明支持多文档标签页切换。",
+        "component_candidates": [
+          {
+            "name": "Tabs",
+            "confidence": 0.9,
+            "reason": "Tabs 组件用于在同一视图内切换不同的内容面板，顶部的标签栏设计符合 Tabs 的 Bar 模式。"
+          }
+        ]
+      },
+      {
+        "id": "component-5",
+        "name": "底部任务栏/Dock",
+        "visual_evidence": "屏幕最底部显示一排应用程序图标（如启动器、文件夹、设置等）以及右侧的系统状态信息（时间、输入法、音量）。",
+        "component_candidates": [
+          {
+            "name": "Row",
+            "confidence": 0.9,
+            "reason": "Dock 栏本质上是水平排列的图标集合，Row 组件配合 Flex 布局可实现此效果。"
+          }
+        ]
+      }
+    ],
+    "global_observations": [
+      "界面采用典型的三栏式布局：左侧导航、中间内容、底部系统栏。",
+      "整体风格简洁，符合桌面端文献管理软件的常见设计模式。"
+    ],
+    "uncertainties": [
+      "无法确定具体的 PDF 渲染引擎是原生 PdfView 还是基于 Web 的 WebView 组件，两者在 ArkUI 中均可实现类似效果。",
+      "侧边栏的具体交互逻辑（如拖拽排序、右键菜单）无法仅通过静态截图完全确认。"
+    ]
+  }
+}

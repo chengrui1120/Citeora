@@ -1,0 +1,19 @@
+﻿[0,0,3120,2080]
+  MenuItem [815,370,1215,446] "打开 PDF" clickable longClickable
+    Text [838,378,1178,439] "打开 PDF"
+  MenuItem [815,446,1215,522] "关联或替换此文献的 PDF" clickable longClickable
+    Text [838,454,1178,515] "关联或替换此文献的 PDF"
+  MenuItem [815,522,1215,598] "编辑信息" clickable longClickable
+    Text [838,530,1178,591] "编辑信息"
+  MenuItem [815,598,1215,674] "添加到分类" clickable longClickable
+    Text [838,606,1178,667] "添加到分类"
+  MenuItem [815,674,1215,750] "在线查看" clickable longClickable
+    Text [838,682,1178,743] "在线查看"
+  MenuItem [815,750,1215,826] "打开所在文件夹" clickable longClickable
+    Text [838,758,1178,819] "打开所在文件夹"
+  MenuItem [815,826,1215,902] "导出引用" clickable longClickable
+    Text [838,834,1178,895] "导出引用"
+  MenuItem [815,902,1215,978] "AI 总结" clickable longClickable
+    Text [838,910,1178,971] "AI 总结"
+  MenuItem [815,978,1215,1054] "移到回收站" clickable longClickable
+    Text [838,986,1178,1047] "移到回收站"

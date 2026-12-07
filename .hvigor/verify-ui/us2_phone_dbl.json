@@ -1,0 +1,99 @@
+{
+  "schemaVersion": 2,
+  "status": "ok",
+  "producer": {
+    "tool": "recognize_ui_components",
+    "model": "Qwen3_5_397B_A17B_w8a8_single",
+    "invocationId": "8e3cbd5e-b858-458d-8837-8d536b7a1714",
+    "createdAt": "2026-11-17T09:46:45.082Z"
+  },
+  "inputs": {
+    "image": {
+      "path": ".hvigor/verify-ui/us2_phone_dbl.png",
+      "sha256": "eb51258366b345e7c5c4799545cac573ad92521c62fe1ca276b5ca235b2b14e0"
+    },
+    "requirements": {
+      "text": "请仔细观察这张手机 PDF 截图：1) PDF 文本中是否有任何单词被高亮选中（蓝色/浅蓝色背景块）？2) 是否有选择手柄（小圆点/水滴形拖动手柄）？3) 屏幕右侧或任何位置是否出现了翻译面板卡片（含\"翻译\"标题、原文、译文、复制/重试/关闭按钮）？请只回答这三个问题，如果都没有请明确说明。",
+      "sha256": "825d51068c4fa616845a6c6730e80251f57c54bfe112c4a352a0898cdb5f0712"
+    }
+  },
+  "analysis": {
+    "canvas": {
+      "width": 1316,
+      "height": 2832
+    },
+    "visible_components": [
+      {
+        "id": "component-1",
+        "name": "顶部导航栏",
+        "visual_evidence": "屏幕最顶部的状态栏下方，包含左侧的菜单图标、中间的书本图标和标题“我的文库”、以及右侧的文档图标和文件名“1706.0...”。",
+        "component_candidates": [
+          {
+            "name": "TitleBar",
+            "confidence": 0.9,
+            "reason": "这是典型的顶部导航区域，用于展示页面标题和全局操作入口，ArkUI 中通常使用 TitleBar 或自定义的 Row 容器实现。"
+          }
+        ]
+      },
+      {
+        "id": "component-2",
+        "name": "工具栏",
+        "visual_evidence": "位于顶部导航栏下方的一排功能图标，包括视图切换、高亮笔（黄色选中状态）、字体大小调整、更多选项、搜索等。",
+        "component_candidates": [
+          {
+            "name": "Row",
+            "confidence": 0.95,
+            "reason": "这是一组水平排列的操作按钮，适合使用 Row 容器配合 Image 或 Icon 组件来构建。"
+          }
+        ]
+      },
+      {
+        "id": "component-3",
+        "name": "PDF 文档内容区域",
+        "visual_evidence": "占据屏幕主要部分的白色区域，显示了论文《Attention Is All You Need》的文本、作者列表、摘要和正文内容。",
+        "component_candidates": [
+          {
+            "name": "PdfView",
+            "confidence": 0.9,
+            "reason": "这是专门用于渲染 PDF 文件的组件，能够展示多页文档内容。"
+          },
+          {
+            "name": "Scroll",
+            "confidence": 0.8,
+            "reason": "如果 PDF 被渲染为长图或自定义视图，通常包裹在 Scroll 组件中以支持垂直滚动。"
+          }
+        ]
+      },
+      {
+        "id": "component-4",
+        "name": "侧边页码/日期标签",
+        "visual_evidence": "屏幕左侧边缘垂直排列的灰色文本“arXiv:1706.03762v7 [cs.CL] 2 Aug 2023”。",
+        "component_candidates": [
+          {
+            "name": "Text",
+            "confidence": 0.9,
+            "reason": "纯文本展示，通过 rotate 属性实现垂直排列效果。"
+          }
+        ]
+      },
+      {
+        "id": "component-5",
+        "name": "底部导航条",
+        "visual_evidence": "屏幕最底部的灰色横条，用于手势导航。",
+        "component_candidates": [
+          {
+            "name": "NavBar",
+            "confidence": 0.8,
+            "reason": "系统级的底部导航指示器，在 ArkUI 应用中通常由系统自动管理或通过 NavBar 组件配置。"
+          }
+        ]
+      }
+    ],
+    "global_observations": [
+      "界面处于 PDF 阅读模式，工具栏中高亮工具（黄色方块）处于激活状态。",
+      "文档内容清晰，包含标准的学术论文结构：标题、作者、摘要、引言等。",
+      "未见任何文本被选中高亮，也无翻译面板或选择手柄出现。"
+    ],
+    "uncertainties": []
+  }
+}

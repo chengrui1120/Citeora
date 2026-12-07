@@ -1,0 +1,75 @@
+﻿[0,0,3120,1955]
+  DecorBar#ContainerModalTitleRow [0,0,3120,70]
+    Image#enhanceAppIcon [37,16,75,54]
+    Text#enhanceAppLabel [97,17,197,53] "Citeora"
+  Stack#ContainerModalStack [0,70,3120,1955]
+    Stack [15,85,76,146] clickable
+    Row [76,84,407,149] clickable
+      Text [140,102,387,131] "订阅"
+    Stack [3044,85,3105,146] clickable
+    Stack#collection_tree_root [0,161,494,1955]
+      Column [0,161,494,1955] clickable
+        Text [22,180,370,211] "文献库"
+        SymbolGlyph [370,170,421,220] clickable
+        SymbolGlyph [421,170,472,220] clickable
+        Row#root_library [15,229,479,305] clickable longClickable
+          Row [30,239,75,296] clickable
+          Text [120,252,432,283] "我的文库"
+          Text [432,246,464,288] "+" clickable
+        Row#col_reading [15,309,479,385] clickable longClickable
+          Text [162,332,464,363] "最近阅读"
+        Row#col_recent [15,389,479,465] clickable longClickable
+          Text [162,412,464,443] "最近添加"
+        Row#col_node_2 [15,468,479,544] clickable longClickable
+          Text [162,491,464,522] "New Category"
+        Row#col_node_3 [15,548,479,624] clickable longClickable
+          Text [162,571,464,602] "New Category分类C"
+        Row#col_node_1 [15,628,479,704] clickable longClickable
+          Text [162,651,464,682] "New Categ分类Aory"
+        Row#col_node_4 [15,708,479,784] clickable longClickable
+          Text [162,731,464,762] "AAANew Category"
+        Row#col_node_5 [15,788,479,864] clickable longClickable
+          Text [162,811,464,842] "New Category"
+        Row#col_unfiled [15,867,479,943] clickable longClickable
+          Text [162,890,464,921] "未分类"
+        Row#col_trash [15,947,479,1023] clickable longClickable
+          Text [162,970,464,1001] "回收站"
+        Row#root_subscriptions [15,1027,479,1103] clickable longClickable
+          Row [30,1037,75,1094] clickable
+          Text [120,1050,432,1081] "订阅 (0)"
+          Text [432,1044,464,1086] "+" clickable
+        Row#root_websites [15,1107,479,1183] clickable longClickable
+          Row [30,1117,75,1174] clickable
+          Text [120,1130,432,1161] "网站 (0)"
+          Text [432,1124,464,1166] "+" clickable
+    Stack#article_list_container [494,161,3120,1955]
+      Text [1674,1016,1941,1061] "还没有订阅源？"
+      Text [1541,1076,2073,1168] "添加您感兴趣的学术博客或期刊，获取最新研究动态"
+      Button [1633,1228,1982,1305] "添加第一个订阅源" clickable
+    Dialog [0,70,3120,1955] clickable
+      Text [1492,637,1629,677] "添加订阅"
+      TextInput [1262,707,1858,783] clickable longClickable scrollable
+      TextInput [1262,798,1858,875] clickable longClickable scrollable
+      Text [1474,928,1646,961] "文章保留策略"
+      Text [1263,991,1621,1022] "未读文章保留"
+      Button [1621,976,1682,1037] "-" clickable
+      Text [1707,991,1738,1022] "30"
+      Text [1738,991,1772,1022] " 天"
+      Button [1796,976,1857,1037] "+" clickable
+      Text [1263,1067,1621,1098] "已读文章保留"
+      Button [1621,1052,1682,1113] "-" clickable
+      Text [1714,1067,1730,1098] "3"
+      Text [1730,1067,1764,1098] " 天"
+      Button [1796,1052,1857,1113] "+" clickable
+      Text [1503,1165,1618,1198] "更新频率"
+      Text [1263,1228,1599,1259] "自动更新间隔"
+      Button [1599,1213,1660,1274] "-" clickable
+      Text [1682,1228,1713,1259] "60"
+      Text [1713,1228,1774,1259] " 分钟"
+      Button [1797,1213,1858,1274] "+" clickable
+      Button [1263,1312,1560,1388] "取消" clickable
+      Button [1582,1312,1857,1388] "添加" clickable
+  Row#containerModalButtonRowId [2855,0,3120,70]
+    Button#EnhanceMaximizeBtn [2877,9,2930,62] clickable longClickable
+    Button#EnhanceMinimizeBtn [2953,9,3006,62] clickable
+    Button#EnhanceCloseBtn [3029,9,3082,62] clickable

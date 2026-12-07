@@ -1,0 +1,122 @@
+{
+  "schemaVersion": 2,
+  "status": "ok",
+  "producer": {
+    "tool": "recognize_ui_components",
+    "model": "Qwen3_5_397B_A17B_w8a8_single",
+    "invocationId": "b5e408f0-7199-478b-aa56-41325b8bcb2b",
+    "createdAt": "2026-11-17T03:35:09.057Z"
+  },
+  "inputs": {
+    "image": {
+      "path": ".hvigor/smoke/screens/us1_step4.png",
+      "sha256": "53054f40144ffc150150e6475f23341f9c403f5148c5b5c443f23911a568581e"
+    },
+    "requirements": {
+      "text": "这是翻译配置对话框的当前状态截图（3120x2080）。请详细列出：1. 当前弹出了几层窗口/对话框（是否有嵌套对话框）；2. 最上层对话框的标题和内容；3. 默认服务下拉当前显示的值；4. 源语言、目标语言下拉当前显示的值；5. 保存按钮的位置。",
+      "sha256": "55c68099ac53248a3357d1a0d612e0450a4b1c9ac39e554b479319d86bad73a9"
+    }
+  },
+  "analysis": {
+    "canvas": {
+      "width": 3120,
+      "height": 2080
+    },
+    "visible_components": [
+      {
+        "id": "component-1",
+        "name": "翻译设置对话框",
+        "visual_evidence": "屏幕中央悬浮的白色圆角矩形窗口，包含标题栏、表单控件和底部按钮。",
+        "component_candidates": [
+          {
+            "name": "Dialog",
+            "confidence": 0.95,
+            "reason": "作为覆盖在主界面之上的模态窗口，用于配置设置，符合 Dialog 组件特征。"
+          }
+        ]
+      },
+      {
+        "id": "component-2",
+        "name": "默认服务下拉框",
+        "visual_evidence": "标签为“默认服务”，下方显示“谷歌翻译”及右侧向下箭头的输入区域。",
+        "component_candidates": [
+          {
+            "name": "Select",
+            "confidence": 0.9,
+            "reason": "用于从列表中选择单一选项的控件，带有展开箭头。"
+          }
+        ]
+      },
+      {
+        "id": "component-3",
+        "name": "源语言下拉框",
+        "visual_evidence": "标签为“源语言”，下方显示“Auto detect”及右侧向下箭头的输入区域。",
+        "component_candidates": [
+          {
+            "name": "Select",
+            "confidence": 0.9,
+            "reason": "用于选择源语言的下拉选择器。"
+          }
+        ]
+      },
+      {
+        "id": "component-4",
+        "name": "目标语言下拉框",
+        "visual_evidence": "标签为“目标语言”，下方显示“English (US)”及右侧向下箭头的输入区域。",
+        "component_candidates": [
+          {
+            "name": "Select",
+            "confidence": 0.9,
+            "reason": "用于选择目标语言的下拉选择器。"
+          }
+        ]
+      },
+      {
+        "id": "component-5",
+        "name": "候选服务列表",
+        "visual_evidence": "标签为“候选服务”，下方列出了多个带有复选框的翻译服务名称（如谷歌翻译、MyMemory等）。",
+        "component_candidates": [
+          {
+            "name": "List",
+            "confidence": 0.85,
+            "reason": "包含多个可滚动或排列的列表项。"
+          },
+          {
+            "name": "CheckboxGroup",
+            "confidence": 0.85,
+            "reason": "列表项包含复选框，用于多选服务。"
+          }
+        ]
+      },
+      {
+        "id": "component-6",
+        "name": "保存按钮",
+        "visual_evidence": "对话框底部宽大的蓝色矩形按钮，中间写有白色文字“保存”。",
+        "component_candidates": [
+          {
+            "name": "Button",
+            "confidence": 0.95,
+            "reason": "标准的操作按钮，用于提交表单数据。"
+          }
+        ]
+      },
+      {
+        "id": "component-7",
+        "name": "关闭按钮",
+        "visual_evidence": "对话框右上角的圆形“X”图标。",
+        "component_candidates": [
+          {
+            "name": "Button",
+            "confidence": 0.9,
+            "reason": "用于关闭当前对话框的图标按钮。"
+          }
+        ]
+      }
+    ],
+    "global_observations": [
+      "界面包含一个模态对话框，背景被遮罩层变暗。",
+      "对话框布局清晰，分为头部、表单区域（包含下拉框和列表）和底部操作区。"
+    ],
+    "uncertainties": []
+  }
+}

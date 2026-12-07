@@ -1,0 +1,120 @@
+{
+  "schemaVersion": 2,
+  "status": "ok",
+  "producer": {
+    "tool": "recognize_ui_components",
+    "model": "Qwen3_5_397B_A17B_w8a8_single",
+    "invocationId": "27cbff84-37fb-47ef-9a46-cd79da3b7691",
+    "createdAt": "2026-11-17T08:09:09.211Z"
+  },
+  "inputs": {
+    "image": {
+      "path": ".hvigor/verify-ui/us2_relaunch.png",
+      "sha256": "9ed7e3e7c10e169720d94b3064d7490234b6384ae542135a2f840346459867cf"
+    },
+    "requirements": {
+      "text": "这是 3120x2080 像素的截图，PDF 显示论文第1页。请回答：1) 视口内从上到下能看到论文的哪些部分（版权声明/标题/作者列表/Abstract标题/摘要正文），每个部分的垂直像素范围（比如 y=300到y=500）？2) \"Abstract\" 这个标题（斜体）位于视口内的什么垂直位置（大约 y=多少像素）？3) 摘要正文 \"The dominant sequence transduction models...\" 这段文字是否在当前视口内可见？如果可见，第一行的垂直位置 y 大约是多少？如果不可见（在视口底部以下），请明确说明。",
+      "sha256": "15185081ffc171fd52bebdc39a48916da19c60d329d2fb303efb6351eed4b0e9"
+    }
+  },
+  "analysis": {
+    "canvas": {
+      "width": 3120,
+      "height": 2080
+    },
+    "visible_components": [
+      {
+        "id": "component-1",
+        "name": "侧边导航栏",
+        "visual_evidence": "屏幕左侧的垂直区域，包含'文献库'、'我的文库'、'New Category'等文件夹列表和图标。",
+        "component_candidates": [
+          {
+            "name": "NavigationDrawer",
+            "confidence": 0.9,
+            "reason": "用于展示应用的主要导航层级和分类，符合侧边抽屉的布局特征。"
+          }
+        ]
+      },
+      {
+        "id": "component-2",
+        "name": "顶部工具栏",
+        "visual_evidence": "屏幕顶部的水平条，包含'New Category'标签页、PDF文件名以及缩放、翻页等图标按钮。",
+        "component_candidates": [
+          {
+            "name": "Tabs",
+            "confidence": 0.8,
+            "reason": "顶部显示'New Category'和文件名的标签式切换结构。"
+          },
+          {
+            "name": "Toolbar",
+            "confidence": 0.9,
+            "reason": "包含一系列操作图标（如放大、缩小、翻页），符合工具栏定义。"
+          }
+        ]
+      },
+      {
+        "id": "component-3",
+        "name": "PDF文档内容区",
+        "visual_evidence": "屏幕中央占据主要面积的白色区域，显示论文标题'Attention Is All You Need'、作者列表及版权声明。",
+        "component_candidates": [
+          {
+            "name": "PdfView",
+            "confidence": 0.95,
+            "reason": "专门用于渲染和展示PDF文档内容的组件。"
+          },
+          {
+            "name": "Scroll",
+            "confidence": 0.8,
+            "reason": "文档内容通常支持垂直滚动查看。"
+          }
+        ]
+      },
+      {
+        "id": "component-4",
+        "name": "论文标题",
+        "visual_evidence": "文档区域中央的大号加粗文本'Attention Is All You Need'。",
+        "component_candidates": [
+          {
+            "name": "Text",
+            "confidence": 0.9,
+            "reason": "用于显示静态文本内容，支持字体大小和粗细样式设置。"
+          }
+        ]
+      },
+      {
+        "id": "component-5",
+        "name": "作者信息列表",
+        "visual_evidence": "标题下方的多列文本，包含作者姓名、所属机构和邮箱地址。",
+        "component_candidates": [
+          {
+            "name": "Grid",
+            "confidence": 0.85,
+            "reason": "作者信息呈现为规则的行列布局，适合使用网格组件。"
+          },
+          {
+            "name": "Flex",
+            "confidence": 0.8,
+            "reason": "可以使用弹性布局来实现多列对齐。"
+          }
+        ]
+      },
+      {
+        "id": "component-6",
+        "name": "底部任务栏",
+        "visual_evidence": "屏幕最底部的深色条，包含开始按钮、应用图标（如文件夹、浏览器）、时间和系统托盘图标。",
+        "component_candidates": [
+          {
+            "name": "Dock",
+            "confidence": 0.9,
+            "reason": "类似于macOS或HarmonyOS的底部应用停靠栏，用于快速启动应用。"
+          }
+        ]
+      }
+    ],
+    "global_observations": [
+      "界面呈现典型的桌面端文献管理软件布局，左侧为目录树，右侧为主内容预览区。",
+      "底部任务栏显示时间为下午4:00，日期为11月17日，表明这是一个桌面操作系统环境。"
+    ],
+    "uncertainties": []
+  }
+}

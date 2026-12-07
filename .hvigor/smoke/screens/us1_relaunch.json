@@ -1,0 +1,121 @@
+{
+  "schemaVersion": 2,
+  "status": "ok",
+  "producer": {
+    "tool": "recognize_ui_components",
+    "model": "Qwen3_5_397B_A17B_w8a8_single",
+    "invocationId": "9089039a-af6d-4f7f-a151-80d9b418d78d",
+    "createdAt": "2026-11-17T04:20:59.490Z"
+  },
+  "inputs": {
+    "image": {
+      "path": ".hvigor/smoke/screens/us1_relaunch.png",
+      "sha256": "3ade38fb61b5dcc67c36ee8756b7774fc0b41e2844f780f4225099a7205b6648"
+    },
+    "requirements": {
+      "text": "这是 HarmonyOS 设备截图。请回答：1) 当前显示的是应用界面还是系统桌面/启动器？2) 如果是应用界面，描述主要内容；3) 如果是桌面，描述可见的应用图标。",
+      "sha256": "6b71ed67b7c418a97d406cfc677f191d756d5e1b04c3dfb37245ba2f2f17b670"
+    }
+  },
+  "analysis": {
+    "canvas": {
+      "width": 3120,
+      "height": 2080
+    },
+    "visible_components": [
+      {
+        "id": "component-1",
+        "name": "侧边导航栏",
+        "visual_evidence": "屏幕左侧包含'我的文库'、'订阅'、'网站'等分类的树形列表结构，以及'AAANew Category'等选中项。",
+        "component_candidates": [
+          {
+            "name": "Navigation",
+            "confidence": 0.9,
+            "reason": "ArkUI 中用于构建应用主导航结构的标准组件，支持侧边栏模式。"
+          },
+          {
+            "name": "List",
+            "confidence": 0.8,
+            "reason": "用于展示垂直排列的导航菜单项。"
+          }
+        ]
+      },
+      {
+        "id": "component-2",
+        "name": "搜索栏",
+        "visual_evidence": "主内容区域顶部有一个包含'搜索文献...'占位符文本的输入框。",
+        "component_candidates": [
+          {
+            "name": "Search",
+            "confidence": 0.95,
+            "reason": "ArkUI 提供的专用搜索组件，包含输入框和搜索图标。"
+          },
+          {
+            "name": "TextInput",
+            "confidence": 0.8,
+            "reason": "基础的文本输入组件，可用于自定义搜索框。"
+          }
+        ]
+      },
+      {
+        "id": "component-3",
+        "name": "空状态视图",
+        "visual_evidence": "屏幕中央显示一个文件图标，下方有'暂无文献'标题和'拖入 PDF 文件...'的提示文字。",
+        "component_candidates": [
+          {
+            "name": "Column",
+            "confidence": 0.9,
+            "reason": "使用垂直布局容器（Column）组合图标（Image）和文本（Text）来构建空状态页面。"
+          },
+          {
+            "name": "Blank",
+            "confidence": 0.7,
+            "reason": "用于在布局中占据剩余空间，使空状态内容居中显示。"
+          }
+        ]
+      },
+      {
+        "id": "component-4",
+        "name": "底部任务栏/Dock",
+        "visual_evidence": "屏幕最底部显示一排应用图标（如文件夹、设置、Citeora图标）以及右侧的系统状态信息（时间、音量等）。",
+        "component_candidates": [
+          {
+            "name": "Row",
+            "confidence": 0.9,
+            "reason": "使用水平布局容器排列底部的图标和系统控件。"
+          },
+          {
+            "name": "Image",
+            "confidence": 0.8,
+            "reason": "用于显示任务栏中的应用图标。"
+          }
+        ]
+      },
+      {
+        "id": "component-5",
+        "name": "标题栏/导航栏",
+        "visual_evidence": "顶部显示'AAANew Category'标题，右侧有'添加时间'和'排序'按钮。",
+        "component_candidates": [
+          {
+            "name": "TitleBar",
+            "confidence": 0.85,
+            "reason": "ArkUI 中用于窗口或页面顶部的标题栏组件。"
+          },
+          {
+            "name": "Row",
+            "confidence": 0.8,
+            "reason": "使用水平布局自定义标题和右侧操作按钮。"
+          }
+        ]
+      }
+    ],
+    "global_observations": [
+      "界面呈现典型的桌面端应用布局，包含左侧导航、顶部工具栏和主内容区。",
+      "底部存在明显的操作系统任务栏（Dock），表明这是一个运行在桌面环境下的应用窗口截图。"
+    ],
+    "uncertainties": [
+      "由于是桌面应用截图，具体的 ArkUI 组件可能是自定义封装的，例如侧边栏可能由自定义的 Panel 或 Drawer 实现，而非标准的 Navigation 组件。",
+      "底部的任务栏属于操作系统层级，不属于当前应用界面的 ArkUI 组件，但在截图中可见。"
+    ]
+  }
+}

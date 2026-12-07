@@ -1,0 +1,120 @@
+{
+  "schemaVersion": 2,
+  "status": "ok",
+  "producer": {
+    "tool": "recognize_ui_components",
+    "model": "Qwen3_5_397B_A17B_w8a8_single",
+    "invocationId": "21ca4ad5-f39a-4018-9b90-e9cdf4850111",
+    "createdAt": "2026-11-17T09:56:34.849Z"
+  },
+  "inputs": {
+    "image": {
+      "path": ".hvigor/verify-ui/us2_browser_drag.png",
+      "sha256": "412ace6179c3c014dc7b242c162e3d0bc42cdeb0234b8ac18a41054547386c8e"
+    },
+    "requirements": {
+      "text": "这是手机浏览器 PDF 拖动手势后的截图。PDF 文本中是否出现了蓝色/浅蓝色的文本选中高亮区域（跨多个单词的选区）？是否有选择手柄？是否有复制/全选等快捷菜单？请只回答有或没有，有则描述位置。",
+      "sha256": "5f35b6b8d4c19c91d5adcef87c6eb08c9a97bf6b9698c4962f0121a377d760fe"
+    }
+  },
+  "analysis": {
+    "canvas": {
+      "width": 1316,
+      "height": 2832
+    },
+    "visible_components": [
+      {
+        "id": "component-1",
+        "name": "PDF 文档内容",
+        "visual_evidence": "屏幕右侧显示 'Attention Is All You Need' 论文正文，包含标题、作者、摘要和正文段落。",
+        "component_candidates": [
+          {
+            "name": "Web",
+            "confidence": 0.9,
+            "reason": "ArkUI 中用于加载和显示网页或 PDF 文档的核心组件。"
+          }
+        ]
+      },
+      {
+        "id": "component-2",
+        "name": "页面缩略图列表",
+        "visual_evidence": "屏幕左侧垂直排列的 PDF 页面预览图，当前选中第一页（蓝色高亮背景）。",
+        "component_candidates": [
+          {
+            "name": "List",
+            "confidence": 0.85,
+            "reason": "用于展示垂直滚动的列表项，此处为页面缩略图。"
+          },
+          {
+            "name": "LazyForEach",
+            "confidence": 0.8,
+            "reason": "配合 List 使用，用于高效渲染长列表数据。"
+          }
+        ]
+      },
+      {
+        "id": "component-3",
+        "name": "页面指示器",
+        "visual_evidence": "顶部深色栏中间显示的 '1 / 15' 文本，表示当前页码和总页数。",
+        "component_candidates": [
+          {
+            "name": "Text",
+            "confidence": 0.95,
+            "reason": "用于显示静态或动态的文本信息。"
+          }
+        ]
+      },
+      {
+        "id": "component-4",
+        "name": "下载按钮",
+        "visual_evidence": "顶部深色栏右侧的向下箭头图标。",
+        "component_candidates": [
+          {
+            "name": "Button",
+            "confidence": 0.9,
+            "reason": "包含图标（Image）的可点击交互组件。"
+          }
+        ]
+      },
+      {
+        "id": "component-5",
+        "name": "地址栏",
+        "visual_evidence": "顶部显示 'arxiv.org' 的圆角矩形区域，左侧有锁图标，右侧有刷新图标。",
+        "component_candidates": [
+          {
+            "name": "TextInput",
+            "confidence": 0.85,
+            "reason": "用于显示和输入 URL 地址的文本输入框。"
+          },
+          {
+            "name": "Row",
+            "confidence": 0.8,
+            "reason": "用于水平排列锁图标、文本和刷新图标的布局容器。"
+          }
+        ]
+      },
+      {
+        "id": "component-6",
+        "name": "底部导航栏",
+        "visual_evidence": "屏幕最底部的黑色区域，包含后退、前进、主页、标签页计数和菜单图标。",
+        "component_candidates": [
+          {
+            "name": "Tabs",
+            "confidence": 0.7,
+            "reason": "底部导航通常由 Tabs 组件或自定义的 Row 布局实现。"
+          },
+          {
+            "name": "Row",
+            "confidence": 0.8,
+            "reason": "用于水平排列底部多个功能图标。"
+          }
+        ]
+      }
+    ],
+    "global_observations": [
+      "界面呈现典型的移动端 PDF 阅读器或浏览器内置 PDF 查看器布局。",
+      "左侧为导航/缩略图侧边栏，右侧为主内容阅读区，顶部为工具栏，底部为系统或应用导航栏。"
+    ],
+    "uncertainties": []
+  }
+}

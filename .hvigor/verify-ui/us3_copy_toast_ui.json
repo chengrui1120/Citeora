@@ -1,0 +1,109 @@
+{
+  "schemaVersion": 2,
+  "status": "ok",
+  "producer": {
+    "tool": "recognize_ui_components",
+    "model": "Qwen3_5_397B_A17B_w8a8_single",
+    "invocationId": "904ea119-5e28-41f9-8dbb-95d12a97ea61",
+    "createdAt": "2026-11-17T08:29:33.263Z"
+  },
+  "inputs": {
+    "image": {
+      "path": ".hvigor/verify-ui/us3_copy_toast.png",
+      "sha256": "872d869f0e93ea62b1056d7c9c1a3f563aad1a5ebfcd4e624b7e71154a2d71cd"
+    },
+    "requirements": {
+      "text": "请只关注一件事：这张截图中，在屏幕中央偏下位置或弹窗下方，是否有一个深色半透明背景的 Toast 小提示条？如果有，Toast 上的文字是什么（例如\"已复制\"）？请明确回答有或没有。",
+      "sha256": "ed141733f77b1d1348359e2b6f1e8e5ff5ab0e856a9efbbe856319e25205c11f"
+    }
+  },
+  "analysis": {
+    "canvas": {
+      "width": 3120,
+      "height": 2080
+    },
+    "visible_components": [
+      {
+        "id": "component-1",
+        "name": "翻译结果弹窗",
+        "visual_evidence": "屏幕中央显示的白色圆角矩形卡片，包含标题“翻译结果”、英文原文、中文译文以及底部的“复制”和“关闭”按钮。",
+        "component_candidates": [
+          {
+            "name": "Dialog",
+            "confidence": 0.9,
+            "reason": "该组件是一个模态对话框，用于展示特定信息（翻译结果）并提供操作选项，符合 Dialog 组件的特征。"
+          },
+          {
+            "name": "Popup",
+            "confidence": 0.7,
+            "reason": "如果该组件是依附于某个触发元素弹出的，也可以视为 Popup，但视觉上更像独立的 Dialog。"
+          }
+        ]
+      },
+      {
+        "id": "component-2",
+        "name": "复制按钮",
+        "visual_evidence": "弹窗右下角的蓝色边框按钮，带有图标和“复制”文字。",
+        "component_candidates": [
+          {
+            "name": "Button",
+            "confidence": 0.95,
+            "reason": "标准的按钮样式，用于触发复制操作。"
+          }
+        ]
+      },
+      {
+        "id": "component-3",
+        "name": "关闭按钮",
+        "visual_evidence": "弹窗右下角的灰色文字按钮“关闭”以及右上角的“X”图标。",
+        "component_candidates": [
+          {
+            "name": "Button",
+            "confidence": 0.9,
+            "reason": "用于关闭弹窗的交互元素。"
+          }
+        ]
+      },
+      {
+        "id": "component-4",
+        "name": "左侧导航栏",
+        "visual_evidence": "屏幕左侧的垂直列表，包含“我的文库”、“最近阅读”、“订阅”等分类和文件夹。",
+        "component_candidates": [
+          {
+            "name": "Navigation",
+            "confidence": 0.9,
+            "reason": "典型的侧边导航栏结构，用于应用内的页面跳转。"
+          },
+          {
+            "name": "List",
+            "confidence": 0.8,
+            "reason": "内部包含多个列表项（ListItem），展示层级结构。"
+          }
+        ]
+      },
+      {
+        "id": "component-5",
+        "name": "右侧详情面板",
+        "visual_evidence": "屏幕右侧展示文献详细信息（如标题、作者、摘要）的区域。",
+        "component_candidates": [
+          {
+            "name": "Column",
+            "confidence": 0.8,
+            "reason": "垂直排列的文本和标签布局。"
+          },
+          {
+            "name": "Scroll",
+            "confidence": 0.7,
+            "reason": "内容较多，通常包裹在可滚动容器中。"
+          }
+        ]
+      }
+    ],
+    "global_observations": [
+      "界面整体采用左右分栏布局，左侧为导航，中间为列表/内容区，右侧为详情区。",
+      "当前有一个模态弹窗（Dialog）覆盖在主要内容之上，显示翻译结果。",
+      "底部有 macOS 风格的 Dock 栏，表明这是一个桌面端应用截图。"
+    ],
+    "uncertainties": []
+  }
+}

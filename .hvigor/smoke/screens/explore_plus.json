@@ -1,0 +1,98 @@
+{
+  "schemaVersion": 2,
+  "status": "ok",
+  "producer": {
+    "tool": "recognize_ui_components",
+    "model": "Qwen3_5_397B_A17B_w8a8_single",
+    "invocationId": "a204e9bb-c8fa-49c6-91d6-b23f0aace43b",
+    "createdAt": "2026-11-17T04:52:41.454Z"
+  },
+  "inputs": {
+    "image": {
+      "path": ".hvigor/smoke/screens/explore_plus.png",
+      "sha256": "7d86ddeab795bfdf8d4f06f668e931c056f5d0cef39e1d4ff55e8b1cd4d2b1f7"
+    },
+    "requirements": {
+      "text": "这是文献管理应用主界面截图，刚点击了左侧边栏\"我的文库\"行右侧的+号按钮。请判断：1) 是否弹出了菜单/对话框/弹层？内容是什么（如：新建分类、导入文献、添加订阅等选项）？2) 如果有菜单，列出每个菜单项的文字和屏幕坐标（像素）3) 如果没有任何弹窗，界面和空文献列表主界面相同，请明确说明\"无弹窗\"。",
+      "sha256": "b6b8e3ad19d6114b176d710fef0cef61c630da4e42125bd2c96b5c87c3a8e141"
+    }
+  },
+  "analysis": {
+    "canvas": {
+      "width": 3120,
+      "height": 2080
+    },
+    "visible_components": [
+      {
+        "id": "component-1",
+        "name": "侧边导航栏",
+        "visual_evidence": "屏幕左侧包含'我的文库'、'最近阅读'、'订阅'等列表项的垂直区域",
+        "component_candidates": [
+          {
+            "name": "Navigation",
+            "confidence": 0.9,
+            "reason": "ArkUI 中用于实现应用主导航结构的标准组件，支持嵌套列表和展开/收起功能"
+          }
+        ]
+      },
+      {
+        "id": "component-2",
+        "name": "新建分类输入框",
+        "visual_evidence": "左侧边栏中，'我的文库'下方高亮显示的带有蓝色边框的文本输入区域，显示文字'New Category'",
+        "component_candidates": [
+          {
+            "name": "TextInput",
+            "confidence": 0.95,
+            "reason": "用于接收用户输入新分类名称的单行文本输入控件"
+          }
+        ]
+      },
+      {
+        "id": "component-3",
+        "name": "空状态提示",
+        "visual_evidence": "屏幕中央显示的文档图标、'暂无文献'文字及下方的操作提示文本",
+        "component_candidates": [
+          {
+            "name": "Column",
+            "confidence": 0.9,
+            "reason": "用于垂直排列图标、标题和描述文本的布局容器"
+          },
+          {
+            "name": "Image",
+            "confidence": 0.8,
+            "reason": "用于显示中间的文档占位图标"
+          }
+        ]
+      },
+      {
+        "id": "component-4",
+        "name": "搜索栏",
+        "visual_evidence": "顶部区域显示'搜索文献...'的灰色输入框",
+        "component_candidates": [
+          {
+            "name": "Search",
+            "confidence": 0.9,
+            "reason": "ArkUI 中专门用于搜索功能的组件，包含输入框和可能的搜索图标"
+          }
+        ]
+      },
+      {
+        "id": "component-5",
+        "name": "顶部标题栏",
+        "visual_evidence": "界面最上方显示'Citeora'应用名称及窗口控制按钮的区域",
+        "component_candidates": [
+          {
+            "name": "TitleBar",
+            "confidence": 0.85,
+            "reason": "ArkUI 窗口管理中的标题栏组件，通常包含应用图标、标题和系统按钮"
+          }
+        ]
+      }
+    ],
+    "global_observations": [
+      "界面处于新建分类的编辑状态，左侧边栏中'New Category'项处于选中且可编辑状态。",
+      "主内容区域显示空状态，提示用户当前分类下无文献。"
+    ],
+    "uncertainties": []
+  }
+}

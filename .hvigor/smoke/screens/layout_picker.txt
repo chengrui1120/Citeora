@@ -1,0 +1,142 @@
+﻿[0,0,2730,1757]
+  Stack#ContainerModalStack [390,197,2730,1757]
+    Column [391,198,2729,1756] clickable
+      Row [392,199,2728,275] clickable
+        Text [437,219,2728,255] "选择文件"
+      Image#ADDRESS_BAR_COMP_BACK [422,290,498,366]
+      Image#ADDRESS_BAR_COMP_NEXT [498,290,574,366]
+      Image#ADDRESS_BAR_COMP_UP [574,290,650,366]
+      Row [672,290,1976,366] clickable
+        Row#FileManager_FirstSegComp_0 [672,298,816,359] clickable
+          Text#FileManager_FirstSegComp_0_TEXT [740,310,801,346] "主页"
+      Row#FileManager_RefreshButton [1976,298,2037,359] clickable
+      Row [2044,328,2059,329] clickable
+      Row [2059,290,2682,366] clickable
+        TextInput#FileManager_SearchBarComp_Input [2119,290,2683,366] clickable longClickable scrollable
+      Row [2682,328,2728,329] clickable
+      Row#TOOL_BAR [392,381,2728,473] clickable
+        Row#ITEM_CREATE [429,389,631,465]
+          Text [505,409,570,445] "新建"
+        Row#group_create [638,408,640,446]
+        Row#ITEM_CUT [647,389,723,465]
+        Row#ITEM_COPY [737,389,813,465]
+        Row#ITEM_PASTE [827,389,903,465]
+        Row#ITEM_RENAME [917,389,993,465]
+        Row#ITEM_SHARE [1007,389,1083,465]
+        Row#ITEM_DELETE [1097,389,1173,465]
+        Row#FileManager_RightBarKey_ToolBarMulChoices [1187,389,1263,465] clickable
+        Row#group_operation [1269,408,1271,446]
+        Row#FileManager_RightBarKey_ToolBarSort [1278,389,1479,465]
+          Text [1354,409,1419,445] "排序"
+        Row#FileManager_RightBarKey_ToolBarView [1493,389,1694,465] clickable
+          Text [1569,409,1634,445] "查看"
+        Row [2553,389,2698,465] clickable
+          Text [2622,406,2683,448] "预览"
+      Row#FileManager_FileViewComp [774,473,2728,1478]
+        Grid [774,473,2728,1478] clickable longClickable scrollable
+          Text [933,510,1116,546] "安全访问文件"
+          Text [933,549,1838,580] "应用仅可访问您选定的文件或文件夹，无法访问文件夹其他内容。进一步了解" clickable
+          Row [2635,507,2676,547] clickable
+          __Common__ [805,620,2718,696] clickable
+            Text [820,642,927,673] "快速访问"
+            Text [927,642,947,673] " | "
+            Text [947,642,997,673] "6 项"
+          GridItem [804,699,971,896] clickable
+            Column#FileManager_FileGridViewComp_4file://docs/storage/Users/currentUser/Desktop [805,699,971,896]
+              Stack [827,714,949,836] clickable
+                CachedImage#file://docs/storage/Users/currentUser/Desktop_image [835,722,941,828] longClickable
+              Text#file://docs/storage/Users/currentUser/Desktop [812,851,964,889] "桌面" clickable longClickable
+          GridItem [979,699,1146,896] clickable
+            Column#FileManager_FileGridViewComp_4file://docs/storage/Users/currentUser/Documents [980,699,1146,896]
+              Stack [1002,714,1124,836] clickable
+                CachedImage#file://docs/storage/Users/currentUser/Documents_image [1010,722,1116,828] longClickable
+              Text#file://docs/storage/Users/currentUser/Documents [987,851,1139,889] "文档" clickable longClickable
+          GridItem [1154,699,1321,896] clickable
+            Column#FileManager_FileGridViewComp_4file://docs/storage/Users/currentUser/Download [1155,699,1321,896]
+              Stack [1177,714,1299,836] clickable
+                CachedImage#file://docs/storage/Users/currentUser/Download_image [1185,722,1291,828] longClickable
+              Text#file://docs/storage/Users/currentUser/Download [1162,851,1314,889] "下载" clickable longClickable
+          GridItem [1328,699,1496,896] clickable
+            Column#FileManager_FileGridViewComp_4file://docs/storage/Users/currentUser/Images [1329,699,1495,896]
+              Stack [1351,714,1473,836] clickable
+                CachedImage#file://docs/storage/Users/currentUser/Images_image [1359,722,1465,828] longClickable
+              Text#file://docs/storage/Users/currentUser/Images [1336,851,1488,889] "图片" clickable longClickable
+          GridItem [1503,699,1670,896] clickable
+            Column#FileManager_FileGridViewComp_4file://docs/storage/Users/currentUser/Music [1504,699,1670,896]
+              Stack [1526,714,1648,836] clickable
+                CachedImage#file://docs/storage/Users/currentUser/Music_image [1534,722,1640,828] longClickable
+              Text#file://docs/storage/Users/currentUser/Music [1511,851,1663,889] "音频" clickable longClickable
+          GridItem [1678,699,1845,896] clickable
+            Column#FileManager_FileGridViewComp_4file://docs/storage/Users/currentUser/Videos [1679,699,1845,896]
+              Stack [1701,714,1823,836] clickable
+                CachedImage#file://docs/storage/Users/currentUser/Videos_image [1709,722,1815,828] longClickable
+              Text#file://docs/storage/Users/currentUser/Videos [1686,851,1838,889] "视频" clickable longClickable
+          GridItem [804,897,2719,943] clickable
+          __Common__ [805,946,2718,1022] clickable
+            Text [820,968,874,999] "最近"
+            Text [874,968,894,999] " | "
+            Text [894,968,944,999] "0 项"
+          Button [820,1037,934,1088] clickable checkable
+            Text [850,1047,904,1078] "全部"
+          Button [949,1037,1063,1088] clickable checkable
+            Text [979,1047,1033,1078] "图片"
+          Button [1078,1037,1192,1088] clickable checkable
+            Text [1108,1047,1162,1078] "视频"
+          Button [1208,1037,1322,1088] clickable checkable
+            Text [1238,1047,1292,1078] "文档"
+          Button [1337,1037,1451,1088] clickable checkable
+            Text [1367,1047,1421,1078] "音频"
+          Button [1466,1037,1606,1088] clickable checkable
+            Text [1496,1047,1576,1078] "压缩包"
+          Button [1621,1037,1735,1088] clickable checkable
+            Text [1651,1047,1705,1078] "其他"
+          Text [804,1267,2719,1304] "在打开或创建某些文件后，将会在此处显示最近文件"
+        ScrollBar [2698,488,2728,1463] clickable
+      Text [819,1522,941,1558] "文件格式"
+      Flex#PickerSuffixesSelect [972,1510,2682,1571] clickable
+        Text [987,1522,1436,1558] "Citeora 文库备份 (*.citeora, *.zip)"
+      Button [2197,1634,2425,1710] "取消" clickable
+      Button [2455,1634,2683,1710] "打开"
+      Column#FileManager_leftBarKey_Flex [392,473,772,1755] clickable
+        Grid [392,473,772,1603] scrollable
+          Row#FileManager_LeftBarColItemComp_key_home [422,488,742,570] clickable longClickable
+            Row#FileManager_LeftBarColItemComp_key_0_home_LOCAL [425,491,739,567]
+              Text#home_LOCAL [501,491,724,567] "主页"
+          Flex#FileManager_LeftBarCollapseComp_key_1 [422,585,742,661] clickable
+            Text [440,612,547,643] "快速访问"
+          Row#FileManager_LeftBarColItemComp_key_file://docs/storage/Users/currentUser/Desktop [422,665,742,747] clickable longClickable
+            Row#FileManager_LeftBarColItemComp_key_1_file://docs/storage/Users/currentUser/Desktop_LOCAL [425,668,679,744]
+              Text#file://docs/storage/Users/currentUser/Desktop_LOCAL [501,668,665,744] "桌面"
+          Row#FileManager_LeftBarColItemComp_key_file://docs/storage/Users/currentUser/Documents [422,751,742,833] clickable longClickable
+            Row#FileManager_LeftBarColItemComp_key_1_file://docs/storage/Users/currentUser/Documents_LOCAL [425,754,679,830]
+              Text#file://docs/storage/Users/currentUser/Documents_LOCAL [501,754,665,830] "文档"
+          Row#FileManager_LeftBarColItemComp_key_file://docs/storage/Users/currentUser/Download [422,837,742,919] clickable longClickable
+            Row#FileManager_LeftBarColItemComp_key_1_file://docs/storage/Users/currentUser/Download_LOCAL [425,840,679,916]
+              Text#file://docs/storage/Users/currentUser/Download_LOCAL [501,840,665,916] "下载"
+          Row#FileManager_LeftBarColItemComp_key_file://docs/storage/Users/currentUser/Images [422,922,742,1004] clickable longClickable
+            Row#FileManager_LeftBarColItemComp_key_1_file://docs/storage/Users/currentUser/Images_LOCAL [425,925,679,1001]
+              Text#file://docs/storage/Users/currentUser/Images_LOCAL [501,925,665,1001] "图片"
+          Row#FileManager_LeftBarColItemComp_key_file://docs/storage/Users/currentUser/Music [422,1008,742,1090] clickable longClickable
+            Row#FileManager_LeftBarColItemComp_key_1_file://docs/storage/Users/currentUser/Music_LOCAL [425,1011,679,1087]
+              Text#file://docs/storage/Users/currentUser/Music_LOCAL [501,1011,665,1087] "音频"
+          Row#FileManager_LeftBarColItemComp_key_file://docs/storage/Users/currentUser/Videos [422,1094,742,1176] clickable longClickable
+            Row#FileManager_LeftBarColItemComp_key_1_file://docs/storage/Users/currentUser/Videos_LOCAL [425,1097,679,1173]
+              Text#file://docs/storage/Users/currentUser/Videos_LOCAL [501,1097,665,1173] "视频"
+          Row#22e3c0f0-6638-4c92-aaa2-b63997d74efd [422,1197,742,1279] clickable
+            Flex [425,1200,739,1276] clickable
+              Text [440,1230,547,1261] "存储位置"
+          Row#efe6c8c0-8d00-4639-91d0-6b7e9050a3d6 [422,1283,742,1365] clickable
+            Row [432,1294,492,1354] clickable
+            Flex [499,1286,739,1362] longClickable
+              Row#FileManager_LeftBarColItemComp_key_3_myPC_LOCAL [499,1286,739,1362]
+                Image#file://docs/storage/Users/currentUser image [499,1301,545,1347]
+                Text#myPC_LOCAL [560,1306,740,1342] "user"
+          Flex#FileManager_LeftBarCollapseComp_key_4 [422,1384,742,1460] clickable
+            Text [440,1411,600,1442] "来自其他应用"
+          Flex#pc_gallery_LOCAL [422,1460,742,1536] clickable longClickable
+            Text [501,1480,724,1516] "图库"
+          Flex#pc_gallery_LOCAL [422,1539,742,1603] clickable longClickable
+            Text [501,1559,724,1595] "浏览器"
+        Text [507,1664,690,1694] "仅可访问所选项目"
+  Row#containerModalButtonRowId [2640,197,2730,273]
+    Button#EnhanceCloseBtn [2662,208,2715,262] clickable

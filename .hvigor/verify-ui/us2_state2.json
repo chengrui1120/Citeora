@@ -1,0 +1,90 @@
+{
+  "schemaVersion": 2,
+  "status": "ok",
+  "producer": {
+    "tool": "recognize_ui_components",
+    "model": "Qwen3_5_397B_A17B_w8a8_single",
+    "invocationId": "c7695c42-5de5-418b-98db-844582278978",
+    "createdAt": "2026-11-17T09:23:01.736Z"
+  },
+  "inputs": {
+    "image": {
+      "path": ".hvigor/verify-ui/us2_state2.png",
+      "sha256": "fb59079aefb48bd70f56fdc406d2cbe933c0b16b871b08b2c492f067e278af5b"
+    },
+    "requirements": {
+      "text": "当前屏幕显示什么内容？是黑屏、多任务/最近任务界面、手机桌面（应用图标网格）、负一屏，还是其他？请详细描述可见元素及其位置。",
+      "sha256": "5de77897c7d94725d18fb825f3cb169f88c0b7973f750b54de7b82e205144a9f"
+    }
+  },
+  "analysis": {
+    "canvas": {
+      "width": 1316,
+      "height": 2832
+    },
+    "visible_components": [
+      {
+        "id": "component-1",
+        "name": "应用卡片",
+        "visual_evidence": "屏幕中央显示的带有圆角和阴影的矩形区域，顶部有应用图标和名称 'Citeora'，下方是应用界面内容。",
+        "component_candidates": [
+          {
+            "name": "Card",
+            "confidence": 0.9,
+            "reason": "ArkUI 中的 Card 组件用于展示独立的内容块，具有圆角和阴影效果，与截图中的应用卡片样式一致。"
+          }
+        ]
+      },
+      {
+        "id": "component-2",
+        "name": "侧边栏菜单",
+        "visual_evidence": "应用卡片左侧的垂直列表，包含多个菜单项，如 '我的文库'、'最近阅读'、'最近添加' 等，每个菜单项前有图标。",
+        "component_candidates": [
+          {
+            "name": "NavigationDrawer",
+            "confidence": 0.8,
+            "reason": "侧边栏菜单通常使用 NavigationDrawer 组件实现，提供从屏幕边缘滑出的导航功能。"
+          },
+          {
+            "name": "List",
+            "confidence": 0.7,
+            "reason": "菜单项以列表形式排列，每个项包含图标和文本，符合 List 组件的特征。"
+          }
+        ]
+      },
+      {
+        "id": "component-3",
+        "name": "搜索框",
+        "visual_evidence": "应用卡片顶部有一个带有放大镜图标的输入框，提示文字为 '搜索'。",
+        "component_candidates": [
+          {
+            "name": "Search",
+            "confidence": 0.9,
+            "reason": "Search 组件专门用于实现搜索功能，包含输入框和搜索图标，与截图中的搜索框样式一致。"
+          }
+        ]
+      },
+      {
+        "id": "component-4",
+        "name": "删除按钮",
+        "visual_evidence": "屏幕底部中央有一个圆形按钮，内含垃圾桶图标。",
+        "component_candidates": [
+          {
+            "name": "Button",
+            "confidence": 0.8,
+            "reason": "Button 组件可以包含图标，用于触发删除等操作，与截图中的删除按钮样式一致。"
+          }
+        ]
+      }
+    ],
+    "global_observations": [
+      "屏幕显示的是多任务/最近任务界面，背景为模糊的应用界面，前景为应用卡片。",
+      "应用卡片顶部有应用图标和名称，下方是应用界面内容，包括侧边栏菜单和搜索框。",
+      "屏幕底部有一个删除按钮，用于关闭或移除应用卡片。"
+    ],
+    "uncertainties": [
+      "无法确定侧边栏菜单的具体实现方式，可能是 NavigationDrawer 或自定义的 List 组件。",
+      "无法确定搜索框的具体实现方式，可能是 Search 组件或自定义的输入框。"
+    ]
+  }
+}

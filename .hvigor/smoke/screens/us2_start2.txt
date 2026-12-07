@@ -1,0 +1,10 @@
+﻿[0,0,3120,2080]
+  WindowScene#session7 [0,0,3120,1955]
+    EffectComponent#SCBDesktop_EffectComponent [0,0,3120,1955]
+      Stack#SCBDesktop_Image_container [0,0,3120,1955]
+        Stack [0,0,3120,1955] clickable
+          __Common__#SCBDesktop_layout_container [0,0,3120,1955]
+            Stack [0,0,3120,1955] longClickable
+              Stack#GridSwiper_stack_snap [0,0,3120,1955]
+                Swiper#GridSwiper_Stack_Swiper [0,0,3120,1955]
+                  Grid#SwiperPage_Grid_WorkSpace_0 [0,0,3120,1955]

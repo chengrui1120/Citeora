@@ -1,0 +1,89 @@
+﻿[0,0,3120,1955]
+  DecorBar#ContainerModalTitleRow [0,0,3120,70]
+    Image#enhanceAppIcon [37,16,75,54]
+    Text#enhanceAppLabel [97,17,197,53] "Citeora"
+  Stack#ContainerModalStack [0,70,3120,1955]
+    Stack [15,85,76,146] clickable
+    Row [76,84,407,149] clickable
+      Text [140,102,387,131] "New Category"
+    Row [435,84,792,149] clickable
+      Text [493,102,740,131] "Attention Is All You Need"
+      Stack [740,95,782,137] clickable
+    SymbolGlyph [2980,84,3045,149] clickable
+    Stack [3044,85,3105,146] clickable
+    Stack#collection_tree_root [0,161,494,1955]
+      Column [0,161,494,1955] clickable
+        Text [22,180,370,211] "文献库"
+        SymbolGlyph [370,170,421,220] clickable
+        SymbolGlyph [421,170,472,220] clickable
+        Row#root_library [15,229,479,305] clickable longClickable
+          Row [30,239,75,296] clickable
+          Text [120,252,432,283] "我的文库"
+          Text [432,246,464,288] "+" clickable
+        Row#col_reading [15,309,479,385] clickable longClickable
+          Text [162,332,464,363] "最近阅读"
+        Row#col_recent [15,389,479,465] clickable longClickable
+          Text [162,412,464,443] "最近添加"
+        Row#col_node_2 [15,468,479,544] clickable longClickable
+          Text [162,491,464,522] "New Category"
+        Row#col_node_3 [15,548,479,624] clickable longClickable
+          Text [162,571,464,602] "New Category分类C"
+        Row#col_node_1 [15,628,479,704] clickable longClickable
+          Text [162,651,464,682] "New Categ分类Aory"
+        Row#col_node_4 [15,708,479,784] clickable longClickable
+          Text [162,731,464,762] "AAANew Category"
+        Row#col_node_5 [15,788,479,864] clickable longClickable
+          Text [162,811,464,842] "New Category"
+        Row#col_unfiled [15,867,479,943] clickable longClickable
+          Text [162,890,464,921] "未分类"
+        Row#col_trash [15,947,479,1023] clickable longClickable
+          Text [162,970,464,1001] "回收站"
+        Row#root_subscriptions [15,1027,479,1103] clickable longClickable
+          Row [30,1037,75,1094] clickable
+          Text [120,1050,432,1081] "订阅 (1)"
+          Text [432,1044,464,1086] "+" clickable
+        Row#feed_node_1 [15,1107,479,1183] clickable longClickable
+          Text [162,1130,403,1161] "cs.AI updates on arXiv.org"
+          Text [410,1132,464,1158] "276"
+        Row#root_websites [15,1187,479,1263] clickable longClickable
+          Row [30,1197,75,1254] clickable
+          Text [120,1210,432,1241] "网站 (1)"
+          Text [432,1204,464,1246] "+" clickable
+        Row#website_node_1 [15,1266,479,1342] clickable longClickable
+          Text [162,1289,464,1320] "arXiv Attention Paper"
+    Stack#article_list_container [494,161,3120,1955]
+      Text [1636,1016,1979,1061] "您的知识库还是空的"
+      Text [1541,1076,2073,1168] "从网页导入文献，或添加新的收藏夹来整理您的资料"
+      Button [1690,1228,1925,1305] "新建分类" clickable
+      Stack [516,176,573,233] clickable
+      Stack [577,176,634,233] clickable
+      Stack [638,176,695,233] clickable
+      Stack [698,176,755,233] clickable
+      Stack [759,176,816,233] clickable
+      Stack [820,176,877,233] clickable
+      Stack [881,176,938,233] clickable
+      Row [942,176,1025,233] clickable
+      Stack [1043,176,1100,233] clickable
+      Stack [1579,176,1636,233] clickable
+      Stack [1643,176,1700,233] clickable
+      Stack [1708,176,1765,233] clickable
+      Button [1781,176,1824,233] "‹" clickable
+      TextInput [1832,175,1937,234] "1" clickable longClickable scrollable
+      Text [1944,191,1985,218] "/ 15"
+      Button [1993,176,2036,233] "›" clickable
+      Stack [2777,176,2834,233] clickable
+      Stack [2845,176,2902,233] clickable
+      SymbolGlyph [2914,182,2961,228] clickable
+      Stack [2972,176,3029,233] clickable
+      Stack [3041,176,3098,233] clickable
+      Web [494,248,3120,1954] "resource:/RAWFILE/pdfjs/pdf_viewer.html"
+        genericContainer [494,248,3120,1954] scrollable
+          genericContainer [528,248,3088,1954] clickable
+            genericContainer [535,248,3081,1954] "Provided proper attribution is provided, Google hereby grants permission toreproduce the tables and figures in this paper solely for use in journalistic orscholarly works.Attention Is All You NeedAshish Vaswani∗Google Brainavaswani@google.comNoam Shazeer∗Google Brainnoam@google.comNiki Parmar∗Google Researchnikip@google.comJakob Uszkoreit∗Google Researchusz@google.comLlion Jones∗Google Researchllion@google.comAidan N. Gomez∗ †University of Torontoaidan@cs.toronto.eduŁukasz Kaiser∗Google Brainlukaszkaiser@google.comIllia Polosukhin∗ ‡illia.polosukhin@gmail.comAbstractThe dominant sequence transduction models are based on complex recurrent orconvolutional neural networks that include an encoder and a decoder. The bestperforming models also connect the encoder and decoder through an attentionmechanism. We propose a new simple network architecture, the Transformer,based solely on attention mechanisms, dispensing with recurrence and convolutionsentirely. Experiments on two machine translation tasks show these models tobe superior in quality while being more parallelizable and requiring significantlyless time to train. Our model achieves 28.4 BLEU on the WMT 2014 English-to-German translation task, improving over the existing best results, includingensembles, by over 2 BLEU. On the WMT 2014 English-to-French translation task,our model establishes a new single-model state-of-the-art BLEU score of 41.8 aftertraining for 3.5 days on eight GPUs, a small fraction of the training costs of thebest models from the literature. We show that the Transformer generalizes well toother tasks by applying it successfully to English constituency parsing both withlarge and limited training data.∗Equal contribution. Listing order is random. Jakob proposed replacing RNNs with self-attention and startedthe effort to evaluate this idea. Ashish, with Illia, designed and implemented the first Transformer models andhas been crucially involved in every aspect of this work. Noam proposed scaled dot-product attention, multi-headattention and the parameter-free position representation and became the other person involved in nearly everydetail. Niki designed, implemented, tuned and evaluated countless model variants in our original codebase andtensor2tensor. Llion also experimented with novel model variants, was responsible for our initial codebase, andefficient inference and visualizations. Lukasz and Aidan spent countless long days designing various parts of andimplementing tensor2tensor, replacing our earlier codebase, greatly improving results and massively acceleratingour research.†Work performed while at Google Brain.‡Work performed while at Google Research.31st Conference on Neural Information Processing Systems (NIPS 2017), Long Beach, CA, USA.arXiv:1706.03762v7 [cs.CL] 2 Aug 2023"
+        button [494,623,544,1580] "Previous page" clickable
+        button [3072,623,3120,1580] "Next page" clickable
+        genericContainer [1679,1774,1937,1879] "1 / 15"
+  Row#containerModalButtonRowId [2855,0,3120,70]
+    Button#EnhanceMaximizeBtn [2877,9,2930,62] clickable longClickable
+    Button#EnhanceMinimizeBtn [2953,9,3006,62] clickable
+    Button#EnhanceCloseBtn [3029,9,3082,62] clickable

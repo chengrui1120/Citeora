@@ -1,0 +1,109 @@
+{
+  "schemaVersion": 2,
+  "status": "ok",
+  "producer": {
+    "tool": "recognize_ui_components",
+    "model": "Qwen3_5_397B_A17B_w8a8_single",
+    "invocationId": "f2dab08e-cda7-41ad-bf0c-11904bd3e764",
+    "createdAt": "2026-11-17T05:56:36.346Z"
+  },
+  "inputs": {
+    "image": {
+      "path": ".hvigor/smoke/screens/us2_pdf_crop.png",
+      "sha256": "ecec9d83c36197f971488423ae6c445d09a5934a365655abe70ef60cf2b2855e"
+    },
+    "requirements": {
+      "text": "这是一张 2626x1706 的截图，是 pdf.js 渲染的论文第一页（\"Attention Is All You Need\"）。请仔细定位并输出以下内容的精确像素坐标（x1,y1,x2,y2 边界框，单位像素）：\n1. \"Abstract\" 这个标题文字的边界框\n2. 摘要正文第一行 \"The dominant sequence transduction models are based on complex recurrent or\" 的边界框\n3. 摘要正文第二行 \"convolutional neural networks that include an encoder and a decoder. The best\" 的边界框\n4. 红色版权文字 \"Provided proper attribution is provided...\" 区域的边界框\n请直接给出数字坐标估算（允许 ±20 像素误差），格式如 Abstract: [x1,y1,x2,y2]。",
+      "sha256": "a43106e14de99dbcb4c546d370feff612d8d5bcf4d5dec7eeb0660e03bb6dff2"
+    }
+  },
+  "analysis": {
+    "canvas": {
+      "width": 2626,
+      "height": 1706
+    },
+    "visible_components": [
+      {
+        "id": "component-1",
+        "name": "红色版权声明文本",
+        "visual_evidence": "页面顶部红色的多行文本，内容为 'Provided proper attribution is provided, Google hereby grants permission to reproduce the tables and figures in this paper solely for use in journalistic or scholarly works.'",
+        "component_candidates": [
+          {
+            "name": "Text",
+            "confidence": 0.9,
+            "reason": "用于显示静态文本内容，支持多行显示和颜色设置。"
+          }
+        ]
+      },
+      {
+        "id": "component-2",
+        "name": "论文标题",
+        "visual_evidence": "页面中央的大号加粗文本 'Attention Is All You Need'，上下有水平分割线。",
+        "component_candidates": [
+          {
+            "name": "Text",
+            "confidence": 0.9,
+            "reason": "用于显示标题文本，通常配合 fontSize 和 fontWeight 属性。"
+          },
+          {
+            "name": "Divider",
+            "confidence": 0.8,
+            "reason": "标题上下方的黑色水平线，用于视觉分隔。"
+          }
+        ]
+      },
+      {
+        "id": "component-3",
+        "name": "作者信息网格",
+        "visual_evidence": "标题下方排列整齐的作者姓名、所属机构和邮箱地址，分为多列多行。",
+        "component_candidates": [
+          {
+            "name": "Grid",
+            "confidence": 0.85,
+            "reason": "作者信息呈现明显的行列布局，适合使用 Grid 组件进行排版。"
+          },
+          {
+            "name": "Column",
+            "confidence": 0.7,
+            "reason": "每一列作者信息可以视为一个垂直排列的 Column。"
+          },
+          {
+            "name": "Text",
+            "confidence": 0.9,
+            "reason": "具体的姓名、机构和邮箱均为文本内容。"
+          }
+        ]
+      },
+      {
+        "id": "component-4",
+        "name": "Abstract 标题",
+        "visual_evidence": "页面底部居中的 'Abstract' 文本。",
+        "component_candidates": [
+          {
+            "name": "Text",
+            "confidence": 0.9,
+            "reason": "标准的文本标题组件。"
+          }
+        ]
+      },
+      {
+        "id": "component-5",
+        "name": "侧边栏日期文本",
+        "visual_evidence": "页面左侧边缘垂直排列的灰色文本 'arXiv:1706.03762v7 [cs.CL] 2 Aug 2023'。",
+        "component_candidates": [
+          {
+            "name": "Text",
+            "confidence": 0.9,
+            "reason": "显示元数据文本，可能涉及旋转属性。"
+          }
+        ]
+      }
+    ],
+    "global_observations": [
+      "页面整体布局为典型的学术论文首页，包含标题、作者列表和摘要部分。",
+      "顶部有明显的红色版权声明，使用了醒目的颜色。",
+      "作者信息采用了多列对齐的排版方式。"
+    ],
+    "uncertainties": []
+  }
+}

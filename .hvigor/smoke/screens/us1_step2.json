@@ -1,0 +1,134 @@
+{
+  "schemaVersion": 2,
+  "status": "ok",
+  "producer": {
+    "tool": "recognize_ui_components",
+    "model": "Qwen3_5_397B_A17B_w8a8_single",
+    "invocationId": "a528489f-898a-44fd-92aa-6b0d897c76d4",
+    "createdAt": "2026-11-17T03:23:55.883Z"
+  },
+  "inputs": {
+    "image": {
+      "path": ".hvigor/smoke/screens/us1_step2.png",
+      "sha256": "1bbaf831c1a5ca0401b5c294af360114705e5aa28ab8e74437224ae7c28d2d98"
+    },
+    "requirements": {
+      "text": "这是点击设置里\"翻译\"入口后的截图（3120x2080）。请判断：1. 是否弹出了翻译配置对话框；2. 对话框的标题和内容分区（逐项列出：默认服务下拉当前值、源语言下拉当前值、目标语言下拉当前值、候选服务区、密钥/端点配置区等）；3. 各控件的可见文字；4. 如果没有弹出翻译配置对话框，描述当前界面状态。",
+      "sha256": "cd66cc44b9cd5efb26f4effcc52a3a233ee07d946b8e13a7e9e617993a7e6e4f"
+    }
+  },
+  "analysis": {
+    "canvas": {
+      "width": 3120,
+      "height": 2080
+    },
+    "visible_components": [
+      {
+        "id": "component-1",
+        "name": "翻译配置对话框",
+        "visual_evidence": "屏幕中央弹出的白色模态窗口，标题为“翻译”，包含多个配置项。",
+        "component_candidates": [
+          {
+            "name": "Dialog",
+            "confidence": 0.95,
+            "reason": "作为覆盖在主界面之上的模态窗口，用于展示配置表单，符合 Dialog 组件的特征。"
+          }
+        ]
+      },
+      {
+        "id": "component-2",
+        "name": "默认服务下拉框",
+        "visual_evidence": "标签为“默认服务”，当前显示值为“谷歌翻译”，右侧有下拉箭头。",
+        "component_candidates": [
+          {
+            "name": "Select",
+            "confidence": 0.9,
+            "reason": "用于从列表中选择单一选项的控件，显示当前选中项和下拉指示器。"
+          }
+        ]
+      },
+      {
+        "id": "component-3",
+        "name": "源语言下拉框",
+        "visual_evidence": "标签为“源语言”，当前显示值为“Auto detect”，右侧有下拉箭头。",
+        "component_candidates": [
+          {
+            "name": "Select",
+            "confidence": 0.9,
+            "reason": "用于选择源语言，具备下拉选择器的视觉特征。"
+          }
+        ]
+      },
+      {
+        "id": "component-4",
+        "name": "目标语言下拉框",
+        "visual_evidence": "标签为“目标语言”，当前显示值为“English (US)”，右侧有下拉箭头。",
+        "component_candidates": [
+          {
+            "name": "Select",
+            "confidence": 0.9,
+            "reason": "用于选择目标语言，具备下拉选择器的视觉特征。"
+          }
+        ]
+      },
+      {
+        "id": "component-5",
+        "name": "候选服务列表",
+        "visual_evidence": "标签为“候选服务”，下方列出了“谷歌翻译 (API)”、“必应翻译”等带有复选框的选项。",
+        "component_candidates": [
+          {
+            "name": "List",
+            "confidence": 0.85,
+            "reason": "包含多个可滚动或排列的选项项，每项包含 Checkbox 和文本。"
+          },
+          {
+            "name": "CheckboxGroup",
+            "confidence": 0.8,
+            "reason": "一组复选框，允许用户多选翻译服务。"
+          }
+        ]
+      },
+      {
+        "id": "component-6",
+        "name": "镜像 URL 输入框",
+        "visual_evidence": "标签为“密钥”，输入框内有占位符文本“镜像 URL (可选)，如 https://mirror.example.com”。",
+        "component_candidates": [
+          {
+            "name": "TextInput",
+            "confidence": 0.9,
+            "reason": "单行文本输入区域，用于输入 URL 地址。"
+          }
+        ]
+      },
+      {
+        "id": "component-7",
+        "name": "保存按钮",
+        "visual_evidence": "对话框底部蓝色的长条按钮，文字为“保存”。",
+        "component_candidates": [
+          {
+            "name": "Button",
+            "confidence": 0.95,
+            "reason": "典型的行动按钮（Action Button），用于提交表单数据。"
+          }
+        ]
+      },
+      {
+        "id": "component-8",
+        "name": "关闭按钮",
+        "visual_evidence": "对话框右上角的“X”图标。",
+        "component_candidates": [
+          {
+            "name": "Button",
+            "confidence": 0.9,
+            "reason": "用于关闭对话框的图标按钮。"
+          }
+        ]
+      }
+    ],
+    "global_observations": [
+      "界面显示了一个完整的翻译配置表单，包含服务选择、语言设置、备用服务列表及 API 密钥/镜像地址配置。",
+      "布局采用垂直堆叠（Column），各表单项之间有清晰的标签和间距。"
+    ],
+    "uncertainties": []
+  }
+}

@@ -1,0 +1,126 @@
+{
+  "schemaVersion": 2,
+  "status": "ok",
+  "producer": {
+    "tool": "recognize_ui_components",
+    "model": "Qwen3_5_397B_A17B_w8a8_single",
+    "invocationId": "a8975d3b-7749-4709-bf01-4845b95522e1",
+    "createdAt": "2026-11-17T09:51:09.151Z"
+  },
+  "inputs": {
+    "image": {
+      "path": ".hvigor/verify-ui/us2_browser_now.png",
+      "sha256": "e9867c247b8643ae2e29b8777a517fc12faec7c7463e0d9df850fadf4de4ece1"
+    },
+    "requirements": {
+      "text": "当前屏幕显示什么内容？是浏览器里的 arXiv PDF 论文页面（Attention Is All You Need），还是浏览器首页，还是其他应用？请简要说明。",
+      "sha256": "3e0d387e73dc2680e8657d3e531359c7f3d794c0dd6a30cb89ea2a2f7d1bbf39"
+    }
+  },
+  "analysis": {
+    "canvas": {
+      "width": 1316,
+      "height": 2832
+    },
+    "visible_components": [
+      {
+        "id": "component-1",
+        "name": "状态栏",
+        "visual_evidence": "屏幕顶部显示时间 05:50，以及右侧的信号、电池等图标",
+        "component_candidates": [
+          {
+            "name": "StatusBar",
+            "confidence": 1,
+            "reason": "ArkUI 中用于显示系统状态栏信息的标准组件"
+          }
+        ]
+      },
+      {
+        "id": "component-2",
+        "name": "标签页角标",
+        "visual_evidence": "右上角显示的数字 '1' 图标，通常表示打开的标签页数量",
+        "component_candidates": [
+          {
+            "name": "Badge",
+            "confidence": 0.9,
+            "reason": "用于在图标上显示数字角标的组件"
+          }
+        ]
+      },
+      {
+        "id": "component-3",
+        "name": "搜索栏",
+        "visual_evidence": "屏幕中央的圆角矩形输入框，包含放大镜图标、占位符文本 '搜索或输入网址' 和扫描图标",
+        "component_candidates": [
+          {
+            "name": "Search",
+            "confidence": 0.95,
+            "reason": "ArkUI 中专门用于搜索场景的输入组件，支持前后缀图标和占位符"
+          },
+          {
+            "name": "TextInput",
+            "confidence": 0.8,
+            "reason": "通用的文本输入组件，可自定义样式实现搜索框效果"
+          }
+        ]
+      },
+      {
+        "id": "component-4",
+        "name": "底部导航栏",
+        "visual_evidence": "屏幕底部的导航区域，包含 '首页' 和 '我的' 两个选项卡",
+        "component_candidates": [
+          {
+            "name": "Tabs",
+            "confidence": 0.95,
+            "reason": "ArkUI 中用于实现底部标签页切换的标准容器组件"
+          },
+          {
+            "name": "Row",
+            "confidence": 0.7,
+            "reason": "可以使用行布局配合点击事件手动实现导航栏效果"
+          }
+        ]
+      },
+      {
+        "id": "component-5",
+        "name": "导航项：首页",
+        "visual_evidence": "底部左侧的蓝色房子图标及 '首页' 文字，处于选中状态",
+        "component_candidates": [
+          {
+            "name": "TabContent",
+            "confidence": 0.9,
+            "reason": "Tabs 组件的子项，用于定义单个标签页的内容和样式"
+          },
+          {
+            "name": "Column",
+            "confidence": 0.8,
+            "reason": "用于垂直排列图标和文字的布局容器"
+          }
+        ]
+      },
+      {
+        "id": "component-6",
+        "name": "导航项：我的",
+        "visual_evidence": "底部右侧的灰色人像图标及 '我的' 文字，处于未选中状态",
+        "component_candidates": [
+          {
+            "name": "TabContent",
+            "confidence": 0.9,
+            "reason": "Tabs 组件的子项"
+          },
+          {
+            "name": "Column",
+            "confidence": 0.8,
+            "reason": "用于垂直排列图标和文字的布局容器"
+          }
+        ]
+      }
+    ],
+    "global_observations": [
+      "界面呈现典型的浏览器首页或搜索起始页布局",
+      "背景包含淡色的圆形装饰图案",
+      "整体采用浅色主题设计"
+    ],
+    "uncertainties": []
+  }
+}

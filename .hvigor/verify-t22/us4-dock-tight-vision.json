@@ -1,0 +1,120 @@
+{
+  "schemaVersion": 2,
+  "status": "ok",
+  "producer": {
+    "tool": "recognize_ui_components",
+    "model": "Qwen3_5_397B_A17B_w8a8_single",
+    "invocationId": "5ccb58a7-578b-454f-b4a0-086d04869fd6",
+    "createdAt": "2026-11-18T13:40:26.013Z"
+  },
+  "inputs": {
+    "image": {
+      "path": ".hvigor/verify-t22/us4-dock-tight.png",
+      "sha256": "cdd4313545b627577e05435c472c130ac2857e9f2a0f14fd4f922583d77c5646"
+    },
+    "requirements": {
+      "text": "这是 HarmonyOS PC 桌面底部 Dock 栏的紧裁剪图（原图 3120x2080，裁剪区域为 x=600..2520, y=1750..2010）。请逐个列出 Dock 栏中的每个应用图标，要求：1) 每个图标在本裁剪图内的精确像素边界（左、上、右、下）；2) 图标内容详细描述（颜色、形状、图案）；3) 按从左到右顺序。其中有一个是文献管理应用 Citeora 的图标（可能包含书本、字母 C 或文献相关图案），请指出最可能是哪一个。",
+      "sha256": "142b73d66b94d57386589b4b0a339d45652a443b90f0671ab65da3427f60110f"
+    }
+  },
+  "analysis": {
+    "canvas": {
+      "width": 1920,
+      "height": 260
+    },
+    "visible_components": [
+      {
+        "id": "component-1",
+        "name": "蓝色应用图标",
+        "visual_evidence": "Dock栏最左侧，蓝色圆角矩形背景，内部有两个白色竖条状图案",
+        "component_candidates": [
+          {
+            "name": "Image",
+            "confidence": 0.9,
+            "reason": "作为应用启动器的图标，通常使用Image组件加载资源图片展示。"
+          }
+        ]
+      },
+      {
+        "id": "component-2",
+        "name": "紫色应用图标",
+        "visual_evidence": "Dock栏左数第二个，紫色圆角矩形背景，内部有白色窗口或文档轮廓图案",
+        "component_candidates": [
+          {
+            "name": "Image",
+            "confidence": 0.9,
+            "reason": "作为应用启动器的图标，通常使用Image组件加载资源图片展示。"
+          }
+        ]
+      },
+      {
+        "id": "component-3",
+        "name": "黄色应用图标",
+        "visual_evidence": "Dock栏左数第三个，黄色圆角矩形背景，内部有白色文件夹或文档图案",
+        "component_candidates": [
+          {
+            "name": "Image",
+            "confidence": 0.9,
+            "reason": "作为应用启动器的图标，通常使用Image组件加载资源图片展示。"
+          }
+        ]
+      },
+      {
+        "id": "component-4",
+        "name": "银色垃圾桶图标",
+        "visual_evidence": "Dock栏左数第四个，灰色圆角矩形背景，内部有银色金属质感的垃圾桶图案",
+        "component_candidates": [
+          {
+            "name": "Image",
+            "confidence": 0.9,
+            "reason": "作为应用启动器的图标，通常使用Image组件加载资源图片展示。"
+          }
+        ]
+      },
+      {
+        "id": "component-5",
+        "name": "彩色应用图标",
+        "visual_evidence": "Dock栏左数第五个，白色圆角矩形背景，内部有青色、紫色、粉色组成的抽象几何图形",
+        "component_candidates": [
+          {
+            "name": "Image",
+            "confidence": 0.9,
+            "reason": "作为应用启动器的图标，通常使用Image组件加载资源图片展示。"
+          }
+        ]
+      },
+      {
+        "id": "component-6",
+        "name": "齿轮设置图标",
+        "visual_evidence": "Dock栏左数第六个，白色圆角矩形背景，内部有黑色齿轮图案",
+        "component_candidates": [
+          {
+            "name": "Image",
+            "confidence": 0.9,
+            "reason": "作为应用启动器的图标，通常使用Image组件加载资源图片展示。"
+          }
+        ]
+      },
+      {
+        "id": "component-7",
+        "name": "Dock栏容器",
+        "visual_evidence": "屏幕底部横向排列的半透明灰色长条区域，承载所有应用图标",
+        "component_candidates": [
+          {
+            "name": "Row",
+            "confidence": 0.95,
+            "reason": "图标呈水平线性排列，Row组件是构建此类布局的标准方式。"
+          }
+        ]
+      }
+    ],
+    "global_observations": [
+      "界面呈现典型的桌面操作系统底部任务栏（Dock）样式，背景为浅灰色半透明磨砂效果。",
+      "图标排列整齐，间距均匀，具有统一的圆角矩形风格。"
+    ],
+    "uncertainties": [
+      "由于图片裁剪原因，无法看到完整的图标数量，右侧可能有更多图标被截断。",
+      "无法仅凭视觉特征确定具体的应用名称（如Citeora），只能描述图标外观。"
+    ]
+  }
+}

@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 2,
+  "status": "ok",
+  "producer": {
+    "tool": "recognize_ui_components",
+    "model": "Qwen3_5_397B_A17B_w8a8_single",
+    "invocationId": "9286b9c0-e9d2-48cd-9262-4d636bbe91da",
+    "createdAt": "2026-11-17T06:08:02.381Z"
+  },
+  "inputs": {
+    "image": {
+      "path": ".hvigor/smoke/screens/us2_titlezone.png",
+      "sha256": "abd5c8ddbe6077f0e40ddde7e9625065925e33736450ddb2de245c793acce4ea"
+    },
+    "requirements": {
+      "text": "这是 2620x500 的裁剪图（来自 3120x2080 全屏，裁剪起点 x=500,y=550）。它是论文 \"Attention Is All You Need\" 第一页的中上部分。请告诉我：\n1. \"Attention Is All You Need\" 标题文字在这张裁剪图中的位置：y 中心大约是多少像素（0-500 范围）？x 范围大约是多少像素？\n2. \"Abstract\" 这个词如果可见，它的 y 位置？\n3. 标题下方的作者名字区域大约在哪几行（y 范围）？\n请用数字估算回答（±40 像素可接受），格式：标题: y≈N, x≈[M1,M2]。",
+      "sha256": "84fbf35ea71ec4495f67f76f77d3affb83d8b46757ef5f7b7a1a6ad01c325455"
+    }
+  },
+  "analysis": {
+    "canvas": {
+      "width": 2620,
+      "height": 500
+    },
+    "visible_components": [
+      {
+        "id": "component-1",
+        "name": "Permission Notice Text",
+        "visual_evidence": "Top section containing red text: 'Provided proper attribution is provided, Google hereby grants permission to reproduce the tables and figures in this paper solely for use in journalistic or scholarly works.'",
+        "component_candidates": [
+          {
+            "name": "Text",
+            "confidence": 0.95,
+            "reason": "The content is a block of text with specific styling (red color, centered alignment), which maps directly to the Text component in ArkUI."
+          }
+        ]
+      },
+      {
+        "id": "component-2",
+        "name": "Horizontal Divider (Top)",
+        "visual_evidence": "A thick black horizontal line separating the permission notice from the title.",
+        "component_candidates": [
+          {
+            "name": "Divider",
+            "confidence": 0.9,
+            "reason": "Visually acts as a separator. In ArkUI, the Divider component is used to create horizontal or vertical dividing lines."
+          }
+        ]
+      },
+      {
+        "id": "component-3",
+        "name": "Paper Title",
+        "visual_evidence": "Large, bold, centered text reading 'Attention Is All You Need'.",
+        "component_candidates": [
+          {
+            "name": "Text",
+            "confidence": 0.95,
+            "reason": "This is the main heading text. It can be implemented using the Text component with specific font size and weight attributes."
+          }
+        ]
+      },
+      {
+        "id": "component-4",
+        "name": "Horizontal Divider (Bottom)",
+        "visual_evidence": "A thinner black horizontal line below the title.",
+        "component_candidates": [
+          {
+            "name": "Divider",
+            "confidence": 0.9,
+            "reason": "Similar to the top line, this serves as a visual separator, suitable for the Divider component."
+          }
+        ]
+      }
+    ],
+    "global_observations": [
+      "The layout is vertically stacked and centered.",
+      "The content appears to be the header section of an academic paper."
+    ],
+    "uncertainties": []
+  }
+}

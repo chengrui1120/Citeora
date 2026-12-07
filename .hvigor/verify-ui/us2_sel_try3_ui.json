@@ -1,0 +1,108 @@
+{
+  "schemaVersion": 2,
+  "status": "ok",
+  "producer": {
+    "tool": "recognize_ui_components",
+    "model": "Qwen3_5_397B_A17B_w8a8_single",
+    "invocationId": "f88ea162-9b63-4fa7-9771-52bece0fe7ac",
+    "createdAt": "2026-11-17T08:07:01.312Z"
+  },
+  "inputs": {
+    "image": {
+      "path": ".hvigor/verify-ui/us2_sel_try3.png",
+      "sha256": "90704cfd2145a159d91f7c60ae0008535183628f1085c23d0133efc8ee2389c4"
+    },
+    "requirements": {
+      "text": "请仔细检查此截图并回答：1) PDF 摘要区域是否有高亮反白的选中文字？是哪个词？2) 屏幕右侧（PDF 上方）是否出现了一个悬浮翻译面板？面板是否有\"翻译\"标题、关闭按钮？面板里显示了什么原文和译文内容？有没有\"复制译文\"、\"重试\"按钮？3) 面板是否悬浮覆盖在 PDF 上（PDF 宽度未被压缩）？4) 是否出现了旧的选区操作浮条（解释/翻译/概括按钮）？请逐项明确回答有或没有。",
+      "sha256": "30c30b7541f01d0c067d60b1431238ff8205ed0ae7b2d7614772bc8ba5c429f0"
+    }
+  },
+  "analysis": {
+    "canvas": {
+      "width": 3120,
+      "height": 2080
+    },
+    "visible_components": [
+      {
+        "id": "component-1",
+        "name": "侧边导航栏",
+        "visual_evidence": "屏幕左侧包含'文献库'、'我的文库'、'New Category'等文件夹列表的区域。",
+        "component_candidates": [
+          {
+            "name": "NavigationDrawer",
+            "confidence": 0.9,
+            "reason": "用于展示应用的主要导航层级和分类结构。"
+          },
+          {
+            "name": "List",
+            "confidence": 0.8,
+            "reason": "用于垂直排列多个导航项。"
+          }
+        ]
+      },
+      {
+        "id": "component-2",
+        "name": "顶部工具栏",
+        "visual_evidence": "屏幕顶部包含'New Category'标签页、刷新、设置、视图切换、缩放等图标按钮的区域。",
+        "component_candidates": [
+          {
+            "name": "Toolbar",
+            "confidence": 0.95,
+            "reason": "承载页面操作按钮和全局控制项的标准容器。"
+          },
+          {
+            "name": "Row",
+            "confidence": 0.8,
+            "reason": "用于水平排列工具栏内的图标和控件。"
+          }
+        ]
+      },
+      {
+        "id": "component-3",
+        "name": "PDF 文档查看器",
+        "visual_evidence": "屏幕中央显示'Attention Is All You Need'论文内容的区域，包含标题、作者列表和摘要部分。",
+        "component_candidates": [
+          {
+            "name": "Web",
+            "confidence": 0.9,
+            "reason": "常用于在应用中嵌入和渲染 PDF 文档内容。"
+          },
+          {
+            "name": "Scroll",
+            "confidence": 0.8,
+            "reason": "用于支持长文档的垂直滚动浏览。"
+          }
+        ]
+      },
+      {
+        "id": "component-4",
+        "name": "分页指示器",
+        "visual_evidence": "工具栏右侧显示'1 / 15'的数字区域，表示当前页码和总页数。",
+        "component_candidates": [
+          {
+            "name": "Text",
+            "confidence": 0.9,
+            "reason": "用于显示静态或动态的页码文本信息。"
+          }
+        ]
+      },
+      {
+        "id": "component-5",
+        "name": "底部 Dock 栏",
+        "visual_evidence": "屏幕最底部包含多个应用图标（如 Finder, Launchpad, 设置等）的横条区域。",
+        "component_candidates": [
+          {
+            "name": "Row",
+            "confidence": 0.9,
+            "reason": "用于水平排列底部的应用快捷方式图标。"
+          }
+        ]
+      }
+    ],
+    "global_observations": [
+      "界面呈现典型的桌面端文献管理或阅读应用布局，采用左侧导航、右侧内容区的经典结构。",
+      "顶部工具栏提供了丰富的文档编辑和视图控制功能。"
+    ],
+    "uncertainties": []
+  }
+}

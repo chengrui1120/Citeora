@@ -1,0 +1,118 @@
+{
+  "schemaVersion": 2,
+  "status": "ok",
+  "producer": {
+    "tool": "recognize_ui_components",
+    "model": "Qwen3_5_397B_A17B_w8a8_single",
+    "invocationId": "e0a563fd-8f53-4c13-bb03-0b05c56d0795",
+    "createdAt": "2026-11-17T16:39:06.689Z"
+  },
+  "inputs": {
+    "image": {
+      "path": ".hvigor/smoke/screen-now.png",
+      "sha256": "55c0fd472e0eee235df9c2deea13298ea1d4fcc90afee31f6fa1f81436a0d6ce"
+    },
+    "requirements": {
+      "text": "判断截图中的应用界面状态：这是 HarmonyOS 模拟器屏幕截图。请识别当前前台显示的是哪个应用/界面——是否是 Citeora 文献管理应用（通常显示文献列表、书架、阅读器等界面），还是桌面/启动器或其他系统界面。请描述可见的主要 UI 元素（标题、按钮、列表项、底部标签等）。",
+      "sha256": "89a6669607e650eca9755212fc42159ed69545a0a9f3a58026898a9fa5b7e4b1"
+    }
+  },
+  "analysis": {
+    "canvas": {
+      "width": 3120,
+      "height": 2080
+    },
+    "visible_components": [
+      {
+        "id": "component-1",
+        "name": "侧边导航栏",
+        "visual_evidence": "屏幕左侧的垂直区域，包含'文献库'、'我的文库'、'最近阅读'等分类标题，以及'New Category'、'cs.AI updates'等列表项。",
+        "component_candidates": [
+          {
+            "name": "NavigationDrawer",
+            "confidence": 0.9,
+            "reason": "用于展示应用的主要导航层级和分类，符合侧边抽屉或导航栏的布局特征。"
+          },
+          {
+            "name": "List",
+            "confidence": 0.85,
+            "reason": "侧边栏内的项目（如文件夹、文档）呈垂直列表排列，适合使用 List 组件渲染。"
+          }
+        ]
+      },
+      {
+        "id": "component-2",
+        "name": "文档阅读区域",
+        "visual_evidence": "屏幕右侧占据主要面积的区域，显示标题'1 Introduction'、'2 Background'以及大段英文学术文本。",
+        "component_candidates": [
+          {
+            "name": "Scroll",
+            "confidence": 0.95,
+            "reason": "用于承载长篇幅的文档内容，支持垂直滚动查看。"
+          },
+          {
+            "name": "Text",
+            "confidence": 0.9,
+            "reason": "用于渲染具体的段落文字、标题和引用内容。"
+          }
+        ]
+      },
+      {
+        "id": "component-3",
+        "name": "顶部工具栏",
+        "visual_evidence": "位于文档区域上方，包含放大镜（搜索）、加减号（缩放）、页码显示（2 / 15）以及左右箭头等图标按钮。",
+        "component_candidates": [
+          {
+            "name": "Row",
+            "confidence": 0.9,
+            "reason": "工具栏内的图标和控件呈水平线性排列。"
+          },
+          {
+            "name": "Button",
+            "confidence": 0.85,
+            "reason": "工具栏中的图标（如搜索、缩放）通常作为可点击的按钮组件实现。"
+          }
+        ]
+      },
+      {
+        "id": "component-4",
+        "name": "标签页标题",
+        "visual_evidence": "顶部显示'Attention Is All You ...'的标签，带有红色文档图标和关闭'x'按钮。",
+        "component_candidates": [
+          {
+            "name": "Tabs",
+            "confidence": 0.8,
+            "reason": "用于管理多个打开的文档视图，支持切换和关闭操作。"
+          },
+          {
+            "name": "Row",
+            "confidence": 0.85,
+            "reason": "标签内部包含图标、文本和关闭按钮的水平布局。"
+          }
+        ]
+      },
+      {
+        "id": "component-5",
+        "name": "底部任务栏/Dock",
+        "visual_evidence": "屏幕最底部的横条，包含多个应用图标（如文件夹、设置齿轮、Citeora图标）以及右侧的时间日期显示。",
+        "component_candidates": [
+          {
+            "name": "Row",
+            "confidence": 0.9,
+            "reason": "底部图标呈水平排列，是典型的 Row 布局。"
+          },
+          {
+            "name": "Image",
+            "confidence": 0.85,
+            "reason": "任务栏中的各个应用图标通常由 Image 组件渲染。"
+          }
+        ]
+      }
+    ],
+    "global_observations": [
+      "界面呈现典型的桌面端文献阅读器布局，采用左侧导航树/列表、右侧内容预览的分栏结构。",
+      "顶部存在标准的窗口控制按钮（最小化、最大化、关闭），表明这是一个运行在桌面环境或模拟器中的应用窗口。"
+    ],
+    "uncertainties": []
+  }
+}

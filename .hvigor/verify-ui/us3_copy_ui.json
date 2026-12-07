@@ -1,0 +1,130 @@
+{
+  "schemaVersion": 2,
+  "status": "ok",
+  "producer": {
+    "tool": "recognize_ui_components",
+    "model": "Qwen3_5_397B_A17B_w8a8_single",
+    "invocationId": "6e1770c0-fad5-418e-97bd-7af62a52f7bb",
+    "createdAt": "2026-11-17T08:28:28.158Z"
+  },
+  "inputs": {
+    "image": {
+      "path": ".hvigor/verify-ui/us3_copy.png",
+      "sha256": "ff4ecde69b5942b50aad3e85701d95fccd3b5bc3f9b43201478bad8878015425"
+    },
+    "requirements": {
+      "text": "检查此截图：1) 屏幕上是否有 Toast 提示（半透明黑底白字的小条状提示，通常在屏幕中下方）？文字内容是什么（如\"已复制到剪贴板\"）？2) 当前\"翻译结果\"弹窗的状态：显示的原文、译文、按钮分别是什么？",
+      "sha256": "c8d474d939c16cc0d27d6b3ea0125b5814b629871153ee7e7f23af6b33f08095"
+    }
+  },
+  "analysis": {
+    "canvas": {
+      "width": 3120,
+      "height": 2080
+    },
+    "visible_components": [
+      {
+        "id": "component-1",
+        "name": "翻译结果弹窗",
+        "visual_evidence": "屏幕中央悬浮的白色圆角矩形卡片，包含标题“翻译结果”、原文“Attention Is All You Need”、译文“你只需要关注”以及底部的“复制”和“关闭”按钮。",
+        "component_candidates": [
+          {
+            "name": "Dialog",
+            "confidence": 0.95,
+            "reason": "该组件作为模态窗口覆盖在主界面之上，用于展示特定信息（翻译结果）并提供操作选项，符合 Dialog 组件的特征。"
+          },
+          {
+            "name": "Popup",
+            "confidence": 0.85,
+            "reason": "Popup 组件也可用于显示悬浮内容，但通常用于非模态或依附于特定锚点的场景，此处作为独立中心弹窗，Dialog 更为贴切。"
+          }
+        ]
+      },
+      {
+        "id": "component-2",
+        "name": "弹窗标题栏",
+        "visual_evidence": "弹窗顶部的粗体文字“翻译结果”以及右侧的“X”关闭图标。",
+        "component_candidates": [
+          {
+            "name": "TitleBar",
+            "confidence": 0.9,
+            "reason": "位于弹窗顶部，包含标题文本和关闭操作，是标准的标题栏布局。"
+          }
+        ]
+      },
+      {
+        "id": "component-3",
+        "name": "弹窗内容区域",
+        "visual_evidence": "标题下方显示的原文（灰色小字）和译文（黑色大字）文本块。",
+        "component_candidates": [
+          {
+            "name": "Column",
+            "confidence": 0.9,
+            "reason": "内容垂直排列，通常使用 Column 容器来组织文本元素。"
+          },
+          {
+            "name": "Text",
+            "confidence": 0.95,
+            "reason": "具体的原文和译文内容本身是由 Text 组件渲染的。"
+          }
+        ]
+      },
+      {
+        "id": "component-4",
+        "name": "弹窗底部按钮组",
+        "visual_evidence": "弹窗右下角的两个按钮，左侧为带图标的蓝色边框按钮“复制”，右侧为灰色文字按钮“关闭”。",
+        "component_candidates": [
+          {
+            "name": "Row",
+            "confidence": 0.9,
+            "reason": "按钮水平排列，通常使用 Row 容器进行布局。"
+          },
+          {
+            "name": "Button",
+            "confidence": 0.95,
+            "reason": "明显的可点击交互元素，分别对应复制和关闭功能。"
+          }
+        ]
+      },
+      {
+        "id": "component-5",
+        "name": "左侧导航栏",
+        "visual_evidence": "屏幕左侧的垂直列表，包含“我的文库”、“最近阅读”、“订阅”等分类条目。",
+        "component_candidates": [
+          {
+            "name": "Navigation",
+            "confidence": 0.9,
+            "reason": "作为应用的主导航结构，包含侧边栏菜单，符合 Navigation 组件的侧边栏模式。"
+          },
+          {
+            "name": "List",
+            "confidence": 0.85,
+            "reason": "导航项以列表形式垂直排列，内部实现通常基于 List 组件。"
+          }
+        ]
+      },
+      {
+        "id": "component-6",
+        "name": "右侧详情面板",
+        "visual_evidence": "屏幕右侧显示的文献详细信息，包括标题“Attention Is All You Need”、作者、年份、DOI 等键值对信息。",
+        "component_candidates": [
+          {
+            "name": "Column",
+            "confidence": 0.9,
+            "reason": "详细信息通常垂直堆叠展示，适合使用 Column 布局。"
+          },
+          {
+            "name": "Grid",
+            "confidence": 0.8,
+            "reason": "键值对信息（如类型、作者、年份）呈现两列布局，可能使用 Grid 或 Row 嵌套实现。"
+          }
+        ]
+      }
+    ],
+    "global_observations": [
+      "界面整体采用浅色主题，布局清晰，分为左侧导航、中间列表/内容区（被弹窗遮挡部分）、右侧详情区。",
+      "弹窗处于激活状态，遮挡了部分主界面内容，表明当前用户交互焦点在翻译结果上。"
+    ],
+    "uncertainties": []
+  }
+}

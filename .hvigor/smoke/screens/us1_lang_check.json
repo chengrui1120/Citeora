@@ -1,0 +1,99 @@
+{
+  "schemaVersion": 2,
+  "status": "ok",
+  "producer": {
+    "tool": "recognize_ui_components",
+    "model": "Qwen3_5_397B_A17B_w8a8_single",
+    "invocationId": "473647f4-5d75-4ff0-b513-34d0191a145b",
+    "createdAt": "2026-11-17T04:03:26.534Z"
+  },
+  "inputs": {
+    "image": {
+      "path": ".hvigor/smoke/screens/us1_lang_check.png",
+      "sha256": "ae45f5c14066171d1d3c2e578b35ff00200440fba2973ec70369b9fbc48080e8"
+    },
+    "requirements": {
+      "text": "这是应用设置对话框截图。找到\"语言\"设置行（应有\"简体中文\"、\"English\"、\"跟随系统\"三个并排选项）。请明确回答：三个选项中哪一个的背景有高亮效果（选中态，通常背景色更深或有主题色边框/背景）？请描述每个选项的背景颜色差异。",
+      "sha256": "d12ad106ddaae7c9cac8e4986a3d03a920ebc1ef41b6907c4ce8e7dd25180a7f"
+    }
+  },
+  "analysis": {
+    "canvas": {
+      "width": 3120,
+      "height": 2080
+    },
+    "visible_components": [
+      {
+        "id": "component-1",
+        "name": "设置弹窗",
+        "visual_evidence": "屏幕中央显示的白色圆角矩形窗口，标题为“设置”，包含多个设置选项。",
+        "component_candidates": [
+          {
+            "name": "Dialog",
+            "confidence": 0.95,
+            "reason": "作为覆盖在主界面之上的模态窗口，用于展示设置内容，符合 Dialog 组件的特征。"
+          }
+        ]
+      },
+      {
+        "id": "component-2",
+        "name": "外观模式",
+        "visual_evidence": "位于“外观与主题”区域，包含“浅色”、“深色”、“跟随系统”三个并排选项，其中“跟随系统”背景色较深。",
+        "component_candidates": [
+          {
+            "name": "SegmentedButton",
+            "confidence": 0.9,
+            "reason": "用于在多个互斥选项中进行单选，且选项紧密排列，符合分段按钮的视觉特征。"
+          }
+        ]
+      },
+      {
+        "id": "component-3",
+        "name": "主题配色",
+        "visual_evidence": "位于“主题配色”区域，显示四个不同颜色的圆形图标（学术蓝、青绿、紫罗兰、勃艮第红）。",
+        "component_candidates": [
+          {
+            "name": "RadioGroup",
+            "confidence": 0.85,
+            "reason": "用于在多个颜色主题中进行单选，通常使用 Radio 组件或自定义的圆形点击区域实现。"
+          }
+        ]
+      },
+      {
+        "id": "component-4",
+        "name": "语言",
+        "visual_evidence": "位于“语言”区域，包含“简体中文”、“English”、“跟随系统”三个并排选项，其中“跟随系统”背景色较深。",
+        "component_candidates": [
+          {
+            "name": "SegmentedButton",
+            "confidence": 0.9,
+            "reason": "用于在多个语言选项中进行单选，视觉样式与上方的“外观模式”一致，符合分段按钮特征。"
+          }
+        ]
+      },
+      {
+        "id": "component-5",
+        "name": "存储与数据",
+        "visual_evidence": "位于弹窗下半部分，包含“内部存储”和“外部文件夹”两个标签页，以及下方的列表项（如“AI 服务”、“翻译”等）。",
+        "component_candidates": [
+          {
+            "name": "Tabs",
+            "confidence": 0.9,
+            "reason": "顶部有两个明显的标签页切换项，下方为对应的内容区域，符合 Tabs 组件结构。"
+          },
+          {
+            "name": "List",
+            "confidence": 0.9,
+            "reason": "下方包含多个带有图标、标题和箭头的列表项，符合 List 组件的展示形式。"
+          }
+        ]
+      }
+    ],
+    "global_observations": [
+      "界面整体采用浅色主题，设置弹窗具有明显的层级感。",
+      "选中态（如“跟随系统”）通过背景色加深来区分，未选中项背景色较浅或透明。",
+      "所有可点击选项均具有清晰的视觉反馈（背景色变化）。"
+    ],
+    "uncertainties": []
+  }
+}

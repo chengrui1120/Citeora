@@ -1,0 +1,167 @@
+{
+  "schemaVersion": 2,
+  "status": "ok",
+  "producer": {
+    "tool": "recognize_ui_components",
+    "model": "Qwen3_5_397B_A17B_w8a8_single",
+    "invocationId": "12cb8ec1-02cb-469a-a76f-82759939d9fa",
+    "createdAt": "2026-11-18T13:20:59.990Z"
+  },
+  "inputs": {
+    "image": {
+      "path": ".hvigor/verify-t22/us3-a-scrolled.png",
+      "sha256": "d7d2c26f8b327703500ff8d7b0b5f397d09a5910c0648cacb3d913e71408551f"
+    },
+    "requirements": {
+      "text": "识别截图内容：1) 页面主体是哪篇论文（标题）；2) 页面是否已向下滚动（顶部 arXiv 黑色横幅是否可见）；3) 浏览器二级标签条上有哪些标签、哪个高亮。",
+      "sha256": "3ba7cf818967e200cd4c26bc5bfeb78b887c5269b6ec28e57c6f1990352c1ad4"
+    }
+  },
+  "analysis": {
+    "canvas": {
+      "width": 3120,
+      "height": 2080
+    },
+    "visible_components": [
+      {
+        "id": "component-1",
+        "name": "侧边导航栏",
+        "visual_evidence": "左侧垂直排列的列表，包含'我的文库'、'最近阅读'、'订阅'等分类，以及'网站 (1)'下的'arXiv Attention Paper'条目。",
+        "component_candidates": [
+          {
+            "name": "NavigationDrawer",
+            "confidence": 0.9,
+            "reason": "用于展示应用的主要导航菜单和层级结构，支持折叠和展开。"
+          },
+          {
+            "name": "List",
+            "confidence": 0.8,
+            "reason": "侧边栏内部由多个列表项组成，用于展示分类和文件。"
+          }
+        ]
+      },
+      {
+        "id": "component-2",
+        "name": "浏览器标签页栏",
+        "visual_evidence": "顶部显示多个标签页，如'新标签页'、'[1706.03762] Attention...'、'[2611.21682] NEBench...'，其中最后一个标签高亮显示。",
+        "component_candidates": [
+          {
+            "name": "Tabs",
+            "confidence": 0.9,
+            "reason": "用于在多个视图或页面之间进行切换，当前选中的标签页有高亮样式。"
+          }
+        ]
+      },
+      {
+        "id": "component-3",
+        "name": "论文摘要文本",
+        "visual_evidence": "页面主体部分的大段英文文本，描述了关于NRC反应堆操作员许可考试和LLM评估的研究内容。",
+        "component_candidates": [
+          {
+            "name": "Text",
+            "confidence": 0.9,
+            "reason": "用于显示大段的静态文本内容，支持自动换行。"
+          },
+          {
+            "name": "Scroll",
+            "confidence": 0.8,
+            "reason": "文本内容较长，通常包裹在可滚动容器中以便阅读。"
+          }
+        ]
+      },
+      {
+        "id": "component-4",
+        "name": "元数据链接区域",
+        "visual_evidence": "摘要下方包含'Subjects: Artificial Intelligence (cs.AI)'、'Cite as: arXiv:2611.21682'以及DOI链接等文本和超链接。",
+        "component_candidates": [
+          {
+            "name": "Flex",
+            "confidence": 0.8,
+            "reason": "用于排列标签（如Subjects）和对应的内容值，通常采用水平布局。"
+          },
+          {
+            "name": "Link",
+            "confidence": 0.9,
+            "reason": "arXiv编号和DOI链接具有典型的超链接样式（蓝色、下划线）。"
+          }
+        ]
+      },
+      {
+        "id": "component-5",
+        "name": "提交历史",
+        "visual_evidence": "显示'Submission history'标题，下方有'From: Liyan Wang Ms.'和版本日期信息。",
+        "component_candidates": [
+          {
+            "name": "Column",
+            "confidence": 0.8,
+            "reason": "垂直排列标题和具体的历史条目信息。"
+          }
+        ]
+      },
+      {
+        "id": "component-6",
+        "name": "工具选项卡栏",
+        "visual_evidence": "中部有一排选项卡，包括'Bibliographic Tools'（选中）、'Code, Data, Media'、'Demos'等。",
+        "component_candidates": [
+          {
+            "name": "Tabs",
+            "confidence": 0.9,
+            "reason": "用于在同一区域内切换不同的工具视图，当前'Bibliographic Tools'处于激活状态。"
+          }
+        ]
+      },
+      {
+        "id": "component-7",
+        "name": "功能开关列表",
+        "visual_evidence": "在'Bibliographic and Citation Tools'面板内，列出了'Bibliographic Explorer'、'Connected Papers'等选项，每个选项前有一个圆形的开关控件。",
+        "component_candidates": [
+          {
+            "name": "ListItem",
+            "confidence": 0.8,
+            "reason": "每个工具项作为一个独立的列表行展示。"
+          },
+          {
+            "name": "Toggle",
+            "confidence": 0.9,
+            "reason": "圆形的控件用于开启或关闭特定的工具功能。"
+          }
+        ]
+      },
+      {
+        "id": "component-8",
+        "name": "右侧侧边栏",
+        "visual_evidence": "页面右侧包含'Change to browse by: cs'、'References & Citations'链接列表以及'Export BibTeX Citation'按钮。",
+        "component_candidates": [
+          {
+            "name": "Column",
+            "confidence": 0.8,
+            "reason": "垂直堆叠不同的功能模块和链接组。"
+          },
+          {
+            "name": "Button",
+            "confidence": 0.9,
+            "reason": "'Export BibTeX Citation'是一个明显的可点击操作按钮。"
+          }
+        ]
+      },
+      {
+        "id": "component-9",
+        "name": "底部状态栏",
+        "visual_evidence": "屏幕最底部显示时间'下午9:17'、日期'11月18日'以及一系列系统图标（电池、网络、输入法等）。",
+        "component_candidates": [
+          {
+            "name": "StatusBar",
+            "confidence": 0.9,
+            "reason": "显示系统级信息如时间、电量和通知图标的标准区域。"
+          }
+        ]
+      }
+    ],
+    "global_observations": [
+      "页面处于已滚动状态，因为可以看到论文摘要的中间部分和底部的工具栏，顶部的arXiv黑色横幅不可见。",
+      "浏览器标签页显示当前激活的标签是'[2611.21682] NEBench...'，对应页面内容。",
+      "左侧导航栏中'网站 (1)'分类被展开，高亮显示'arXiv Attention Paper'。"
+    ],
+    "uncertainties": []
+  }
+}

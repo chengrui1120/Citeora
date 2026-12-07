@@ -1,0 +1,122 @@
+{
+  "schemaVersion": 2,
+  "status": "ok",
+  "producer": {
+    "tool": "recognize_ui_components",
+    "model": "Qwen3_5_397B_A17B_w8a8_single",
+    "invocationId": "c2e97b37-ed63-49cc-93c5-6a065b81c512",
+    "createdAt": "2026-11-17T09:38:50.387Z"
+  },
+  "inputs": {
+    "image": {
+      "path": ".hvigor/verify-ui/us2_phone_longpress.png",
+      "sha256": "b2427fa679833127d3c6278843b8da81670905173962cbbe9d19bd5b6edc6472"
+    },
+    "requirements": {
+      "text": "请只描述截图中实际可见的内容：屏幕上是否有文本选中高亮区域、选择手柄、系统快捷菜单（复制/全选/翻译）、或任何翻译结果卡片/面板？如果没有这些元素，请直接说明\"无选中效果\"。不要分析导航栏等常规 UI。",
+      "sha256": "588259bcf0d13ec5aa55a67342e875846ace374359c2b32a8a29d4f4b73d5271"
+    }
+  },
+  "analysis": {
+    "canvas": {
+      "width": 1316,
+      "height": 2832
+    },
+    "visible_components": [
+      {
+        "id": "component-1",
+        "name": "顶部导航栏",
+        "visual_evidence": "屏幕顶部包含左侧菜单图标、标题“我的文库”、右侧文件页码“1706.0”及下拉箭头、以及右侧更多选项图标的水平条状区域。",
+        "component_candidates": [
+          {
+            "name": "Row",
+            "confidence": 0.9,
+            "reason": "用于水平排列导航栏内的图标、文本和下拉菜单等元素。"
+          },
+          {
+            "name": "Text",
+            "confidence": 0.9,
+            "reason": "用于显示标题“我的文库”和页码数字。"
+          },
+          {
+            "name": "Image",
+            "confidence": 0.8,
+            "reason": "用于显示菜单、书本、下拉箭头等功能性图标。"
+          }
+        ]
+      },
+      {
+        "id": "component-2",
+        "name": "工具栏",
+        "visual_evidence": "位于文档内容上方的一排功能按钮，包括视图切换、高亮笔（黄色选中状态）、字体大小调整、更多选项、链接跳转、搜索及视图模式切换图标。",
+        "component_candidates": [
+          {
+            "name": "Row",
+            "confidence": 0.9,
+            "reason": "用于水平排列工具栏中的各个功能按钮。"
+          },
+          {
+            "name": "Image",
+            "confidence": 0.8,
+            "reason": "用于显示工具栏中的各种功能图标（如高亮、搜索、视图切换）。"
+          },
+          {
+            "name": "Button",
+            "confidence": 0.8,
+            "reason": "工具栏中的图标通常作为可点击的按钮组件存在。"
+          }
+        ]
+      },
+      {
+        "id": "component-3",
+        "name": "文档内容区域",
+        "visual_evidence": "屏幕中央占据主要面积的白色区域，显示了学术论文《Attention Is All You Need》的完整页面，包括标题、作者列表、摘要和正文段落。",
+        "component_candidates": [
+          {
+            "name": "Scroll",
+            "confidence": 0.9,
+            "reason": "文档内容明显超出单屏显示范围，需要滚动查看，通常使用 Scroll 或 List 组件承载。"
+          },
+          {
+            "name": "Column",
+            "confidence": 0.8,
+            "reason": "用于垂直堆叠文档中的各个段落、标题和图片。"
+          },
+          {
+            "name": "Text",
+            "confidence": 0.9,
+            "reason": "用于渲染文档中的大量文本内容，支持不同的字体大小和样式。"
+          },
+          {
+            "name": "Image",
+            "confidence": 0.8,
+            "reason": "如果文档是以图片形式渲染的，或者包含图表，则使用 Image 组件。"
+          }
+        ]
+      },
+      {
+        "id": "component-4",
+        "name": "侧边日期标签",
+        "visual_evidence": "文档左侧边缘垂直排列的文本“arXiv:1706.03762v7 [cs.CL] 2 Aug 2023”。",
+        "component_candidates": [
+          {
+            "name": "Text",
+            "confidence": 0.9,
+            "reason": "用于显示垂直排列的元数据文本。"
+          },
+          {
+            "name": "Rotate",
+            "confidence": 0.8,
+            "reason": "Text 组件通常需要配合旋转属性或容器来实现垂直显示效果。"
+          }
+        ]
+      }
+    ],
+    "global_observations": [
+      "界面是一个典型的文档阅读器应用，顶部为导航和工具栏，中间为可滚动的文档内容区。",
+      "工具栏中高亮工具处于激活状态（黄色背景），表明用户可能正在进行标注操作。",
+      "文档内容清晰，包含标准的学术论文结构（标题、作者、摘要、正文）。"
+    ],
+    "uncertainties": []
+  }
+}

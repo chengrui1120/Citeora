@@ -1,0 +1,152 @@
+﻿[0,0,3120,1955]
+  DecorBar#ContainerModalTitleRow [0,0,3120,70]
+    Image#enhanceAppIcon [37,16,75,54]
+    Text#enhanceAppLabel [97,17,197,53] "Citeora"
+  Stack#ContainerModalStack [0,70,3120,1955]
+    Stack [15,85,76,146] clickable
+    Row [76,84,407,149] clickable
+      Text [140,102,387,131] "cs.AI updates on arXiv.org"
+    Stack [3044,85,3105,146] clickable
+    Stack#collection_tree_root [0,161,494,1955]
+      Column [0,161,494,1955] clickable
+        Text [22,180,370,211] "文献库"
+        SymbolGlyph [370,170,421,220] clickable
+        SymbolGlyph [421,170,472,220] clickable
+        Row#root_library [15,229,479,305] clickable longClickable
+          Row [30,239,75,296] clickable
+          Text [120,252,432,283] "我的文库"
+          Text [432,246,464,288] "+" clickable
+        Row#col_reading [15,309,479,385] clickable longClickable
+          Text [162,332,464,363] "最近阅读"
+        Row#col_recent [15,389,479,465] clickable longClickable
+          Text [162,412,464,443] "最近添加"
+        Row#col_node_2 [15,468,479,544] clickable longClickable
+          Text [162,491,464,522] "New Category"
+        Row#col_node_3 [15,548,479,624] clickable longClickable
+          Text [162,571,464,602] "New Category分类C"
+        Row#col_node_1 [15,628,479,704] clickable longClickable
+          Text [162,651,464,682] "New Categ分类Aory"
+        Row#col_node_4 [15,708,479,784] clickable longClickable
+          Text [162,731,464,762] "AAANew Category"
+        Row#col_node_5 [15,788,479,864] clickable longClickable
+          Text [162,811,464,842] "New Category"
+        Row#col_unfiled [15,867,479,943] clickable longClickable
+          Text [162,890,464,921] "未分类"
+        Row#col_trash [15,947,479,1023] clickable longClickable
+          Text [162,970,464,1001] "回收站"
+        Row#root_subscriptions [15,1027,479,1103] clickable longClickable
+          Row [30,1037,75,1094] clickable
+          Text [120,1050,432,1081] "订阅 (1)"
+          Text [432,1044,464,1086] "+" clickable
+        Row#feed_node_1 [15,1107,479,1183] clickable longClickable
+          Text [162,1130,403,1161] "cs.AI updates on arXiv.org"
+          Text [410,1132,464,1158] "276"
+        Row#root_websites [15,1187,479,1263] clickable longClickable
+          Row [30,1197,75,1254] clickable
+          Text [120,1210,432,1241] "网站 (0)"
+          Text [432,1204,464,1246] "+" clickable
+    Stack#article_list_container [494,161,3120,1955]
+      Text [524,181,2816,217] "cs.AI updates on arXiv.org"
+      Text [2816,178,2896,221] "刷新" clickable
+      Text [2911,178,3090,221] "全部标记已读" clickable
+      Text [524,260,2653,287] "标题"
+      Text [2653,260,2919,287] "作者"
+      Text [2919,260,3090,287] "日期"
+      List [494,294,3120,1909] scrollable
+        ListItem [494,294,3120,370] longClickable
+          Row [494,294,3120,370] clickable
+            Text [524,318,2653,347] "ZONOS3-Mini Technical Report"
+            Text [2919,319,3090,346] "2026/11/17"
+        ListItem [494,372,3120,448] longClickable
+          Row [494,372,3120,448] clickable
+            Text [524,396,2653,425] "HyBridge: Bridge-Guided Self-Supervised Hyperbolic Hypergraph Representation Learning"
+            Text [2919,397,3090,424] "2026/11/17"
+        ListItem [494,450,3120,526] longClickable
+          Row [494,450,3120,526] clickable
+            Text [524,474,2653,503] "Rectified Looped Transformer"
+            Text [2919,475,3090,502] "2026/11/17"
+        ListItem [494,528,3120,604] longClickable
+          Row [494,528,3120,604] clickable
+            Text [524,552,2653,581] "Indic-Task Gains and Regressions after Reinforcement Learning"
+            Text [2919,553,3090,580] "2026/11/17"
+        ListItem [494,606,3120,682] longClickable
+          Row [494,606,3120,682] clickable
+            Text [524,630,2653,659] "JudgeMix: Judge-Guided Mixed-Rollout Data Synthesis for LLM Agents"
+            Text [2919,631,3090,658] "2026/11/17"
+        ListItem [494,684,3120,760] longClickable
+          Row [494,684,3120,760] clickable
+            Text [524,708,2653,737] "CARE-Drive: Coupled Alternating Refinement for Ego-trajectories"
+            Text [2919,709,3090,736] "2026/11/17"
+        ListItem [494,762,3120,838] longClickable
+          Row [494,762,3120,838] clickable
+            Text [524,786,2653,815] "CastWorld: Benchmarking Context-Aware Agentic Time Series Forecasting Beyond Predictive Accuracy"
+            Text [2919,787,3090,814] "2026/11/17"
+        ListItem [494,840,3120,916] longClickable
+          Row [494,840,3120,916] clickable
+            Text [524,864,2653,893] "TransGHOST: Real-Time, Synthesis-Free Reconstruction of Instrument-Occluded Regions in Ophthalmic Microsurgery"
+            Text [2919,865,3090,892] "2026/11/17"
+        ListItem [494,918,3120,994] longClickable
+          Row [494,918,3120,994] clickable
+            Text [524,942,2653,971] "ForeSpark: Joint Draft and Verification Budget Scheduling for Parallel Speculative Decoding"
+            Text [2919,943,3090,970] "2026/11/17"
+        ListItem [494,996,3120,1072] longClickable
+          Row [494,996,3120,1072] clickable
+            Text [524,1020,2653,1049] "Stochastic Projections and Rank-Aware Learning Rates for Federated LoRA"
+            Text [2919,1021,3090,1048] "2026/11/17"
+        ListItem [494,1074,3120,1150] longClickable
+          Row [494,1074,3120,1150] clickable
+            Text [524,1098,2653,1127] "Deletion Sensitivity Is a Property of the Model: A Three-Condition Measurement over 72 Valid Experimental Cells"
+            Text [2919,1099,3090,1126] "2026/11/17"
+        ListItem [494,1152,3120,1228] longClickable
+          Row [494,1152,3120,1228] clickable
+            Text [524,1176,2653,1205] "Before Words, Beyond Speech: Evaluating Nonverbal Social Reasoning in Early Childhood"
+            Text [2919,1177,3090,1204] "2026/11/17"
+        ListItem [494,1230,3120,1306] longClickable
+          Row [494,1230,3120,1306] clickable
+            Text [524,1254,2653,1283] "Agentic-OPD: Recovering Forgotten Agent Capabilities via On-Policy Distillation for Agentic Tasks"
+            Text [2919,1255,3090,1282] "2026/11/17"
+        ListItem [494,1308,3120,1384] longClickable
+          Row [494,1308,3120,1384] clickable
+            Text [524,1332,2653,1361] "All Quiet on the Neural Front: Language Models Do Not Report Injected Pain States"
+            Text [2919,1333,3090,1360] "2026/11/17"
+        ListItem [494,1386,3120,1462] longClickable
+          Row [494,1386,3120,1462] clickable
+            Text [524,1410,2653,1439] "Accepted but Wrong: Silent Failures of LLM Code Repairs after API Migrations"
+            Text [2919,1411,3090,1438] "2026/11/17"
+        ListItem [494,1464,3120,1540] longClickable
+          Row [494,1464,3120,1540] clickable
+            Text [524,1488,2653,1517] "NaijaFacts: A Framework for Disentangling Language from Knowledge in Facts about Nigeria"
+            Text [2919,1489,3090,1516] "2026/11/17"
+        ListItem [494,1542,3120,1618] longClickable
+          Row [494,1542,3120,1618] clickable
+            Text [524,1566,2653,1595] "An Axiomatic Framework for Reinforcement Learning in Open Multi-Agent Systems"
+            Text [2919,1567,3090,1594] "2026/11/17"
+        ListItem [494,1620,3120,1696] longClickable
+          Row [494,1620,3120,1696] clickable
+            Text [524,1644,2653,1673] "EmbodiExp: Compositional Experience Transfer for Embodied Agents"
+            Text [2919,1645,3090,1672] "2026/11/17"
+        ListItem [494,1698,3120,1774] longClickable
+          Row [494,1698,3120,1774] clickable
+            Text [524,1722,2653,1751] "Operationalizing Governed Agentic Workflows in Regulated Finance: A Customer Zero Case Study using Zafin AIOS"
+            Text [2919,1723,3090,1750] "2026/11/17"
+        ListItem [494,1776,3120,1852] longClickable
+          Row [494,1776,3120,1852] clickable
+            Text [524,1800,2653,1829] "Brain2Vec: A Self-Supervised 3D Foundation Model for Structural Brain MRI"
+            Text [2919,1801,3090,1828] "2026/11/17"
+        ListItem [494,1854,3120,1909] longClickable
+          Row [494,1854,3120,1909] clickable
+            Text [524,1878,2653,1907] "Learning to Read Out: Unembedding Dynamics in Language Model Pretraining"
+            Text [2919,1879,3090,1906] "2026/11/17"
+      Text [524,1920,560,1944] "200"
+      Text [560,1920,629,1944] " 篇文献"
+      Text [644,1920,833,1944] "滚动到底部继续加载"
+    Dialog [0,70,3120,1955] clickable
+      Text [1492,840,1629,880] "添加网站"
+      TextInput [1293,910,1827,986] clickable longClickable scrollable
+      TextInput [1293,1001,1827,1078] clickable longClickable scrollable
+      Button [1294,1108,1549,1184] "取消" clickable
+      Button [1571,1108,1826,1184] "确定" clickable
+  Row#containerModalButtonRowId [2855,0,3120,70]
+    Button#EnhanceMaximizeBtn [2877,9,2930,62] clickable longClickable
+    Button#EnhanceMinimizeBtn [2953,9,3006,62] clickable
+    Button#EnhanceCloseBtn [3029,9,3082,62] clickable

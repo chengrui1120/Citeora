@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 2,
+  "status": "ok",
+  "producer": {
+    "tool": "recognize_ui_components",
+    "model": "Qwen3_5_397B_A17B_w8a8_single",
+    "invocationId": "1d39db07-c2ad-48d5-b4ab-75684021b117",
+    "createdAt": "2026-11-18T14:01:26.343Z"
+  },
+  "inputs": {
+    "image": {
+      "path": ".hvigor/verify-t22/us6-toast-fast.png",
+      "sha256": "29c34e570c2015238e5a6f97b5cac822c08aade5df51719898b519ed2dde50d9"
+    },
+    "requirements": {
+      "text": "检查这张截图的屏幕中下部是否有一个 Toast 提示条（黑色/深色半透明背景、白色文字的小横条，通常在屏幕垂直约 60-80% 位置水平居中）。如果有：1) 给出它的像素位置范围；2) 逐字读出文字内容（预期类似 \"Browser tab limit reached\"）。如果没有 toast，请明确说明没有。",
+      "sha256": "399a5a1c3dce1d03319d8b271a2c133ee4c68cb50515f8de0cc765c6879c67f9"
+    }
+  },
+  "analysis": {
+    "canvas": {
+      "width": 3120,
+      "height": 2080
+    },
+    "visible_components": [
+      {
+        "id": "component-1",
+        "name": "侧边栏导航树",
+        "visual_evidence": "屏幕左侧包含'我的文库'、'订阅'、'网站'等折叠列表项，具有层级结构和展开/收起箭头。",
+        "component_candidates": [
+          {
+            "name": "NavigationDrawer",
+            "confidence": 0.9,
+            "reason": "用于展示应用的主要导航层级和分类，符合侧边栏布局特征。"
+          },
+          {
+            "name": "List",
+            "confidence": 0.8,
+            "reason": "列表项垂直排列，支持点击和展开操作。"
+          }
+        ]
+      },
+      {
+        "id": "component-2",
+        "name": "顶部标签页栏",
+        "visual_evidence": "屏幕顶部显示多个标签页（如'Attention Is All You...'、'新标签页'），包含标题和关闭按钮。",
+        "component_candidates": [
+          {
+            "name": "Tabs",
+            "confidence": 0.95,
+            "reason": "典型的标签页切换组件，支持多页面管理和关闭操作。"
+          }
+        ]
+      },
+      {
+        "id": "component-3",
+        "name": "搜索/输入框",
+        "visual_evidence": "屏幕中央有一个带有占位符文本'输入网址...'的输入区域，下方有提示文字。",
+        "component_candidates": [
+          {
+            "name": "TextInput",
+            "confidence": 0.9,
+            "reason": "用于用户输入网址，具有占位符提示和输入功能。"
+          }
+        ]
+      },
+      {
+        "id": "component-4",
+        "name": "底部任务栏",
+        "visual_evidence": "屏幕底部显示多个应用图标（如文件夹、设置、浏览器等）和系统状态信息（时间、音量等）。",
+        "component_candidates": [
+          {
+            "name": "Row",
+            "confidence": 0.8,
+            "reason": "水平排列的应用图标和系统控件，符合任务栏布局。"
+          }
+        ]
+      }
+    ],
+    "global_observations": [
+      "界面整体为文献管理或浏览器类应用，左侧为导航树，中间为内容区，顶部为标签页，底部为系统任务栏。",
+      "未发现 Toast 提示条（黑色/深色半透明背景、白色文字的小横条），屏幕中下部无此类元素。"
+    ],
+    "uncertainties": []
+  }
+}

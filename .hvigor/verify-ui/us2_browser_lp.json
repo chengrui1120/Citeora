@@ -1,0 +1,101 @@
+{
+  "schemaVersion": 2,
+  "status": "ok",
+  "producer": {
+    "tool": "recognize_ui_components",
+    "model": "Qwen3_5_397B_A17B_w8a8_single",
+    "invocationId": "610f5e1d-fda7-4d72-95b5-9af3e345805d",
+    "createdAt": "2026-11-17T09:54:50.078Z"
+  },
+  "inputs": {
+    "image": {
+      "path": ".hvigor/verify-ui/us2_browser_lp.png",
+      "sha256": "c0415bb422df456f62901908db269646f8aa66096375d787f3dbb1d719cdbcc0"
+    },
+    "requirements": {
+      "text": "这是手机浏览器 PDF 长按文本后的截图。请仔细观察：1) PDF 文本中是否有单词被高亮选中（蓝色背景块）？2) 是否出现了选择手柄（小圆点/水滴拖动手柄）或系统快捷菜单（复制/全选/翻译按钮）？3) 如果有选区，选中的是什么内容？请只回答这三点，没有则明确说明\"无选中效果\"。",
+      "sha256": "b1ba7c1a7a95888bb95c0ad6a98e741afa578909f5adb8a437d9b9e05345f33d"
+    }
+  },
+  "analysis": {
+    "canvas": {
+      "width": 1316,
+      "height": 2832
+    },
+    "visible_components": [
+      {
+        "id": "component-1",
+        "name": "PDF 文档内容",
+        "visual_evidence": "屏幕中央显示学术论文《Attention Is All You Need》的文本、标题、作者列表及摘要，包含清晰的排版和段落结构。",
+        "component_candidates": [
+          {
+            "name": "RichEditor",
+            "confidence": 0.9,
+            "reason": "用于展示包含复杂排版、多段落文本和格式的富文本内容，支持只读模式下的文档渲染。"
+          },
+          {
+            "name": "Scroll",
+            "confidence": 0.8,
+            "reason": "文档内容明显超出屏幕高度，需要垂直滚动查看后续章节（如 Introduction, Background）。"
+          }
+        ]
+      },
+      {
+        "id": "component-2",
+        "name": "页面缩略图列表",
+        "visual_evidence": "屏幕左侧垂直排列的文档页面预览图，当前第一页被蓝色背景高亮选中，下方依次显示第2、3、4页的缩略图。",
+        "component_candidates": [
+          {
+            "name": "List",
+            "confidence": 0.9,
+            "reason": "典型的垂直列表布局，用于展示一系列相似的子项（页面缩略图），并支持选中态高亮。"
+          },
+          {
+            "name": "LazyForEach",
+            "confidence": 0.8,
+            "reason": "配合 List 或 Column 使用，用于高效渲染长列表中的大量页面缩略图数据。"
+          }
+        ]
+      },
+      {
+        "id": "component-3",
+        "name": "顶部导航栏",
+        "visual_evidence": "屏幕顶部显示时间、信号图标、网址 'arxiv.org'、刷新按钮以及文档页码指示器 '1 / 15'。",
+        "component_candidates": [
+          {
+            "name": "Row",
+            "confidence": 0.9,
+            "reason": "用于水平排列导航栏内的图标、文本和输入框元素。"
+          },
+          {
+            "name": "TextInput",
+            "confidence": 0.8,
+            "reason": "中间的 'arxiv.org' 区域表现为可编辑或显示的地址栏文本框。"
+          }
+        ]
+      },
+      {
+        "id": "component-4",
+        "name": "底部工具栏",
+        "visual_evidence": "屏幕最底部包含后退、前进箭头、主页图标、标签页计数 '1' 和菜单按钮。",
+        "component_candidates": [
+          {
+            "name": "Row",
+            "confidence": 0.9,
+            "reason": "底部操作栏通常使用 Row 布局来均分或排列功能按钮。"
+          },
+          {
+            "name": "Image",
+            "confidence": 0.8,
+            "reason": "工具栏中的图标（如房子、箭头）通常由 Image 组件渲染。"
+          }
+        ]
+      }
+    ],
+    "global_observations": [
+      "界面呈现典型的移动端 PDF 阅读器或浏览器内置 PDF 查看器布局，采用左侧缩略图导航、右侧主内容区的分栏设计。",
+      "当前处于文档阅读状态，未检测到文本选择高亮或系统弹出的快捷菜单（如复制/翻译），表明用户未进行长按选词操作。"
+    ],
+    "uncertainties": []
+  }
+}

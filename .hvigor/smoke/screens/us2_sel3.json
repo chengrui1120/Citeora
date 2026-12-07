@@ -1,0 +1,122 @@
+{
+  "schemaVersion": 2,
+  "status": "ok",
+  "producer": {
+    "tool": "recognize_ui_components",
+    "model": "Qwen3_5_397B_A17B_w8a8_single",
+    "invocationId": "7af34564-492c-4721-931d-af9aef561ddb",
+    "createdAt": "2026-11-17T06:00:00.466Z"
+  },
+  "inputs": {
+    "image": {
+      "path": ".hvigor/smoke/screens/us2_sel3.png",
+      "sha256": "c2ada41855d631fb5ce110bf8b9c6845faf76e24f92760dd168e5c03a8f14ad1"
+    },
+    "requirements": {
+      "text": "检查这张 3120x2080 截图（pdf.js 论文阅读器）：1) 是否有文字被选中（高亮块或选择手柄）？2) 是否有浮动弹出菜单？3) 简要回答即可。",
+      "sha256": "488409b26d7677d96edc82f01f5393fe63844373953f4baf9a8dcd3541b42c5a"
+    }
+  },
+  "analysis": {
+    "canvas": {
+      "width": 3120,
+      "height": 2080
+    },
+    "visible_components": [
+      {
+        "id": "component-1",
+        "name": "侧边栏导航列表",
+        "visual_evidence": "左侧包含'我的文库'、'New Category'、'订阅'等文件夹和文档条目的垂直列表区域。",
+        "component_candidates": [
+          {
+            "name": "List",
+            "confidence": 0.95,
+            "reason": "ArkUI 中用于展示垂直滚动列表数据的核心组件，适合构建此类文件目录树。"
+          },
+          {
+            "name": "Navigation",
+            "confidence": 0.85,
+            "reason": "侧边栏通常作为 Navigation 组件的侧边抽屉或主从布局的一部分。"
+          }
+        ]
+      },
+      {
+        "id": "component-2",
+        "name": "顶部工具栏",
+        "visual_evidence": "位于界面顶部，包含刷新、设置、视图切换、缩放、页码显示（1 / 15）等图标按钮。",
+        "component_candidates": [
+          {
+            "name": "Row",
+            "confidence": 0.9,
+            "reason": "用于水平排列多个图标按钮和文本控件的布局容器。"
+          },
+          {
+            "name": "Toolbar",
+            "confidence": 0.8,
+            "reason": "虽然 ArkUI 没有直接的 Toolbar 组件，但通常使用 Row 配合 Flex 布局模拟工具栏功能。"
+          }
+        ]
+      },
+      {
+        "id": "component-3",
+        "name": "PDF 文档内容区域",
+        "visual_evidence": "中间主要区域显示的论文标题 'Attention Is All You Need'、作者列表及红色版权声明文本。",
+        "component_candidates": [
+          {
+            "name": "Web",
+            "confidence": 0.9,
+            "reason": "截图明确提示为 pdf.js，在 ArkUI 中渲染 PDF 通常使用 Web 组件加载 PDF 渲染器。"
+          },
+          {
+            "name": "Column",
+            "confidence": 0.7,
+            "reason": "用于垂直堆叠文档中的标题、作者和摘要等文本元素。"
+          }
+        ]
+      },
+      {
+        "id": "component-4",
+        "name": "分页控制器",
+        "visual_evidence": "顶部工具栏中间显示的 '< 1 / 15 >' 页码导航控件。",
+        "component_candidates": [
+          {
+            "name": "Row",
+            "confidence": 0.9,
+            "reason": "由左右箭头按钮和中间文本组成的水平布局。"
+          },
+          {
+            "name": "Text",
+            "confidence": 0.9,
+            "reason": "用于显示具体的页码数字 '1 / 15'。"
+          }
+        ]
+      },
+      {
+        "id": "component-5",
+        "name": "底部 Dock 栏",
+        "visual_evidence": "屏幕最底部的 macOS 风格应用图标栏（Finder, Launchpad, 设置等）。",
+        "component_candidates": [
+          {
+            "name": "Row",
+            "confidence": 0.95,
+            "reason": "水平排列多个应用图标的容器。"
+          },
+          {
+            "name": "Image",
+            "confidence": 0.9,
+            "reason": "用于显示各个应用程序的图标。"
+          }
+        ]
+      }
+    ],
+    "global_observations": [
+      "界面呈现典型的三栏式布局：左侧导航、中间内容、底部系统栏。",
+      "顶部存在明显的文档阅读工具栏，包含缩放和页面跳转功能。",
+      "文档内容区域包含大段文本和特定的排版格式（如作者双栏排列）。"
+    ],
+    "uncertainties": [
+      "无法确定 PDF 渲染的具体实现是纯原生 Canvas 绘制还是嵌入的 Web 组件，尽管 pdf.js 暗示了 Web 技术。",
+      "左侧列表的具体交互逻辑（如展开/折叠动画）无法仅通过静态截图完全确定。"
+    ]
+  }
+}

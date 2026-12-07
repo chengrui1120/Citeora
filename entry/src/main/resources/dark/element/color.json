@@ -1,0 +1,162 @@
+{
+  "color": [
+    {
+      "name": "start_window_background",
+      "value": "#141619"
+    },
+    {
+      "name": "page_background",
+      "value": "#141619"
+    },
+    {
+      "name": "component_background",
+      "value": "#1B1E23"
+    },
+    {
+      "name": "dialog_background",
+      "value": "#22262C"
+    },
+    {
+      "name": "input_background",
+      "value": "#292E36"
+    },
+    {
+      "name": "button_secondary_bg",
+      "value": "#303640"
+    },
+    {
+      "name": "accent_background",
+      "value": "#112B4D"
+    },
+    {
+      "name": "accent_background_light",
+      "value": "#0E223D"
+    },
+    {
+      "name": "warning_background",
+      "value": "#332B1A"
+    },
+    {
+      "name": "error_background",
+      "value": "#3D1A1A"
+    },
+    {
+      "name": "divider_color",
+      "value": "#343A43"
+    },
+    {
+      "name": "font_primary",
+      "value": "#E8ECF2"
+    },
+    {
+      "name": "font_secondary",
+      "value": "#AAB2BE"
+    },
+    {
+      "name": "font_tertiary",
+      "value": "#7F8998"
+    },
+    {
+      "name": "font_disabled",
+      "value": "#666666"
+    },
+    {
+      "name": "font_accent",
+      "value": "#7CB8FF"
+    },
+    {
+      "name": "font_error",
+      "value": "#EF5350"
+    },
+    {
+      "name": "font_warning",
+      "value": "#FFB74D"
+    },
+    {
+      "name": "font_success",
+      "value": "#66BB6A"
+    },
+    {
+      "name": "brand_primary",
+      "value": "#7CB8FF"
+    },
+    {
+      "name": "brand_fill",
+      "value": "#2876C7"
+    },
+    {
+      "name": "brand_primary_disabled",
+      "value": "#667CB8FF"
+    },
+    {
+      "name": "icon_secondary",
+      "value": "#AAB2BE"
+    },
+    {
+      "name": "hover_overlay",
+      "value": "#0DFFFFFF"
+    },
+    {
+      "name": "sidebar_background",
+      "value": "#1B1E23"
+    },
+    {
+      "name": "row_hover",
+      "value": "#272C33"
+    },
+    {
+      "name": "row_selected",
+      "value": "#112B4D"
+    },
+    {
+      "name": "card_background",
+      "value": "#20242A"
+    },
+    {
+      "name": "font_on_brand",
+      "value": "#FFFFFF"
+    },
+    {
+      "name": "transparent",
+      "value": "#00000000"
+    },
+    {
+      "name": "shadow_color",
+      "value": "#4D000000"
+    },
+    {
+      "name": "shadow_light",
+      "value": "#33000000"
+    },
+    {
+      "name": "shadow_medium",
+      "value": "#40000000"
+    },
+    {
+      "name": "brand_shadow",
+      "value": "#337CB8FF"
+    },
+    { "name": "settings_bg", "value": "#121212" },
+    { "name": "settings_card_bg", "value": "#1E1E1E" },
+    { "name": "settings_title_text", "value": "#E6E6E6" },
+    { "name": "settings_body_text", "value": "#E6E6E6" },
+    { "name": "settings_desc_text", "value": "#8C8C8C" },
+    { "name": "settings_value_text", "value": "#8C8C8C" },
+    { "name": "settings_arrow", "value": "#5C5C5C" },
+    { "name": "settings_group_title", "value": "#E48A8A" },
+    { "name": "settings_divider", "value": "#2D2D2D" },
+    { "name": "settings_header_line", "value": "#2D2D2D" },
+    { "name": "settings_close_bg", "value": "#2D2D2D" },
+    { "name": "settings_seg_bg", "value": "#2D2D2D" },
+    { "name": "settings_seg_active", "value": "#3A3A3A" },
+    { "name": "settings_icp", "value": "#5C5C5C" },
+    { "name": "icon_bg_blue", "value": "#1A3A5C" },
+    { "name": "icon_bg_purple", "value": "#3D1A4A" },
+    { "name": "icon_bg_green", "value": "#1A3D1E" },
+    { "name": "icon_bg_orange", "value": "#3D2E0A" },
+    { "name": "icon_bg_teal", "value": "#0A3331" },
+    { "name": "icon_bg_indigo", "value": "#1A1E3D" },
+    { "name": "icon_bg_pink", "value": "#3D1A2A" },
+    { "name": "drag_drop_overlay", "value": "#331E3A5F" }
+  ]
+}

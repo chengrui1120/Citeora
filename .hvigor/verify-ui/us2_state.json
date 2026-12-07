@@ -1,0 +1,91 @@
+{
+  "schemaVersion": 2,
+  "status": "ok",
+  "producer": {
+    "tool": "recognize_ui_components",
+    "model": "Qwen3_5_397B_A17B_w8a8_single",
+    "invocationId": "502e450e-d2af-4724-a6ec-78f4b910ab24",
+    "createdAt": "2026-11-17T09:20:26.200Z"
+  },
+  "inputs": {
+    "image": {
+      "path": ".hvigor/verify-ui/us2_state.png",
+      "sha256": "4853d0e65e7a25aae5d2b54dd0339311e93ef65935abd3487257a9e80bf717e5"
+    },
+    "requirements": {
+      "text": "当前屏幕显示的是什么界面？是手机桌面（launcher，带应用图标）、浏览器、还是其他应用？如果桌面上有 Citeora 应用图标，请说明其大致位置（左上/右上等方位）。",
+      "sha256": "860a914f638ba69d5aa359f07165ac76539133248393b1efd163ad7581b0ff88"
+    }
+  },
+  "analysis": {
+    "canvas": {
+      "width": 1316,
+      "height": 2832
+    },
+    "visible_components": [
+      {
+        "id": "component-1",
+        "name": "状态栏",
+        "visual_evidence": "屏幕顶部显示时间 '05:20' 以及右侧的信号、电池图标。",
+        "component_candidates": [
+          {
+            "name": "StatusBar",
+            "confidence": 1,
+            "reason": "ArkUI 中用于显示系统状态信息的标准区域。"
+          }
+        ]
+      },
+      {
+        "id": "component-2",
+        "name": "标签页计数角标",
+        "visual_evidence": "右上角有一个圆角矩形框，内部显示数字 '1'。",
+        "component_candidates": [
+          {
+            "name": "Badge",
+            "confidence": 0.9,
+            "reason": "用于在图标或按钮上显示通知数量或状态标记。"
+          }
+        ]
+      },
+      {
+        "id": "component-3",
+        "name": "搜索输入框",
+        "visual_evidence": "屏幕中央有一个圆角矩形输入区域，左侧有放大镜图标，中间显示提示文本 '搜索或输入网址'，右侧有扫描/识别图标。",
+        "component_candidates": [
+          {
+            "name": "Search",
+            "confidence": 0.95,
+            "reason": "ArkUI 的 Search 组件专门用于此类带有搜索图标、占位符文本和清除/操作按钮的输入场景。"
+          },
+          {
+            "name": "TextInput",
+            "confidence": 0.8,
+            "reason": "基础的文本输入组件，配合自定义的图标和布局也能实现此效果。"
+          }
+        ]
+      },
+      {
+        "id": "component-4",
+        "name": "底部导航栏",
+        "visual_evidence": "屏幕底部有两个选项卡，左侧为蓝色的房子图标配文字 '首页'，右侧为灰色的人形图标配文字 '我的'。",
+        "component_candidates": [
+          {
+            "name": "Tabs",
+            "confidence": 0.95,
+            "reason": "ArkUI 的 Tabs 组件配合 TabContent 和 TabBar 是实现底部导航切换的标准方式。"
+          },
+          {
+            "name": "Row",
+            "confidence": 0.7,
+            "reason": "也可以使用基础布局组件 Row 和 Button 手动构建底部导航栏。"
+          }
+        ]
+      }
+    ],
+    "global_observations": [
+      "界面呈现典型的浏览器或搜索引擎首页布局，包含顶部的状态信息、中部的搜索入口以及底部的导航切换。",
+      "整体背景为浅蓝色渐变，视觉风格简洁。"
+    ],
+    "uncertainties": []
+  }
+}

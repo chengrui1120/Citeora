@@ -1,0 +1,91 @@
+{
+  "schemaVersion": 2,
+  "status": "ok",
+  "producer": {
+    "tool": "recognize_ui_components",
+    "model": "Qwen3_5_397B_A17B_w8a8_single",
+    "invocationId": "dae5f2d6-c4ad-4f05-9a68-350d396d8103",
+    "createdAt": "2026-11-17T05:57:32.983Z"
+  },
+  "inputs": {
+    "image": {
+      "path": ".hvigor/smoke/screens/us2_pdf_bottom.png",
+      "sha256": "e04079c773ad06be785e5f9b95b20b2b7c79fcd04457eeee65fe43bf2d40a830"
+    },
+    "requirements": {
+      "text": "这是 2626x630 的截图裁剪区域（原始全屏截图中从 x=494, y=1450 开始裁剪）。它是 pdf.js 论文页面 \"Attention Is All You Need\" 第一页的下半部分。请定位 \"Abstract\" 标题和摘要正文前两行文字 \"The dominant sequence transduction models...\" 与 \"convolutional neural networks...\" 在这张裁剪图中的像素位置（y 从 0 到 630），我需要知道每行文字的大致 y 中心值和 x 起始值，请用数字估算回答（±30px 误差可接受），格式：Abstract: y≈N, 摘要第1行: y≈N x_start≈M, 摘要第2行: y≈N。",
+      "sha256": "0fed48abc3b15cf0a3fafbe7dfd82adec30e635152f6d6b1597a54fdfec04916"
+    }
+  },
+  "analysis": {
+    "canvas": {
+      "width": 2626,
+      "height": 630
+    },
+    "visible_components": [
+      {
+        "id": "component-1",
+        "name": "Abstract",
+        "visual_evidence": "居中显示的粗体文本 \"Abstract\"，位于作者信息下方。",
+        "component_candidates": [
+          {
+            "name": "Text",
+            "confidence": 0.9,
+            "reason": "用于显示静态标题文本，通常设置 fontWeight 为 Bold。"
+          }
+        ]
+      },
+      {
+        "id": "component-2",
+        "name": "Illia Polosukhin",
+        "visual_evidence": "位于页面中部的作者姓名文本 \"Illia Polosukhin\" 及其下方的邮箱地址。",
+        "component_candidates": [
+          {
+            "name": "Text",
+            "confidence": 0.9,
+            "reason": "用于显示作者姓名和联系方式的普通文本内容。"
+          }
+        ]
+      },
+      {
+        "id": "component-3",
+        "name": "Dock Bar",
+        "visual_evidence": "屏幕底部包含多个应用图标（如 Finder, Launchpad, Chrome 等）的横条区域。",
+        "component_candidates": [
+          {
+            "name": "Row",
+            "confidence": 0.8,
+            "reason": "用于水平排列多个图标组件的布局容器。"
+          },
+          {
+            "name": "Image",
+            "confidence": 0.8,
+            "reason": "用于显示 Dock 栏中的各个应用程序图标。"
+          }
+        ]
+      },
+      {
+        "id": "component-4",
+        "name": "Status Bar",
+        "visual_evidence": "屏幕右下角显示时间 \"下午1:49\"、日期 \"11月17日\" 以及系统状态图标（音量、电池等）。",
+        "component_candidates": [
+          {
+            "name": "Row",
+            "confidence": 0.8,
+            "reason": "用于水平排列时间和系统图标的布局容器。"
+          },
+          {
+            "name": "Text",
+            "confidence": 0.8,
+            "reason": "用于显示具体的时间和日期字符串。"
+          }
+        ]
+      }
+    ],
+    "global_observations": [
+      "截图展示了一个 macOS 桌面环境，正在使用 PDF 阅读器查看学术论文 \"Attention Is All You Need\"。",
+      "界面底部可见 macOS 的 Dock 栏和菜单栏右侧的状态信息。"
+    ],
+    "uncertainties": []
+  }
+}

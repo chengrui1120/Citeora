@@ -1,0 +1,5 @@
+﻿[0,0,3120,2080]
+  MenuItem [2406,171,3038,247] "Attention Is All You Nee..." clickable longClickable
+    Text [2429,179,3001,240] "Attention Is All You Nee..."
+  MenuItem [2406,247,3038,323] "关闭全部 PDF" clickable longClickable
+    Text [2429,255,3001,316] "关闭全部 PDF"

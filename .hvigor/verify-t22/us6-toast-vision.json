@@ -1,0 +1,121 @@
+{
+  "schemaVersion": 2,
+  "status": "ok",
+  "producer": {
+    "tool": "recognize_ui_components",
+    "model": "Qwen3_5_397B_A17B_w8a8_single",
+    "invocationId": "956200ee-9582-4aa9-9d25-6ba180e2827a",
+    "createdAt": "2026-11-18T14:00:05.219Z"
+  },
+  "inputs": {
+    "image": {
+      "path": ".hvigor/verify-t22/us6-limit-toast.png",
+      "sha256": "d373ef168a008e3fe878b402d67cded4c6b506e88a82d441a75a0bef705231ea"
+    },
+    "requirements": {
+      "text": "这是浏览器界面截图，刚点击了标签条\"+\"按钮（当时已有 12 个标签达到上限）。请检查：1) 屏幕上是否显示了一个 Toast 提示（通常在屏幕中下部的小黑底白字提示条）？2) Toast 的文字内容是什么（预期为 \"Browser tab limit reached\"）？3) 浏览器标签条当前显示多少个标签？",
+      "sha256": "a06d3f6eee17d7f9a5b6cb32bb014422526a9e0033dc8a4a8f7c4e09dc1d3e69"
+    }
+  },
+  "analysis": {
+    "canvas": {
+      "width": 3120,
+      "height": 2080
+    },
+    "visible_components": [
+      {
+        "id": "component-1",
+        "name": "侧边导航栏",
+        "visual_evidence": "屏幕左侧包含'文献库'、'我的文库'、'订阅'等分类列表的垂直区域。",
+        "component_candidates": [
+          {
+            "name": "NavigationDrawer",
+            "confidence": 0.9,
+            "reason": "用于展示应用的主要导航层级和菜单项，符合侧边栏的布局特征。"
+          }
+        ]
+      },
+      {
+        "id": "component-2",
+        "name": "标签页栏",
+        "visual_evidence": "屏幕顶部横向排列的多个标签，显示如'Attention Is All You...'、'新标签页'等标题，右侧有'+'按钮。",
+        "component_candidates": [
+          {
+            "name": "Tabs",
+            "confidence": 0.95,
+            "reason": "用于在顶部切换不同的视图或页面，支持水平滚动和添加新标签的功能。"
+          }
+        ]
+      },
+      {
+        "id": "component-3",
+        "name": "树形列表项",
+        "visual_evidence": "左侧导航栏中带有缩进、文件夹图标和展开/折叠箭头的条目，如'New Category'、'最近阅读'。",
+        "component_candidates": [
+          {
+            "name": "ListItem",
+            "confidence": 0.9,
+            "reason": "作为列表中的基本单元，展示文本和图标。"
+          },
+          {
+            "name": "Tree",
+            "confidence": 0.85,
+            "reason": "整体结构呈现层级关系，适合用树形组件管理展开和折叠状态。"
+          }
+        ]
+      },
+      {
+        "id": "component-4",
+        "name": "空状态提示",
+        "visual_evidence": "屏幕中央显示的文档图标、'输入网址...'搜索框以及下方的提示文字'输入网址开始浏览...'。",
+        "component_candidates": [
+          {
+            "name": "EmptyView",
+            "confidence": 0.9,
+            "reason": "当没有内容显示时，提供引导用户操作的占位视图。"
+          },
+          {
+            "name": "Search",
+            "confidence": 0.8,
+            "reason": "中间的输入框用于输入网址，具备搜索组件的特征。"
+          }
+        ]
+      },
+      {
+        "id": "component-5",
+        "name": "徽章",
+        "visual_evidence": "左侧'cs.AI updates on...'条目右侧显示的蓝色椭圆背景数字'1386'。",
+        "component_candidates": [
+          {
+            "name": "Badge",
+            "confidence": 0.95,
+            "reason": "用于在列表项旁显示未读数量或状态标记。"
+          }
+        ]
+      },
+      {
+        "id": "component-6",
+        "name": "底部任务栏",
+        "visual_evidence": "屏幕最底部包含应用图标（如启动器、文件夹、设置等）和系统状态栏（时间、音量、网络等）。",
+        "component_candidates": [
+          {
+            "name": "Dock",
+            "confidence": 0.9,
+            "reason": "底部固定区域，用于快速访问常用应用。"
+          },
+          {
+            "name": "StatusBar",
+            "confidence": 0.9,
+            "reason": "显示系统时间、电量、网络等全局状态信息。"
+          }
+        ]
+      }
+    ],
+    "global_observations": [
+      "界面整体采用左右分栏布局，左侧为导航，右侧为主内容区。",
+      "顶部存在多标签页管理区域，当前处于'新标签页'状态。",
+      "界面风格符合桌面端应用或平板横屏模式的设计规范。"
+    ],
+    "uncertainties": []
+  }
+}

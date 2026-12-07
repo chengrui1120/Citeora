@@ -1,0 +1,263 @@
+﻿[0,0,3120,1955]
+  DecorBar#ContainerModalTitleRow [0,0,3120,70]
+    Image#enhanceAppIcon [37,16,75,54]
+    Text#enhanceAppLabel [97,17,197,53] "Citeora"
+  Stack#ContainerModalStack [0,70,3120,1955]
+    Stack [15,85,76,146] clickable
+    Row [76,84,407,149] clickable
+      Text [140,102,387,131] "arXiv Attention Paper"
+    Stack [3044,85,3105,146] clickable
+    Stack#collection_tree_root [0,161,494,1955]
+      Column [0,161,494,1955] clickable
+        Text [22,180,370,211] "文献库"
+        SymbolGlyph [370,170,421,220] clickable
+        SymbolGlyph [421,170,472,220] clickable
+        Row#root_library [15,229,479,305] clickable longClickable
+          Row [30,239,75,296] clickable
+          Text [120,252,432,283] "我的文库"
+          Text [432,246,464,288] "+" clickable
+        Row#col_reading [15,309,479,385] clickable longClickable
+          Text [162,332,464,363] "最近阅读"
+        Row#col_recent [15,389,479,465] clickable longClickable
+          Text [162,412,464,443] "最近添加"
+        Row#col_node_2 [15,468,479,544] clickable longClickable
+          Text [162,491,464,522] "New Category"
+        Row#col_node_3 [15,548,479,624] clickable longClickable
+          Text [162,571,464,602] "New Category分类C"
+        Row#col_node_1 [15,628,479,704] clickable longClickable
+          Text [162,651,464,682] "New Categ分类Aory"
+        Row#col_node_4 [15,708,479,784] clickable longClickable
+          Text [162,731,464,762] "AAANew Category"
+        Row#col_node_5 [15,788,479,864] clickable longClickable
+          Text [162,811,464,842] "New Category"
+        Row#col_unfiled [15,867,479,943] clickable longClickable
+          Text [162,890,464,921] "未分类"
+        Row#col_trash [15,947,479,1023] clickable longClickable
+          Text [162,970,464,1001] "回收站"
+        Row#root_subscriptions [15,1027,479,1103] clickable longClickable
+          Row [30,1037,75,1094] clickable
+          Text [120,1050,432,1081] "订阅 (1)"
+          Text [432,1044,464,1086] "+" clickable
+        Row#feed_node_1 [15,1107,479,1183] clickable longClickable
+          Text [162,1130,403,1161] "cs.AI updates on arXiv.org"
+          Text [410,1132,464,1158] "276"
+        Row#root_websites [15,1187,479,1263] clickable longClickable
+          Row [30,1197,75,1254] clickable
+          Text [120,1210,432,1241] "网站 (1)"
+          Text [432,1204,464,1246] "+" clickable
+        Row#website_node_1 [15,1266,479,1342] clickable longClickable
+          Text [162,1289,464,1320] "arXiv Attention Paper"
+    Stack#article_list_container [494,161,3120,1955]
+      Text [509,175,574,229] "←" clickable
+      Text [574,175,639,229] "→" clickable
+      Text [639,170,703,235] "↻" clickable
+      TextInput [718,172,2997,233] "https://arxiv.org/abs/1706.03762" clickable longClickable scrollable
+      Button [3012,172,3106,233] "导入" clickable
+      rootWebArea [494,245,3120,1955] scrollable
+        link [539,257,705,332] "archive home" clickable
+          image [539,257,705,332] "archive"
+        navigation [2524,267,3077,322] "Main navigation"
+          link [2524,267,2682,322] "Search" clickable
+            staticText [2583,278,2663,311] "Search"
+          link [2688,267,2808,322] "Submit" clickable
+            staticText [2707,278,2789,311] "Submit"
+          link [2815,267,2935,322] "Donate" clickable
+            staticText [2834,278,2916,311] "Donate"
+          link [2966,268,3077,321] "Log in" clickable
+            staticText [2985,279,3058,309] "Log in"
+        heading [494,350,2630,392] "Computer Science > Computation and Language"
+        staticText [532,410,816,437] "[Submitted on 12 Jun 2017 ("
+        link [815,410,839,437] "v1" clickable
+          staticText [815,410,839,437] "v1"
+        staticText [838,410,1267,437] "), last revised 2 Aug 2023 (this version, v7)]"
+        heading [532,447,2630,501] "Attention Is All You Need"
+        link [532,528,743,564] "Ashish Vaswani" clickable
+          staticText [532,528,743,564] "Ashish Vaswani"
+        staticText [742,529,758,564] ", "
+        link [757,528,958,564] "Noam Shazeer" clickable
+          staticText [757,528,958,564] "Noam Shazeer"
+        staticText [957,529,974,564] ", "
+        link [973,528,1134,564] "Niki Parmar" clickable
+          staticText [973,528,1134,564] "Niki Parmar"
+        staticText [1133,529,1149,564] ", "
+        link [1148,528,1369,564] "Jakob Uszkoreit" clickable
+          staticText [1148,528,1369,564] "Jakob Uszkoreit"
+        staticText [1368,529,1384,564] ", "
+        link [1383,528,1539,564] "Llion Jones" clickable
+          staticText [1383,528,1539,564] "Llion Jones"
+        staticText [1538,529,1554,564] ", "
+        link [1553,528,1776,564] "Aidan N. Gomez" clickable
+          staticText [1553,528,1776,564] "Aidan N. Gomez"
+        staticText [1775,529,1791,564] ", "
+        link [1790,528,1979,564] "Lukasz Kaiser" clickable
+          staticText [1790,528,1979,564] "Lukasz Kaiser"
+        staticText [1978,529,1994,564] ", "
+        link [1993,528,2199,564] "Illia Polosukhin" clickable
+          staticText [1993,528,2199,564] "Illia Polosukhin"
+        blockquote [570,597,2554,879] "The dominant sequence transduction models are based on complex recurrent or convolutional neural networks in an encoder-decoder configuration. The best performing models also connect the encoder and decoder through an attention mechanism. We propose a new simple network architecture, the Transformer, based solely on attention mechanisms, dispensing with recurrence and convolutions entirely. Experiments on two machine translation tasks show these models to be superior in quality while being more parallelizable and requiring significantly less time to train. Our model achieves 28.4 BLEU on the WMT 2014 English-to-German translation task, improving over the existing best results, including ensembles by over 2 BLEU. On the WMT 2014 English-to-French translation task, our model establishes a new single-model state-of-the-art BLEU score of 41.8 after training for 3.5 days on eight GPUs, a small fraction of the training costs of the best models from the literature. We show that the Transformer generalizes well to other tasks by applying it successfully to English constituency parsing both with large and limited training data."
+        table [532,919,1321,1109] "Additional metadata"
+          cell [535,922,662,956] "Comments:"
+          cell [664,922,1318,956] "15 pages, 5 figures"
+          cell [535,958,662,992] "Subjects:"
+          cell [664,958,1318,992] "Computation and Language (cs.CL); Machine Learning (cs.LG)"
+          cell [535,994,662,1029] "Cite as:"
+          cell [664,994,1318,1029] "arXiv:1706.03762 [cs.CL]"
+            link [664,997,841,1024] "arXiv:1706.03762" clickable
+              staticText [664,997,841,1024] "arXiv:1706.03762"
+            staticText [840,997,918,1024] " [cs.CL]"
+          cell [535,1031,662,1065] " "
+          cell [664,1031,1318,1065] "(or arXiv:1706.03762v7 [cs.CL] for this version)"
+            staticText [664,1034,700,1061] "(or "
+            link [699,1034,900,1061] "arXiv:1706.03762v7" clickable
+              staticText [699,1034,900,1061] "arXiv:1706.03762v7"
+            staticText [899,1034,977,1061] " [cs.CL]"
+            staticText [976,1034,1141,1061] " for this version)"
+          cell [535,1067,662,1106] " "
+          cell [664,1067,1143,1106] "https://doi.org/10.48550/arXiv.1706.03762 Focus to learn more"
+            link [664,1069,1091,1104] "https://doi.org/10.48550/arXiv.1706.03762" clickable
+              staticText [664,1072,1091,1099] "https://doi.org/10.48550/arXiv.1706.03762"
+            button [1090,1067,1131,1103] "Focus to learn more" clickable
+        heading [532,1128,2630,1166] "Submission history"
+        staticText [532,1175,743,1205] "From: Llion Jones ["
+        link [742,1175,861,1205] "view email" clickable
+          staticText [742,1175,861,1205] "view email"
+        staticText [860,1175,870,1205] "]"
+        link [532,1212,576,1242] "[v1]" clickable
+          staticText [532,1212,576,1242] "[v1]"
+        staticText [575,1212,1064,1242] " Mon, 12 Jun 2017 17:57:34 UTC (1,102 KB)"
+        link [532,1249,576,1279] "[v2]" clickable
+          staticText [532,1249,576,1279] "[v2]"
+        staticText [575,1249,1064,1279] " Mon, 19 Jun 2017 16:49:45 UTC (1,125 KB)"
+        link [532,1286,576,1316] "[v3]" clickable
+          staticText [532,1286,576,1316] "[v3]"
+        staticText [575,1286,1053,1316] " Tue, 20 Jun 2017 05:20:02 UTC (1,125 KB)"
+        link [532,1323,576,1353] "[v4]" clickable
+          staticText [532,1323,576,1353] "[v4]"
+        staticText [575,1323,1042,1353] " Fri, 30 Jun 2017 17:29:30 UTC (1,124 KB)"
+        link [532,1360,576,1390] "[v5]" clickable
+          staticText [532,1360,576,1390] "[v5]"
+        staticText [575,1360,1054,1390] " Wed, 6 Dec 2017 03:30:32 UTC (1,124 KB)"
+        link [532,1396,576,1426] "[v6]" clickable
+          staticText [532,1396,576,1426] "[v6]"
+        staticText [575,1396,1055,1426] " Mon, 24 Jul 2023 00:48:54 UTC (1,124 KB)"
+        staticText [532,1433,580,1463] "[v7]"
+        staticText [579,1433,1059,1463] " Wed, 2 Aug 2023 00:41:18 UTC (1,124 KB)"
+        heading [2669,363,3092,413] "Access Paper:"
+        link [2699,421,2832,457] "View PDF" clickable
+          staticText [2699,421,2832,457] "View PDF"
+        link [2699,456,2989,492] "HTML (experimental)" clickable
+          staticText [2699,456,2989,492] "HTML (experimental)"
+        link [2699,491,2852,527] "TeX Source" clickable
+          staticText [2699,491,2852,527] "TeX Source"
+        link [2669,531,2763,552] "view license" clickable
+          staticText [2669,531,2763,552] "view license"
+        heading [2662,562,2996,607] "Current browse context:"
+        genericContainer [2662,606,3098,636] "cs.CL"
+        link [2677,640,2748,670] "< prev" clickable
+          staticText [2677,640,2748,670] "< prev"
+        staticText [2769,640,2801,670] "  |  "
+        link [2821,640,2892,670] "next >" clickable
+          staticText [2821,640,2892,670] "next >"
+        link [2662,674,2710,704] "new" clickable
+          staticText [2662,674,2710,704] "new"
+        staticText [2709,674,2716,704] " "
+        staticText [2715,674,2727,704] "| "
+        link [2726,674,2798,704] "recent" clickable
+          staticText [2726,674,2798,704] "recent"
+        staticText [2797,674,2805,704] " "
+        staticText [2804,674,2816,704] "| "
+        link [2815,674,2912,704] "2017-06" clickable
+          staticText [2815,674,2912,704] "2017-06"
+        staticText [2662,715,2907,745] "Change to browse by:"
+        link [2662,749,2686,779] "cs" clickable
+          staticText [2662,749,2686,779] "cs"
+        link [2662,778,2758,808] "cs.LG" clickable
+          staticText [2699,778,2758,808] "cs.LG"
+        heading [2662,829,3098,874] "References & Citations"
+        link [2700,882,2818,912] "NASA ADS" clickable
+          staticText [2700,882,2818,912] "NASA ADS"
+        link [2700,911,2871,941] "Google Scholar" clickable
+          staticText [2700,911,2871,941] "Google Scholar"
+        link [2700,940,2894,970] "Semantic Scholar" clickable
+          staticText [2700,940,2894,970] "Semantic Scholar"
+        heading [2662,973,2855,1018] "123 blog links" clickable
+          link [2662,982,2855,1018] "123 blog links" clickable
+            staticText [2662,982,2855,1018] "123 blog links"
+        staticText [2854,994,2865,1015] " ("
+        link [2864,994,2960,1015] "what is this?" clickable
+          staticText [2864,994,2960,1015] "what is this?"
+        staticText [2959,994,2966,1015] ")"
+        heading [2662,1027,3098,1072] "DBLP - CS Bibliography"
+          link [2662,1036,2739,1072] "DBLP" clickable
+            staticText [2662,1036,2739,1072] "DBLP"
+          staticText [2738,1036,2991,1072] " - CS Bibliography"
+        link [2700,1080,2768,1110] "listing" clickable
+          staticText [2700,1080,2768,1110] "listing"
+        staticText [2767,1080,2786,1110] " | "
+        link [2785,1080,2856,1110] "bibtex" clickable
+          staticText [2785,1080,2856,1110] "bibtex"
+        link [2700,1124,2871,1154] "Ashish Vaswani" clickable
+          staticText [2700,1124,2871,1154] "Ashish Vaswani"
+        link [2700,1153,2863,1183] "Noam Shazeer" clickable
+          staticText [2700,1153,2863,1183] "Noam Shazeer"
+        link [2700,1182,2830,1212] "Niki Parmar" clickable
+          staticText [2700,1182,2830,1212] "Niki Parmar"
+        link [2700,1211,2879,1241] "Jakob Uszkoreit" clickable
+          staticText [2700,1211,2879,1241] "Jakob Uszkoreit"
+        link [2700,1240,2826,1270] "Llion Jones" clickable
+          staticText [2700,1240,2826,1270] "Llion Jones"
+        genericContainer [2738,1276,3098,1313] "…"
+        button [2662,1325,2945,1372] "Export BibTeX Citation" clickable
+        heading [2662,1376,3098,1421] "Bookmark"
+        link [2662,1433,2700,1470] "BibSonomy" clickable
+          image [2662,1433,2693,1464] "BibSonomy"
+        link [2699,1429,2734,1470] "Reddit" clickable
+          image [2699,1429,2734,1464] "Reddit"
+        tabList [535,1532,3081,1955] "arXivLabs tools"
+          radioButton [533,1530,536,1533] "Bibliographic Tools" clickable checkable
+          tab [535,1532,816,1596] "Bibliographic Tools" clickable
+          tabPanel [535,1594,3081,1955] "Bibliographic Tools"
+            heading [566,1648,3050,1689] "Bibliographic and Citation Tools"
+            checkBox [596,1766,661,1780] "Bibliographic Explorer Toggle" clickable checkable
+            staticText [600,1739,965,1772] "Bibliographic Explorer Toggle"
+            genericContainer [676,1746,905,1774] "Bibliographic Explorer"
+            staticText [904,1746,911,1774] " "
+            staticText [910,1748,919,1773] "("
+            link [918,1748,1121,1773] "What is the Explorer?" clickable
+              staticText [918,1748,1121,1773] "What is the Explorer?"
+            staticText [1120,1748,1129,1773] ")"
+            checkBox [596,1834,661,1848] "Connected Papers" clickable checkable
+            staticText [600,1807,918,1840] "Connected Papers Toggle"
+            genericContainer [676,1814,867,1842] "Connected Papers"
+            staticText [866,1814,873,1842] " "
+            staticText [872,1816,881,1841] "("
+            link [880,1816,1140,1841] "What is Connected Papers?" clickable
+              staticText [880,1816,1140,1841] "What is Connected Papers?"
+            staticText [1139,1816,1148,1841] ")"
+            checkBox [596,1902,661,1916] "Litmaps" clickable checkable
+            staticText [600,1876,790,1909] "Litmaps Toggle"
+            genericContainer [676,1882,759,1910] "Litmaps"
+            staticText [758,1882,766,1910] " "
+            staticText [765,1884,774,1909] "("
+            link [773,1884,935,1909] "What is Litmaps?" clickable
+              staticText [773,1884,935,1909] "What is Litmaps?"
+            staticText [934,1884,943,1909] ")"
+            staticText [600,1944,775,1955] "scite.ai Toggle"
+            genericContainer [676,1951,890,1955] "scite Smart Citations"
+            staticText [889,1951,897,1955] " "
+            staticText [896,1953,905,1955] "("
+            link [904,1953,1152,1955] "What are Smart Citations?" clickable
+              staticText [904,1953,1152,1955] "What are Smart Citations?"
+            staticText [1151,1953,1160,1955] ")"
+          radioButton [533,1530,536,1533] "Code, Data, Media" clickable checkable
+          tab [821,1532,1094,1596] "Code, Data, Media" clickable
+          radioButton [533,1530,536,1533] "Demos" clickable checkable
+          tab [1099,1532,1246,1596] "Demos" clickable
+          radioButton [533,1530,536,1533] "Related Papers" clickable checkable
+          tab [1251,1532,1488,1596] "Related Papers" clickable
+          radioButton [533,1530,536,1533] "About arXivLabs" clickable checkable
+          tab [1493,1532,1748,1596] "About arXivLabs" clickable
+  Row#containerModalButtonRowId [2855,0,3120,70]
+    Button#EnhanceMaximizeBtn [2877,9,2930,62] clickable longClickable
+    Button#EnhanceMinimizeBtn [2953,9,3006,62] clickable
+    Button#EnhanceCloseBtn [3029,9,3082,62] clickable

@@ -1,0 +1,75 @@
+{
+  "schemaVersion": 2,
+  "status": "ok",
+  "producer": {
+    "tool": "recognize_ui_components",
+    "model": "Qwen3_5_397B_A17B_w8a8_single",
+    "invocationId": "202ab109-c4ed-4f44-9257-bd20bcd2790c",
+    "createdAt": "2026-11-17T06:16:39.966Z"
+  },
+  "inputs": {
+    "image": {
+      "path": ".hvigor/smoke/screens/us2_sel9_zoom.png",
+      "sha256": "bb4a3bbabb8f7205980c06ea96267b8494682007ac64211614ca4cf2c80a73c8"
+    },
+    "requirements": {
+      "text": "这是 1600x420 的截图裁剪（全屏截图中 x 700-2300, y 1550-1970 区域），是 pdf.js 论文页面底部（Abstract 摘要区域）。刚刚在此区域的长按选择操作后截取。请回答：1) 是否看到任何文字被蓝色/其他颜色高亮选中？2) 是否看到选择手柄（左右两个小圆点/水滴形拖动手柄）？3) 是否有弹出菜单或按钮？4) 图中有什么文字内容？请简短回答。",
+      "sha256": "65c2a7237ffdc1296977fc35be5a77f837b0e02e63496ce4b9535e59d8b5d059"
+    }
+  },
+  "analysis": {
+    "canvas": {
+      "width": 1600,
+      "height": 420
+    },
+    "visible_components": [
+      {
+        "id": "component-1",
+        "name": "Illia Polosukhin",
+        "visual_evidence": "右对齐的粗体文本，包含姓名及上标符号 * ‡",
+        "component_candidates": [
+          {
+            "name": "Text",
+            "confidence": 0.95,
+            "reason": "用于显示作者姓名的标准文本组件，支持富文本样式（粗体、上标）。"
+          }
+        ]
+      },
+      {
+        "id": "component-2",
+        "name": "illia.polosukhin@gmail.com",
+        "visual_evidence": "位于姓名下方的等宽字体邮箱地址",
+        "component_candidates": [
+          {
+            "name": "Text",
+            "confidence": 0.9,
+            "reason": "显示联系信息的文本组件，使用了等宽字体样式。"
+          },
+          {
+            "name": "Hyperlink",
+            "confidence": 0.6,
+            "reason": "邮箱地址通常可点击，但在静态截图中无法确认交互性，故作为备选。"
+          }
+        ]
+      },
+      {
+        "id": "component-3",
+        "name": "Abstract",
+        "visual_evidence": "底部居中的粗体标题文本",
+        "component_candidates": [
+          {
+            "name": "Text",
+            "confidence": 0.95,
+            "reason": "作为章节标题的文本组件，具有特定的字体粗细和对齐方式。"
+          }
+        ]
+      }
+    ],
+    "global_observations": [
+      "界面呈现为学术论文的头部信息区域，包含作者署名和摘要标题。",
+      "布局采用右对齐和居中对齐的混合排版。",
+      "未观察到任何文本高亮选中状态、选择手柄或弹出菜单，表明当前处于静态阅读模式而非文本编辑或选择模式。"
+    ],
+    "uncertainties": []
+  }
+}

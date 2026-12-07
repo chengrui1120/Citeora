@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 2,
+  "status": "ok",
+  "producer": {
+    "tool": "recognize_ui_components",
+    "model": "Qwen3_5_397B_A17B_w8a8_single",
+    "invocationId": "eea4b1c0-6fd8-4493-961e-81cd4786de71",
+    "createdAt": "2026-11-17T07:55:18.166Z"
+  },
+  "inputs": {
+    "image": {
+      "path": ".hvigor/verify-ui/us2_longpress.png",
+      "sha256": "8c1ab99d7e8d893daf60c70741bf2e666f71febc2d881a8b6a9859a53ffa436a"
+    },
+    "requirements": {
+      "text": "请描述此截图：1) PDF 页面上是否出现了文字选择效果（高亮反白文字、选择手柄）？在哪个位置？2) 是否弹出了任何菜单（如复制/全选/翻译）？3) 屏幕右侧是否出现了悬浮翻译面板？4) 其他可见的 UI 变化。",
+      "sha256": "b06165cd0af6f6f0a5f3891beec8568f7a5282be84b40db96b1a65cf23bfe8a9"
+    }
+  },
+  "analysis": {
+    "canvas": {
+      "width": 3120,
+      "height": 2080
+    },
+    "visible_components": [
+      {
+        "id": "component-1",
+        "name": "桌面右键菜单",
+        "visual_evidence": "屏幕中央悬浮的浅蓝色矩形面板，包含“新建”、“自动排序”、“显示和亮度”等文本选项，部分选项右侧带有箭头图标。",
+        "component_candidates": [
+          {
+            "name": "Menu",
+            "confidence": 0.95,
+            "reason": "该组件表现为典型的上下文菜单（Context Menu），用于展示操作列表，ArkUI 中的 Menu 组件或 Popover 组件适合实现此类悬浮菜单效果。"
+          }
+        ]
+      },
+      {
+        "id": "component-2",
+        "name": "底部任务栏",
+        "visual_evidence": "屏幕底部横向排列的图标栏，包含应用图标（如文件夹、设置、浏览器）以及右侧的系统状态信息（时间、音量、网络等）。",
+        "component_candidates": [
+          {
+            "name": "Row",
+            "confidence": 0.9,
+            "reason": "任务栏本质上是水平排列的容器，ArkUI 中的 Row 组件是构建此类线性布局的基础。"
+          },
+          {
+            "name": "Tabs",
+            "confidence": 0.6,
+            "reason": "如果任务栏具有应用切换功能，Tabs 组件也可作为候选，但视觉上更像自定义的 Row 布局。"
+          }
+        ]
+      },
+      {
+        "id": "component-3",
+        "name": "系统状态栏信息",
+        "visual_evidence": "屏幕右下角显示的“下午3:54”、“11月17日”文本以及电池、音量、输入法等小图标。",
+        "component_candidates": [
+          {
+            "name": "Text",
+            "confidence": 0.9,
+            "reason": "时间和日期明显是文本内容，使用 Text 组件渲染。"
+          },
+          {
+            "name": "Image",
+            "confidence": 0.9,
+            "reason": "状态栏中的小图标（如电池、Wifi）通常使用 Image 组件加载资源显示。"
+          }
+        ]
+      }
+    ],
+    "global_observations": [
+      "界面呈现典型的桌面操作系统风格，背景为抽象蓝色波浪壁纸。",
+      "菜单具有半透明磨砂玻璃效果（Blur），这是现代 UI 设计中常见的视觉风格。"
+    ],
+    "uncertainties": []
+  }
+}

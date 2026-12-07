@@ -1,0 +1,129 @@
+{
+  "schemaVersion": 2,
+  "status": "ok",
+  "producer": {
+    "tool": "recognize_ui_components",
+    "model": "Qwen3_5_397B_A17B_w8a8_single",
+    "invocationId": "fd9f072e-6fc0-41e5-ae36-302c66400063",
+    "createdAt": "2026-11-17T07:45:34.741Z"
+  },
+  "inputs": {
+    "image": {
+      "path": ".hvigor/verify-ui/us1_settings.png",
+      "sha256": "34741501c475e701b2f2718f56cefea80a517626deaa83a0da755461bcc86496"
+    },
+    "requirements": {
+      "text": "请描述此截图：是否弹出了设置对话框？对话框标题是什么？列出对话框内所有可见的设置项名称（从上到下），特别注意是否存在\"翻译\"相关设置项及其在对话框中的大致位置（相对对话框的位置：上/中/下）。如果对话框需要滚动才能看到全部内容请说明。",
+      "sha256": "6d4789327871489d528856c5817fa70eccbbe6b6cc10c41546ce4aaa1ecb9331"
+    }
+  },
+  "analysis": {
+    "canvas": {
+      "width": 3120,
+      "height": 2080
+    },
+    "visible_components": [
+      {
+        "id": "component-1",
+        "name": "设置对话框",
+        "visual_evidence": "屏幕中央弹出的白色圆角矩形窗口，标题为“设置”，右上角有关闭按钮。",
+        "component_candidates": [
+          {
+            "name": "Dialog",
+            "confidence": 0.95,
+            "reason": "作为模态窗口覆盖在主界面之上，用于展示设置选项，符合 Dialog 组件的特征。"
+          }
+        ]
+      },
+      {
+        "id": "component-2",
+        "name": "外观模式选择",
+        "visual_evidence": "在“外观与主题”区域下，有“浅色”、“深色”、“跟随系统”三个选项，当前选中“跟随系统”。",
+        "component_candidates": [
+          {
+            "name": "RadioGroup",
+            "confidence": 0.9,
+            "reason": "用于在互斥的多个选项（浅色、深色、跟随系统）中进行单选。"
+          },
+          {
+            "name": "SegmentedButton",
+            "confidence": 0.8,
+            "reason": "视觉上呈现为分段按钮样式，常用于切换模式。"
+          }
+        ]
+      },
+      {
+        "id": "component-3",
+        "name": "主题配色选择",
+        "visual_evidence": "在“主题配色”区域下，展示了四个圆形颜色图标（学术蓝、青绿、紫罗兰、勃艮第红）。",
+        "component_candidates": [
+          {
+            "name": "RadioGroup",
+            "confidence": 0.9,
+            "reason": "用于在多个颜色主题中进行单选。"
+          },
+          {
+            "name": "Grid",
+            "confidence": 0.8,
+            "reason": "用于排列多个颜色选项的布局容器。"
+          }
+        ]
+      },
+      {
+        "id": "component-4",
+        "name": "语言选择",
+        "visual_evidence": "在“语言”区域下，有“简体中文”、“English”、“跟随系统”三个选项。",
+        "component_candidates": [
+          {
+            "name": "RadioGroup",
+            "confidence": 0.9,
+            "reason": "用于在互斥的语言选项中进行单选。"
+          },
+          {
+            "name": "SegmentedButton",
+            "confidence": 0.8,
+            "reason": "视觉上呈现为分段按钮样式。"
+          }
+        ]
+      },
+      {
+        "id": "component-5",
+        "name": "存储与数据列表",
+        "visual_evidence": "在“存储与数据”区域下，列出了“内部存储”、“AI 服务”、“翻译”、“导出文献库”等带有图标和箭头的条目。",
+        "component_candidates": [
+          {
+            "name": "List",
+            "confidence": 0.95,
+            "reason": "垂直排列的多个设置项，每个项包含图标、标题、描述和导航箭头，是典型的列表结构。"
+          },
+          {
+            "name": "ListItem",
+            "confidence": 0.9,
+            "reason": "列表中的每一行（如“翻译”）都是一个 ListItem 组件。"
+          }
+        ]
+      },
+      {
+        "id": "component-6",
+        "name": "翻译设置项",
+        "visual_evidence": "在“存储与数据”列表中，位于“AI 服务”下方，显示图标、标题“翻译”及描述“25+ 翻译服务与语言偏好”，右侧有箭头。",
+        "component_candidates": [
+          {
+            "name": "ListItem",
+            "confidence": 0.95,
+            "reason": "作为列表中的一个可点击条目，用于进入翻译设置详情页。"
+          }
+        ]
+      }
+    ],
+    "global_observations": [
+      "界面是一个典型的设置弹窗，包含多个分组（外观与主题、语言、存储与数据）。",
+      "“翻译”设置项位于对话框的中下部，在“AI 服务”之下，“导出文献库”之上。",
+      "对话框内容似乎可以滚动，因为底部内容被截断，且通常设置项较多。"
+    ],
+    "uncertainties": [
+      "无法确定“外观模式”和“语言”选择器具体是使用 RadioGroup 还是 SegmentedButton 实现，因为两者视觉效果相似。",
+      "无法确定列表是否已经滚动到底部，或者下方还有更多未显示的设置项。"
+    ]
+  }
+}

@@ -1,0 +1,109 @@
+{
+  "schemaVersion": 2,
+  "status": "ok",
+  "producer": {
+    "tool": "recognize_ui_components",
+    "model": "Qwen3_5_397B_A17B_w8a8_single",
+    "invocationId": "5e1faa06-e41c-4461-b8eb-e2adb00a5b09",
+    "createdAt": "2026-11-17T05:10:55.302Z"
+  },
+  "inputs": {
+    "image": {
+      "path": ".hvigor/smoke/screens/explore_sidebar.png",
+      "sha256": "6ad223ee56d4f153bfcb18218ffa4338851287823b593dcaf99f53cb74e306d0"
+    },
+    "requirements": {
+      "text": "这是 HarmonyOS 文献管理应用截图（3120x2080 平板布局）。请识别左侧边栏顶部区域：1) \"文献库\"标题文字右侧的两个小图标（位置约在 [370,170,421,220] 和 [421,170,472,220]）分别是什么图标？描述外观（问号、齿轮、放大镜、加号等）2) 主内容区域当前显示什么内容？",
+      "sha256": "397457c88c188bd2df56891f85ce037c011ed41b57c61676f5b18c87d2897fc0"
+    }
+  },
+  "analysis": {
+    "canvas": {
+      "width": 3120,
+      "height": 2080
+    },
+    "visible_components": [
+      {
+        "id": "component-1",
+        "name": "刷新图标",
+        "visual_evidence": "位于左侧边栏顶部“文献库”标题右侧的第一个图标，外观为顺时针旋转的箭头。",
+        "component_candidates": [
+          {
+            "name": "Button",
+            "confidence": 0.9,
+            "reason": "该图标通常作为可点击的按钮，用于触发刷新操作。"
+          }
+        ]
+      },
+      {
+        "id": "component-2",
+        "name": "设置图标",
+        "visual_evidence": "位于左侧边栏顶部“文献库”标题右侧的第二个图标，外观为齿轮形状。",
+        "component_candidates": [
+          {
+            "name": "Button",
+            "confidence": 0.9,
+            "reason": "该图标通常作为可点击的按钮，用于打开设置菜单。"
+          }
+        ]
+      },
+      {
+        "id": "component-3",
+        "name": "空状态视图",
+        "visual_evidence": "主内容区域中央显示一个文件图标，下方有“暂无文献”文字及操作提示。",
+        "component_candidates": [
+          {
+            "name": "Column",
+            "confidence": 0.9,
+            "reason": "用于垂直排列图标和文本，构建空状态提示界面。"
+          },
+          {
+            "name": "Image",
+            "confidence": 0.8,
+            "reason": "用于显示中央的文件插图。"
+          },
+          {
+            "name": "Text",
+            "confidence": 0.9,
+            "reason": "用于显示“暂无文献”及下方的说明文字。"
+          }
+        ]
+      },
+      {
+        "id": "component-4",
+        "name": "搜索栏",
+        "visual_evidence": "主内容区域顶部有一个长条形输入框，显示占位符文本“搜索文献...”。",
+        "component_candidates": [
+          {
+            "name": "TextInput",
+            "confidence": 0.9,
+            "reason": "用于接收用户输入的搜索关键词。"
+          }
+        ]
+      },
+      {
+        "id": "component-5",
+        "name": "侧边栏列表",
+        "visual_evidence": "左侧区域显示包含“我的文库”、“最近阅读”等条目的垂直列表，支持折叠和选中高亮。",
+        "component_candidates": [
+          {
+            "name": "List",
+            "confidence": 0.9,
+            "reason": "用于展示可滚动的垂直列表项。"
+          },
+          {
+            "name": "ListItem",
+            "confidence": 0.9,
+            "reason": "列表中的每一项（如文件夹、分类）。"
+          }
+        ]
+      }
+    ],
+    "global_observations": [
+      "界面采用典型的左右分栏布局，左侧为导航侧边栏，右侧为主内容显示区。",
+      "当前选中的分类为“New Category”，在侧边栏中有高亮背景显示。",
+      "底部任务栏显示当前时间为下午 1:09，日期为 11 月 17 日。"
+    ],
+    "uncertainties": []
+  }
+}

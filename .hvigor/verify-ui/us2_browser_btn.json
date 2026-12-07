@@ -1,0 +1,123 @@
+{
+  "schemaVersion": 2,
+  "status": "ok",
+  "producer": {
+    "tool": "recognize_ui_components",
+    "model": "Qwen3_5_397B_A17B_w8a8_single",
+    "invocationId": "999f5c30-d05c-474d-a00b-d21be2f6bce7",
+    "createdAt": "2026-11-17T09:13:41.360Z"
+  },
+  "inputs": {
+    "image": {
+      "path": ".hvigor/verify-ui/us2_browser.png",
+      "sha256": "eafef4c35f0fb4742d341fbd2763ab3b4f3285447494dde1edfff3f565bbdc66"
+    },
+    "requirements": {
+      "text": "请精确给出屏幕上 PDF 工具栏中\"下载按钮\"（向下箭头图标）的像素坐标范围 [left,top,right,bottom]，以及页码\"1 / 15\"文本的坐标范围。图片画布尺寸为 1316x2832 像素。只回答坐标，不需要组件类型分析。",
+      "sha256": "56c79680f8da41f1f29ae2c2e0f0e1b85023cf4bae9a8a3c8b4f9be776aa560c"
+    }
+  },
+  "analysis": {
+    "canvas": {
+      "width": 1316,
+      "height": 2832
+    },
+    "visible_components": [
+      {
+        "id": "component-1",
+        "name": "页码指示器",
+        "visual_evidence": "顶部深色工具栏中间显示的文本 '1 / 15'，表示当前页码和总页数。",
+        "component_candidates": [
+          {
+            "name": "Text",
+            "confidence": 0.9,
+            "reason": "用于显示静态文本信息，如页码。"
+          },
+          {
+            "name": "Row",
+            "confidence": 0.8,
+            "reason": "用于水平排列当前页码、分隔符和总页数。"
+          }
+        ]
+      },
+      {
+        "id": "component-2",
+        "name": "下载按钮",
+        "visual_evidence": "顶部深色工具栏右侧的向下箭头图标，通常用于下载当前文档。",
+        "component_candidates": [
+          {
+            "name": "Button",
+            "confidence": 0.9,
+            "reason": "带有图标的可点击区域，用于触发下载操作。"
+          },
+          {
+            "name": "Image",
+            "confidence": 0.8,
+            "reason": "用于显示下载图标（SVG或位图）。"
+          }
+        ]
+      },
+      {
+        "id": "component-3",
+        "name": "PDF 文档内容",
+        "visual_evidence": "屏幕中央显示的学术论文页面，包含标题、作者、摘要和正文文本。",
+        "component_candidates": [
+          {
+            "name": "Pdf",
+            "confidence": 0.95,
+            "reason": "ArkUI 提供的专门用于渲染 PDF 文件的组件。"
+          },
+          {
+            "name": "Scroll",
+            "confidence": 0.8,
+            "reason": "如果内容是通过自定义渲染引擎绘制的，外层通常包裹滚动容器。"
+          }
+        ]
+      },
+      {
+        "id": "component-4",
+        "name": "缩略图列表",
+        "visual_evidence": "屏幕左侧垂直排列的文档页面小预览图，下方标有页码数字（1, 2, 3...）。",
+        "component_candidates": [
+          {
+            "name": "List",
+            "confidence": 0.9,
+            "reason": "用于展示垂直排列的页面缩略图列表项。"
+          },
+          {
+            "name": "ListItem",
+            "confidence": 0.8,
+            "reason": "列表中的每一项，包含缩略图图片和页码文本。"
+          },
+          {
+            "name": "Image",
+            "confidence": 0.8,
+            "reason": "用于显示每一页的缩略图预览。"
+          }
+        ]
+      },
+      {
+        "id": "component-5",
+        "name": "底部导航栏",
+        "visual_evidence": "屏幕最底部的白色区域，包含后退、前进、主页、标签页数和更多选项图标。",
+        "component_candidates": [
+          {
+            "name": "Tabs",
+            "confidence": 0.85,
+            "reason": "底部栏通常对应 Tabs 组件的 TabBar 部分，用于页面切换或功能导航。"
+          },
+          {
+            "name": "Row",
+            "confidence": 0.8,
+            "reason": "用于水平排列底部的多个功能图标按钮。"
+          }
+        ]
+      }
+    ],
+    "global_observations": [
+      "界面是一个典型的移动端 PDF 阅读器，采用深色顶部工具栏和浅色底部导航栏的设计。",
+      "布局分为左侧缩略图导航区、中间主内容阅读区和顶部/底部控制区。"
+    ],
+    "uncertainties": []
+  }
+}

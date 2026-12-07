@@ -1,0 +1,3876 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "module description"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "description"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "Citeora"
+    },
+    {
+      "name": "perm_download_reason",
+      "value": "Used to import local PDF and EPUB document files"
+    },
+    {
+      "name": "perm_file_access_reason",
+      "value": "Used to save literature PDFs to your chosen local folder"
+    },
+    {
+      "name": "perm_distributed_sync_reason",
+      "value": "Used to sync your library and reading progress across devices signed in with the same HUAWEI ID"
+    },
+    {
+      "name": "btn_cancel",
+      "value": "Cancel"
+    },
+    {
+      "name": "btn_save",
+      "value": "Save"
+    },
+    {
+      "name": "btn_confirm",
+      "value": "OK"
+    },
+    {
+      "name": "btn_delete",
+      "value": "Delete"
+    },
+    {
+      "name": "btn_add",
+      "value": "Add"
+    },
+    {
+      "name": "btn_close",
+      "value": "Close"
+    },
+    {
+      "name": "btn_retry",
+      "value": "Retry"
+    },
+    {
+      "name": "btn_refresh",
+      "value": "Refresh"
+    },
+    {
+      "name": "btn_start_using",
+      "value": "Get Started"
+    },
+    {
+      "name": "btn_import",
+      "value": "Import"
+    },
+    {
+      "name": "btn_doi_import",
+      "value": "DOI Import"
+    },
+    {
+      "name": "btn_download",
+      "value": "Downloading..."
+    },
+    {
+      "name": "btn_copy_to_clipboard",
+      "value": "Copy to Clipboard"
+    },
+    {
+      "name": "btn_save_to_file",
+      "value": "Save to File"
+    },
+    {
+      "name": "btn_create_and_select",
+      "value": "Create & Select"
+    },
+    {
+      "name": "btn_permanent_delete",
+      "value": "Delete Permanently"
+    },
+    {
+      "name": "btn_empty_trash",
+      "value": "Empty"
+    },
+    {
+      "name": "btn_mark_all_read",
+      "value": "Mark All Read"
+    },
+    {
+      "name": "btn_sync_now",
+      "value": "Sync Now"
+    },
+    {
+      "name": "btn_reload",
+      "value": "Reload"
+    },
+    {
+      "name": "btn_view_full_help",
+      "value": "View Full Help"
+    },
+    {
+      "name": "label_title",
+      "value": "Title"
+    },
+    {
+      "name": "label_author",
+      "value": "Author"
+    },
+    {
+      "name": "label_year",
+      "value": "Year"
+    },
+    {
+      "name": "label_journal",
+      "value": "Journal/Source"
+    },
+    {
+      "name": "label_volume",
+      "value": "Volume"
+    },
+    {
+      "name": "label_issue",
+      "value": "Issue"
+    },
+    {
+      "name": "label_pages",
+      "value": "Pages"
+    },
+    {
+      "name": "label_publisher",
+      "value": "Publisher"
+    },
+    {
+      "name": "label_conference",
+      "value": "Conference"
+    },
+    {
+      "name": "label_keywords",
+      "value": "Keywords"
+    },
+    {
+      "name": "label_abstract",
+      "value": "Abstract"
+    },
+    {
+      "name": "label_vip",
+      "value": "Vol/Iss/Pp"
+    },
+    {
+      "name": "label_link",
+      "value": "Link"
+    },
+    {
+      "name": "label_file",
+      "value": "File"
+    },
+    {
+      "name": "label_type",
+      "value": "Type"
+    },
+    {
+      "name": "label_date",
+      "value": "Date"
+    },
+    {
+      "name": "label_date_added",
+      "value": "Date Added"
+    },
+    {
+      "name": "label_date_modified",
+      "value": "Date Modified"
+    },
+    {
+      "name": "label_publish_date",
+      "value": "Publish Date"
+    },
+    {
+      "name": "label_publication",
+      "value": "Publication"
+    },
+    {
+      "name": "label_original_link",
+      "value": "Original Link"
+    },
+    {
+      "name": "label_pdf_link",
+      "value": "PDF Link"
+    },
+    {
+      "name": "label_article_list",
+      "value": "Article List"
+    },
+    {
+      "name": "label_article_detail",
+      "value": "Article Detail"
+    },
+    {
+      "name": "label_literature_info",
+      "value": "Literature Info"
+    },
+    {
+      "name": "label_literature_name",
+      "value": "Literature"
+    },
+    {
+      "name": "label_name",
+      "value": "Name"
+    },
+    {
+      "name": "label_url",
+      "value": "URL"
+    },
+    {
+      "name": "label_rss_url",
+      "value": "RSS URL"
+    },
+    {
+      "name": "label_feed_name",
+      "value": "Feed Name"
+    },
+    {
+      "name": "label_theme_name",
+      "value": "Theme Name"
+    },
+    {
+      "name": "label_bg_color",
+      "value": "Background"
+    },
+    {
+      "name": "label_fg_color",
+      "value": "Font Color"
+    },
+    {
+      "name": "label_unread_retention",
+      "value": "Unread retention"
+    },
+    {
+      "name": "label_read_retention",
+      "value": "Read retention"
+    },
+    {
+      "name": "label_refresh_interval",
+      "value": "Auto-refresh interval"
+    },
+    {
+      "name": "label_article_retention",
+      "value": "Article Retention"
+    },
+    {
+      "name": "label_update_frequency",
+      "value": "Update Frequency"
+    },
+    {
+      "name": "label_current_tags",
+      "value": "Current Tags"
+    },
+    {
+      "name": "label_storage_location",
+      "value": "Storage Location"
+    },
+    {
+      "name": "label_internal_storage",
+      "value": "App Internal Storage"
+    },
+    {
+      "name": "label_current_root_dir",
+      "value": "Current root: "
+    },
+    {
+      "name": "label_save_to_category",
+      "value": "Save to Category"
+    },
+    {
+      "name": "label_import_to_category",
+      "value": "Import to Category"
+    },
+    {
+      "name": "unit_days",
+      "value": " days"
+    },
+    {
+      "name": "unit_minutes",
+      "value": " min"
+    },
+    {
+      "name": "unit_articles",
+      "value": " articles"
+    },
+    {
+      "name": "count_articles",
+      "value": "%s articles"
+    },
+    {
+      "name": "no_title",
+      "value": "(No Title)"
+    },
+    {
+      "name": "unknown",
+      "value": "Unknown"
+    },
+    {
+      "name": "nav_my_library",
+      "value": "My Library"
+    },
+    {
+      "name": "nav_subscriptions",
+      "value": "Subscriptions"
+    },
+    {
+      "name": "nav_websites",
+      "value": "Websites"
+    },
+    {
+      "name": "nav_all_subscriptions",
+      "value": "All Subscriptions"
+    },
+    {
+      "name": "nav_recently_read",
+      "value": "Recently Read"
+    },
+    {
+      "name": "nav_recently_added",
+      "value": "Recently Added"
+    },
+    {
+      "name": "nav_unfiled",
+      "value": "Unfiled"
+    },
+    {
+      "name": "nav_trash",
+      "value": "Trash"
+    },
+    {
+      "name": "nav_library",
+      "value": "Library"
+    },
+    {
+      "name": "nav_categories",
+      "value": "Categories"
+    },
+    {
+      "name": "status_unread",
+      "value": "Unread"
+    },
+    {
+      "name": "status_reading",
+      "value": "Reading"
+    },
+    {
+      "name": "status_read",
+      "value": "Read"
+    },
+    {
+      "name": "itemtype_journal",
+      "value": "Journal Article"
+    },
+    {
+      "name": "itemtype_book",
+      "value": "Book"
+    },
+    {
+      "name": "itemtype_book_section",
+      "value": "Book Section"
+    },
+    {
+      "name": "itemtype_conference",
+      "value": "Conference Paper"
+    },
+    {
+      "name": "itemtype_thesis",
+      "value": "Thesis"
+    },
+    {
+      "name": "itemtype_preprint",
+      "value": "Preprint"
+    },
+    {
+      "name": "itemtype_report",
+      "value": "Report"
+    },
+    {
+      "name": "itemtype_webpage",
+      "value": "Web Page"
+    },
+    {
+      "name": "status_all",
+      "value": "All"
+    },
+    {
+      "name": "status_mark_read",
+      "value": "Mark Read"
+    },
+    {
+      "name": "status_mark_unread",
+      "value": "Mark Unread"
+    },
+    {
+      "name": "status_mark_reading",
+      "value": "Mark Reading"
+    },
+    {
+      "name": "ctx_mark_read",
+      "value": "Mark Read"
+    },
+    {
+      "name": "ctx_mark_unread",
+      "value": "Mark Unread"
+    },
+    {
+      "name": "ctx_view_online",
+      "value": "View Online"
+    },
+    {
+      "name": "ctx_edit_info",
+      "value": "Edit Info"
+    },
+    {
+      "name": "ctx_add_to_category",
+      "value": "Add to Category"
+    },
+    {
+      "name": "ctx_move_to_trash",
+      "value": "Move to Trash"
+    },
+    {
+      "name": "ctx_restore",
+      "value": "Restore"
+    },
+    {
+      "name": "ctx_permanent_delete",
+      "value": "Delete Permanently"
+    },
+    {
+      "name": "ctx_open_pdf",
+      "value": "Open PDF"
+    },
+    {
+      "name": "ctx_open_folder",
+      "value": "Open Folder"
+    },
+    {
+      "name": "ctx_export_citation",
+      "value": "Export Citation"
+    },
+    {
+      "name": "ctx_ai_summary",
+      "value": "AI summary"
+    },
+    {
+      "name": "ctx_ai_summary_collection",
+      "value": "AI batch summary for this collection"
+    },
+    {
+      "name": "ctx_ai_review_collection",
+      "value": "AI literature review for this collection"
+    },
+    {
+      "name": "ctx_ai_mindmap",
+      "value": "AI mindmap"
+    },
+    {
+      "name": "ctx_fetch_pdf",
+      "value": "Auto-fetch PDF (open access)"
+    },
+    {
+      "name": "ctx_fetch_pdf_collection",
+      "value": "Fetch missing PDFs (open access)"
+    },
+    {
+      "name": "ai_summary_done",
+      "value": "AI summary written to note"
+    },
+    {
+      "name": "ctx_export_collection_citation",
+      "value": "Export Category Citation"
+    },
+    {
+      "name": "ctx_export_all_citation",
+      "value": "Export All Citation"
+    },
+    {
+      "name": "ctx_add_subcategory",
+      "value": "Add Subcategory"
+    },
+    {
+      "name": "ctx_rename",
+      "value": "Rename"
+    },
+    {
+      "name": "ctx_move_up",
+      "value": "Move Up"
+    },
+    {
+      "name": "ctx_move_down",
+      "value": "Move Down"
+    },
+    {
+      "name": "ctx_delete_category",
+      "value": "Delete Category"
+    },
+    {
+      "name": "ctx_add_category",
+      "value": "Add Category"
+    },
+    {
+      "name": "ctx_add_subscription",
+      "value": "Add Subscription"
+    },
+    {
+      "name": "ctx_add_website",
+      "value": "Add Website"
+    },
+    {
+      "name": "ctx_edit_subscription",
+      "value": "Edit Subscription"
+    },
+    {
+      "name": "ctx_unsubscribe",
+      "value": "Unsubscribe"
+    },
+    {
+      "name": "ctx_refresh",
+      "value": "Refresh"
+    },
+    {
+      "name": "ctx_refresh_all",
+      "value": "Refresh All"
+    },
+    {
+      "name": "ctx_mark_all_read",
+      "value": "Mark All Read"
+    },
+    {
+      "name": "ctx_delete_website",
+      "value": "Delete Website"
+    },
+    {
+      "name": "ph_search_articles",
+      "value": "Search articles..."
+    },
+    {
+      "name": "ph_search_trash",
+      "value": "Search trash..."
+    },
+    {
+      "name": "ph_search_literature",
+      "value": "Search literature..."
+    },
+    {
+      "name": "ph_enter_rss_url",
+      "value": "Enter RSS/Atom URL (http://...)"
+    },
+    {
+      "name": "ph_feed_name_optional",
+      "value": "Feed name (optional, auto-detected if blank)"
+    },
+    {
+      "name": "ph_enter_doi",
+      "value": "Enter DOI (e.g. 10.1000/xyz123)"
+    },
+    {
+      "name": "ph_enter_note",
+      "value": "Enter note..."
+    },
+    {
+      "name": "ph_enter_url",
+      "value": "Enter URL..."
+    },
+    {
+      "name": "ph_enter_category_name",
+      "value": "Enter category name"
+    },
+    {
+      "name": "ph_search_or_new_tag",
+      "value": "Search or create tag"
+    },
+    {
+      "name": "ph_enter_website_name",
+      "value": "Website name"
+    },
+    {
+      "name": "ph_enter_website_url",
+      "value": "Website URL (https://...)"
+    },
+    {
+      "name": "err_website_name_url_required",
+      "value": "Website name and URL are required"
+    },
+    {
+      "name": "err_website_https_required",
+      "value": "Only secure HTTPS websites can be added"
+    },
+    {
+      "name": "err_website_save_failed",
+      "value": "Failed to save website"
+    },
+    {
+      "name": "ph_enter_title",
+      "value": "Enter title"
+    },
+    {
+      "name": "ph_enter_abstract",
+      "value": "Enter abstract"
+    },
+    {
+      "name": "ph_fts_search",
+      "value": "Search title, author, keywords, abstract, DOI…"
+    },
+    {
+      "name": "ph_pdf_search",
+      "value": "Search..."
+    },
+    {
+      "name": "ph_enter_color",
+      "value": "Enter color in #RRGGBB format"
+    },
+    {
+      "name": "dialog_add_subscription_title",
+      "value": "Add Subscription"
+    },
+    {
+      "name": "dialog_edit_subscription_title",
+      "value": "Edit Subscription"
+    },
+    {
+      "name": "dialog_add_note_title",
+      "value": "Add Note"
+    },
+    {
+      "name": "dialog_edit_note_title",
+      "value": "Edit Note"
+    },
+    {
+      "name": "dialog_edit_literature_title",
+      "value": "Edit Literature Info"
+    },
+    {
+      "name": "dialog_import_literature_title",
+      "value": "Import Literature"
+    },
+    {
+      "name": "dialog_export_citation_title",
+      "value": "Export Citation"
+    },
+    {
+      "name": "dialog_tag_management_title",
+      "value": "Tag Management"
+    },
+    {
+      "name": "dialog_storage_settings_title",
+      "value": "Settings"
+    },
+    {
+      "name": "dialog_custom_reader_theme_title",
+      "value": "Custom Reading Theme"
+    },
+    {
+      "name": "dialog_help_title",
+      "value": "Citeora User Guide"
+    },
+    {
+      "name": "dialog_delete_category_title",
+      "value": "Delete Category"
+    },
+    {
+      "name": "dialog_delete_website_title",
+      "value": "Delete Website"
+    },
+    {
+      "name": "dialog_unsubscribe_title",
+      "value": "Unsubscribe"
+    },
+    {
+      "name": "dialog_permanent_delete_title",
+      "value": "Delete Permanently"
+    },
+    {
+      "name": "dialog_empty_trash_title",
+      "value": "Empty Trash"
+    },
+    {
+      "name": "dialog_add_website_title",
+      "value": "Add Website"
+    },
+    {
+      "name": "empty_select_article",
+      "value": "Select an article to view details"
+    },
+    {
+      "name": "empty_select_literature",
+      "value": "Select a literature to view details"
+    },
+    {
+      "name": "empty_no_articles",
+      "value": "No articles yet"
+    },
+    {
+      "name": "empty_no_articles_desc",
+      "value": "This feed has no articles, or hasn't synced yet"
+    },
+    {
+      "name": "empty_loading_articles",
+      "value": "Loading articles..."
+    },
+    {
+      "name": "empty_load_failed",
+      "value": "Load failed"
+    },
+    {
+      "name": "empty_no_literature",
+      "value": "No literature yet"
+    },
+    {
+      "name": "empty_add_to_start",
+      "value": "Click \"Import\" to add PDF or EPUB files"
+    },
+    {
+      "name": "empty_trash",
+      "value": "Trash is empty"
+    },
+    {
+      "name": "empty_trash_desc",
+      "value": "Deleted literature will be kept here for 30 days"
+    },
+    {
+      "name": "empty_no_search_results",
+      "value": "No search results"
+    },
+    {
+      "name": "empty_try_other_keywords",
+      "value": "Try other keywords"
+    },
+    {
+      "name": "empty_no_category",
+      "value": "No categories yet, please create one first"
+    },
+    {
+      "name": "empty_no_tags",
+      "value": "No tags yet"
+    },
+    {
+      "name": "empty_no_notes",
+      "value": "No notes yet"
+    },
+    {
+      "name": "empty_fts_no_results",
+      "value": "No matching literature found"
+    },
+    {
+      "name": "empty_fts_try_other",
+      "value": "Try other keywords or check spelling"
+    },
+    {
+      "name": "empty_fts_start",
+      "value": "Enter keywords to start full-text search"
+    },
+    {
+      "name": "empty_fts_supports",
+      "value": "Supports title, author, keywords, abstract, DOI, journal"
+    },
+    {
+      "name": "empty_no_subscriptions",
+      "value": "No subscriptions yet"
+    },
+    {
+      "name": "empty_no_subscriptions_desc",
+      "value": "Add an RSS feed to get the latest academic updates and article notifications."
+    },
+    {
+      "name": "empty_add_rss",
+      "value": "Add an RSS feed..."
+    },
+    {
+      "name": "empty_select_subscription",
+      "value": "Select a feed"
+    },
+    {
+      "name": "empty_click_subscription",
+      "value": "Click a feed in the sidebar to view articles"
+    },
+    {
+      "name": "empty_welcome",
+      "value": "Welcome to Citeora"
+    },
+    {
+      "name": "empty_welcome_desc",
+      "value": "Manage your literature in one place — import, organize, read & annotate"
+    },
+    {
+      "name": "empty_add_first_subscription",
+      "value": "Add Your First Feed"
+    },
+    {
+      "name": "empty_select_node",
+      "value": "Select a node on the left"
+    },
+    {
+      "name": "empty_click_node",
+      "value": "Click a feed or category in the sidebar to view content"
+    },
+    {
+      "name": "empty_select_article_detail",
+      "value": "Select an article to view details"
+    },
+    {
+      "name": "empty_click_article_detail",
+      "value": "Click an article in the list to view details"
+    },
+    {
+      "name": "empty_no_literature_in_category",
+      "value": "No literature in this category"
+    },
+    {
+      "name": "empty_page_load_failed",
+      "value": "Page temporarily unavailable"
+    },
+    {
+      "name": "msg_fetching_feed",
+      "value": "Fetching feed..."
+    },
+    {
+      "name": "msg_fetching_metadata",
+      "value": "Fetching metadata from Crossref..."
+    },
+    {
+      "name": "msg_identifying",
+      "value": "Identifying literature..."
+    },
+    {
+      "name": "msg_saving",
+      "value": "Saving..."
+    },
+    {
+      "name": "msg_migrating",
+      "value": "Migrating literature files..."
+    },
+    {
+      "name": "msg_processing_library",
+      "value": "Processing library, please don't close the app..."
+    },
+    {
+      "name": "msg_filling_authors",
+      "value": "Filling author info..."
+    },
+    {
+      "name": "msg_added_to_library",
+      "value": "Added to library"
+    },
+    {
+      "name": "msg_added_to_library_failed",
+      "value": "Failed to add to library"
+    },
+    {
+      "name": "msg_status_update_failed",
+      "value": "Failed to update read status"
+    },
+    {
+      "name": "btn_continue",
+      "value": "Continue"
+    },
+    {
+      "name": "msg_storage_nopersist_hint",
+      "value": "Folder selected. This device cannot keep the grant across restarts; re-select the library folder after the app restarts"
+    },
+    {
+      "name": "settings_storage_internal",
+      "value": "Internal"
+    },
+    {
+      "name": "settings_storage_external",
+      "value": "External folder"
+    },
+    {
+      "name": "settings_storage_internal_desc",
+      "value": "App sandbox; removed when the app is uninstalled"
+    },
+    {
+      "name": "welcome_mode_external_desc",
+      "value": "Pick a folder on this device as your library; PDFs are stored where you choose"
+    },
+    {
+      "name": "welcome_btn_start",
+      "value": "Get started"
+    },
+    {
+      "name": "settings_sync_title",
+      "value": "Multi-device sync"
+    },
+    {
+      "name": "settings_account_title",
+      "value": "HUAWEI ID"
+    },
+    {
+      "name": "rpane_detail",
+      "value": "Details"
+    },
+    {
+      "name": "rpane_notes",
+      "value": "Notes"
+    },
+    {
+      "name": "notes_filter_all",
+      "value": "All"
+    },
+    {
+      "name": "notes_filter_item",
+      "value": "This paper"
+    },
+    {
+      "name": "notes_filter_standalone",
+      "value": "Standalone"
+    },
+    {
+      "name": "notes_quick_hint",
+      "value": "Capture thoughts, Markdown supported"
+    },
+    {
+      "name": "notes_save",
+      "value": "Save"
+    },
+    {
+      "name": "notes_empty",
+      "value": "No notes yet"
+    },
+    {
+      "name": "notes_select_article",
+      "value": "Select a paper on the left to take its notes here"
+    },
+    {
+      "name": "rpane_ai",
+      "value": "AI"
+    },
+    {
+      "name": "ai_summarizing",
+      "value": "Summarizing…"
+    },
+    {
+      "name": "ai_summarize",
+      "value": "Summary"
+    },
+    {
+      "name": "ai_thinking",
+      "value": "Thinking…"
+    },
+    {
+      "name": "ai_config_enable_label",
+      "value": "Enable AI"
+    },
+    {
+      "name": "ai_config_enable_desc",
+      "value": "Use AI chat, summary, review and LLM translation"
+    },
+    {
+      "name": "ai_cfg_url",
+      "value": "Endpoint (e.g. https://api.openai.com/v1)"
+    },
+    {
+      "name": "ai_cfg_key",
+      "value": "API Key"
+    },
+    {
+      "name": "ai_endpoint_list",
+      "value": "Endpoints"
+    },
+    {
+      "name": "ai_endpoint_add",
+      "value": "+ Add endpoint"
+    },
+    {
+      "name": "ai_endpoint_delete",
+      "value": "Delete this endpoint"
+    },
+    {
+      "name": "ai_cfg_name",
+      "value": "Endpoint name"
+    },
+    {
+      "name": "ai_cfg_keys",
+      "value": "API Keys (comma-separated, auto-rotated)"
+    },
+    {
+      "name": "ai_temperature",
+      "value": "Temperature (blank=default)"
+    },
+    {
+      "name": "ai_max_tokens",
+      "value": "Max Tokens (blank=default)"
+    },
+    {
+      "name": "ai_prompt_hint",
+      "value": "Custom summary prompt (Markdown, blank=built-in)"
+    },
+    {
+      "name": "ai_prompt_save",
+      "value": "Save prompt"
+    },
+    {
+      "name": "ai_prompt_summary",
+      "value": "Summary prompt"
+    },
+    {
+      "name": "ai_prompt_mindmap",
+      "value": "Mindmap prompt"
+    },
+    {
+      "name": "ai_prompt_reset",
+      "value": "Reset default"
+    },
+    {
+      "name": "ai_cfg_model",
+      "value": "Model (e.g. gpt-4o-mini)"
+    },
+    {
+      "name": "ai_cfg_save",
+      "value": "Save"
+    },
+    {
+      "name": "ai_cfg_saved",
+      "value": "Saved"
+    },
+    {
+      "name": "ai_role_user",
+      "value": "Me"
+    },
+    {
+      "name": "ai_role_assistant",
+      "value": "AI"
+    },
+    {
+      "name": "ai_input_hint",
+      "value": "Ask a follow-up…"
+    },
+    {
+      "name": "ai_send",
+      "value": "Send"
+    },
+    {
+      "name": "ai_need_config",
+      "value": "AI service not configured"
+    },
+    {
+      "name": "notes_autosave_hint",
+      "value": "Auto-saves while typing"
+    },
+    {
+      "name": "notes_done",
+      "value": "Done"
+    },
+    {
+      "name": "mindmap_title",
+      "value": "Mindmap"
+    },
+    {
+      "name": "notes_link_current",
+      "value": "Link to this paper"
+    },
+    {
+      "name": "settings_ai_title",
+      "value": "AI service (Optimizing)"
+    },
+    {
+      "name": "settings_ai_subtitle",
+      "value": "Configure the model for summary and chat"
+    },
+    {
+      "name": "ai_fetch_models",
+      "value": "Fetch models"
+    },
+    {
+      "name": "ai_test_btn",
+      "value": "Test connection"
+    },
+    {
+      "name": "ai_test_ok",
+      "value": "Connection OK"
+    },
+    {
+      "name": "ai_testing",
+      "value": "Testing…"
+    },
+    {
+      "name": "ai_pick_model",
+      "value": "Tap to pick a model:"
+    },
+    {
+      "name": "ai_models_found",
+      "value": "Models found"
+    },
+    {
+      "name": "ai_test_empty",
+      "value": "Endpoint returned no models"
+    },
+    {
+      "name": "ai_route_strategy",
+      "value": "Routing"
+    },
+    {
+      "name": "ai_max_switch",
+      "value": "Max switches"
+    },
+    {
+      "name": "ai_copy_report",
+      "value": "Copy details"
+    },
+    {
+      "name": "settings_account_login_failed",
+      "value": "Sign-in not completed; make sure the device is signed in and Account Kit is enabled for this app"
+    },
+    {
+      "name": "settings_account_subtitle",
+      "value": "Tap to sign in for cross-device identity"
+    },
+    {
+      "name": "settings_sync_subtitle",
+      "value": "Sync the library across same-account devices"
+    },
+    {
+      "name": "settings_sync_now",
+      "value": "Sync now"
+    },
+    {
+      "name": "settings_sync_now_subtitle",
+      "value": "Push metadata to trusted devices"
+    },
+    {
+      "name": "settings_sync_done",
+      "value": "Sync complete"
+    },
+    {
+      "name": "settings_sync_failed",
+      "value": "Sync failed; check network and account"
+    },
+    {
+      "name": "settings_sync_permission_denied",
+      "value": "Sync permission not granted"
+    },
+    {
+      "name": "msg_switch_internal_title",
+      "value": "Switch to internal storage?"
+    },
+    {
+      "name": "msg_switch_internal_msg",
+      "value": "All PDFs will be copied from the external folder back into app storage, and the library data in the external folder will be cleaned up afterwards. This may take a while for large libraries."
+    },
+    {
+      "name": "msg_word_imported",
+      "value": "added"
+    },
+    {
+      "name": "msg_word_duplicate",
+      "value": "duplicates"
+    },
+    {
+      "name": "msg_word_failed",
+      "value": "failed"
+    },
+    {
+      "name": "msg_moved_to_trash",
+      "value": "Moved to trash, will be kept for 30 days"
+    },
+    {
+      "name": "msg_moved_to_trash_external",
+      "value": "Moved to trash, external directory will re-sync later"
+    },
+    {
+      "name": "msg_move_to_trash_failed",
+      "value": "Failed to move to trash, please retry"
+    },
+    {
+      "name": "msg_restored",
+      "value": "Literature restored to original category"
+    },
+    {
+      "name": "msg_restored_external",
+      "value": "Literature restored, external directory will re-sync later"
+    },
+    {
+      "name": "msg_restore_failed",
+      "value": "Restore failed, please retry"
+    },
+    {
+      "name": "msg_permanent_delete_confirm",
+      "value": "Permanently deleted literature cannot be recovered. Continue?"
+    },
+    {
+      "name": "msg_empty_trash_confirm",
+      "value": "All literature in trash will be permanently deleted and cannot be recovered. Continue?"
+    },
+    {
+      "name": "msg_file_delete_later",
+      "value": "File temporarily cannot be deleted, record kept for next retry"
+    },
+    {
+      "name": "msg_permanent_deleted",
+      "value": "Literature permanently deleted"
+    },
+    {
+      "name": "msg_permanent_delete_failed",
+      "value": "Permanent delete failed, please retry"
+    },
+    {
+      "name": "msg_empty_trash_failed",
+      "value": "Empty trash failed, please retry"
+    },
+    {
+      "name": "msg_copied_to_clipboard",
+      "value": "Copied to clipboard"
+    },
+    {
+      "name": "msg_copy_failed",
+      "value": "Copy failed"
+    },
+    {
+      "name": "msg_all_authors_filled",
+      "value": "All literature already has author info"
+    },
+    {
+      "name": "msg_fill_authors_done",
+      "value": "Fill complete: %s succeeded, %s not found"
+    },
+    {
+      "name": "msg_fill_authors_failed",
+      "value": "Failed to fill author info"
+    },
+    {
+      "name": "msg_added_to_category",
+      "value": "Added to category and synced folder"
+    },
+    {
+      "name": "msg_no_local_attachment",
+      "value": "This literature has no local attachment"
+    },
+    {
+      "name": "msg_cloud_pdf_fetching",
+      "value": "Fetching PDF from the cloud…"
+    },
+    {
+      "name": "msg_cloud_pdf_pulled",
+      "value": "PDF downloaded"
+    },
+    {
+      "name": "msg_pdf_download_failed_metadata_saved",
+      "value": "PDF download failed, but metadata has been saved"
+    },
+    {
+      "name": "msg_first_select_storage",
+      "value": "Select a literature storage location first"
+    },
+    {
+      "name": "msg_subscription_not_found",
+      "value": "Subscription not found"
+    },
+    {
+      "name": "msg_category_deleted_unfiled",
+      "value": "Category deleted, literature moved to Unfiled"
+    },
+    {
+      "name": "msg_category_deleted_sync_failed",
+      "value": "Database updated, but folder sync failed"
+    },
+    {
+      "name": "msg_category_delete_failed",
+      "value": "Failed to delete category, please retry"
+    },
+    {
+      "name": "msg_category_saved_sync_failed",
+      "value": "Category saved, but folder or metadata sync failed"
+    },
+    {
+      "name": "msg_delete_custom_theme",
+      "value": "Delete Custom Theme"
+    },
+    {
+      "name": "msg_export_citation_failed",
+      "value": "Export citation failed"
+    },
+    {
+      "name": "err_enter_rss_url",
+      "value": "Please enter an RSS URL"
+    },
+    {
+      "name": "err_url_must_http",
+      "value": "URL must start with http:// or https://"
+    },
+    {
+      "name": "err_save_feed_exists",
+      "value": "Save failed, this URL may already exist"
+    },
+    {
+      "name": "err_fetch_feed_failed",
+      "value": "Fetch failed: "
+    },
+    {
+      "name": "err_enter_doi_or_link",
+      "value": "Please enter a DOI or paper link"
+    },
+    {
+      "name": "err_cannot_fetch_info",
+      "value": "Cannot fetch literature info, please check if the input is a valid DOI or paper page link"
+    },
+    {
+      "name": "err_doi_empty",
+      "value": "DOI cannot be empty"
+    },
+    {
+      "name": "err_doi_not_found",
+      "value": "No metadata found for this DOI"
+    },
+    {
+      "name": "err_fetch_metadata_failed",
+      "value": "Failed to fetch metadata: "
+    },
+    {
+      "name": "err_title_required",
+      "value": "Title is required"
+    },
+    {
+      "name": "err_year_format",
+      "value": "Year should be 1-4 digits"
+    },
+    {
+      "name": "err_save_failed",
+      "value": "Save failed: "
+    },
+    {
+      "name": "err_category_name_required",
+      "value": "Please enter a category name"
+    },
+    {
+      "name": "err_create_category_failed",
+      "value": "Failed to create category"
+    },
+    {
+      "name": "err_create_category_first",
+      "value": "Please create a category first"
+    },
+    {
+      "name": "err_select_import_category",
+      "value": "Please select an import category"
+    },
+    {
+      "name": "err_category_save_sync_failed",
+      "value": "Category saved, but folder or metadata sync failed"
+    },
+    {
+      "name": "err_category_save_failed",
+      "value": "Failed to save category"
+    },
+    {
+      "name": "err_pdf_chunk_invalid",
+      "value": "PDF data chunk parameter invalid"
+    },
+    {
+      "name": "err_pdf_chunk_mismatch",
+      "value": "PDF data chunk total mismatch"
+    },
+    {
+      "name": "err_pdf_download_timeout",
+      "value": "PDF download timed out, no data received in 30s"
+    },
+    {
+      "name": "err_pdf_empty_oversize",
+      "value": "PDF file is empty or exceeds importable size"
+    },
+    {
+      "name": "err_pdf_not_pdf",
+      "value": "Downloaded content is not a PDF file"
+    },
+    {
+      "name": "err_pdf_save_failed",
+      "value": "PDF file save failed"
+    },
+    {
+      "name": "err_pdf_download_failed",
+      "value": "PDF download failed"
+    },
+    {
+      "name": "err_server_status",
+      "value": "Server returned status code %s"
+    },
+    {
+      "name": "err_feed_empty",
+      "value": "Feed returned empty content"
+    },
+    {
+      "name": "err_not_xml",
+      "value": "Response is not XML, may not be a valid RSS URL"
+    },
+    {
+      "name": "err_xml_parse_failed",
+      "value": "XML parse failed: "
+    },
+    {
+      "name": "err_cannot_preserve_pdf",
+      "value": "Cannot preserve the PDF of the literature being deleted, move to trash cancelled"
+    },
+    {
+      "name": "err_folder_picker_unsupported",
+      "value": "This device does not support folder selection: "
+    },
+    {
+      "name": "err_no_valid_export_location",
+      "value": "No valid export location selected"
+    },
+    {
+      "name": "err_not_citeora_package",
+      "value": "Selected folder is not a Citeora library package: missing library.json"
+    },
+    {
+      "name": "err_unsupported_package_format",
+      "value": "Library package format or version not supported"
+    },
+    {
+      "name": "err_no_rdf_found",
+      "value": "No Zotero RDF file found. Export the library as Zotero RDF, then select the exported .rdf file"
+    },
+    {
+      "name": "err_rdf_no_records",
+      "value": "No importable Zotero literature records found in RDF (identified %s resources, %s Zotero types)"
+    },
+    {
+      "name": "err_no_metadata_json",
+      "value": "No recoverable metadata.json literature records found"
+    },
+    {
+      "name": "err_no_valid_target_folder",
+      "value": "No valid target folder selected"
+    },
+    {
+      "name": "err_location_inside_library",
+      "value": "New location cannot be inside the current library directory"
+    },
+    {
+      "name": "err_import_failed",
+      "value": "Import failed: "
+    },
+    {
+      "name": "err_export_failed",
+      "value": "Export failed: "
+    },
+    {
+      "name": "transfer_export_done",
+      "value": "Export complete: %s articles, %s attachments"
+    },
+    {
+      "name": "transfer_export_done_with_missing",
+      "value": "Export complete: %s articles, %s attachments, %s missing"
+    },
+    {
+      "name": "transfer_zotero_done",
+      "value": "Zotero import complete: %s new, %s merged, %s PDFs imported"
+    },
+    {
+      "name": "transfer_zotero_missing_pdfs",
+      "value": "; RDF references %s PDFs, %s not provided in export package"
+    },
+    {
+      "name": "transfer_zotero_linked_paths",
+      "value": "linked attachment paths %s"
+    },
+    {
+      "name": "transfer_zotero_stored_paths",
+      "value": "Zotero storage paths %s"
+    },
+    {
+      "name": "transfer_zotero_absolute_paths",
+      "value": "local absolute paths %s"
+    },
+    {
+      "name": "transfer_zotero_other_paths",
+      "value": "external or non-portable paths %s"
+    },
+    {
+      "name": "transfer_zotero_failed",
+      "value": "Zotero import failed: "
+    },
+    {
+      "name": "transfer_legacy_done",
+      "value": "Legacy directory recovery complete: %s new, %s merged, %s attachments recovered"
+    },
+    {
+      "name": "transfer_legacy_done_with_failed",
+      "value": ", %s failed"
+    },
+    {
+      "name": "transfer_import_done",
+      "value": "Import complete: %s new, %s merged, %s attachments imported"
+    },
+    {
+      "name": "transfer_import_incomplete",
+      "value": "Import incomplete, please check library directory permissions and data files"
+    },
+    {
+      "name": "transfer_switch_failed_partial",
+      "value": "Switch failed: %s attachments could not be copied, original location unchanged"
+    },
+    {
+      "name": "transfer_switch_partial_success",
+      "value": "Attachments migrated, but category directory or metadata generation failed, re-select the folder to repair"
+    },
+    {
+      "name": "transfer_switch_done",
+      "value": "Switch complete: %s attachments migrated, category directories written to selected folder"
+    },
+    {
+      "name": "transfer_switch_done_partial",
+      "value": "%s attachments migrated, but old library data not fully cleaned"
+    },
+    {
+      "name": "smart_import_existing",
+      "value": "Literature Already Exists"
+    },
+    {
+      "name": "smart_import_failed",
+      "value": "Import Failed"
+    },
+    {
+      "name": "smart_import_pdf_acquired",
+      "value": "PDF Acquired"
+    },
+    {
+      "name": "smart_import_pdf_downloading",
+      "value": "Downloading PDF..."
+    },
+    {
+      "name": "smart_import_no_pdf",
+      "value": "No PDF acquired (metadata only)"
+    },
+    {
+      "name": "smart_import_cannot_identify",
+      "value": "Cannot identify import content"
+    },
+    {
+      "name": "smart_import_already_exists_desc",
+      "value": "Literature already exists, you can add it to a category"
+    },
+    {
+      "name": "smart_import_fetch_info_failed",
+      "value": "Failed to fetch literature info"
+    },
+    {
+      "name": "smart_import_network_failed",
+      "value": "Network request failed"
+    },
+    {
+      "name": "smart_import_existing_has_pdf",
+      "value": "Literature already has PDF"
+    },
+    {
+      "name": "smart_import_pdf_acquired_desc",
+      "value": "PDF has been acquired"
+    },
+    {
+      "name": "smart_import_no_pdf_desc",
+      "value": "No PDF acquired"
+    },
+    {
+      "name": "smart_import_parsing_bibtex",
+      "value": "Parsing BibTeX..."
+    },
+    {
+      "name": "smart_import_no_valid_bibtex",
+      "value": "No valid BibTeX entries found"
+    },
+    {
+      "name": "smart_import_bibtex_parse_failed",
+      "value": "BibTeX parsing failed"
+    },
+    {
+      "name": "storage_change_folder",
+      "value": "Change Folder (Auto-migrate)"
+    },
+    {
+      "name": "storage_select_external",
+      "value": "Select External Folder (Auto-migrate)"
+    },
+    {
+      "name": "storage_non_pc_notice",
+      "value": "Non-PC devices support internal storage only"
+    },
+    {
+      "name": "storage_non_pc_notice_detail",
+      "value": "Phones, tablets, and other non-PC devices use app internal storage only. Use library export/import to move your data."
+    },
+    {
+      "name": "storage_library_transfer",
+      "value": "Library Transfer & Recovery"
+    },
+    {
+      "name": "storage_export_library",
+      "value": "Export Library"
+    },
+    {
+      "name": "storage_import_library",
+      "value": "Import Library"
+    },
+    {
+      "name": "storage_import_zotero_rdf",
+      "value": "Import Zotero Library (RDF)"
+    },
+    {
+      "name": "storage_import_endnote_xml",
+      "value": "Import EndNote Library (XML)"
+    },
+    {
+      "name": "storage_endnote_hint",
+      "value": "In EndNote, convert attachments to relative links and export XML into the matching .Data folder, then select that folder."
+    },
+    {
+      "name": "transfer_endnote_failed",
+      "value": "EndNote import failed: %s"
+    },
+    {
+      "name": "storage_rdf_ref_pdfs",
+      "value": "RDF references %s PDFs, %s not provided in export package"
+    },
+    {
+      "name": "storage_items_preserved",
+      "value": "Literature entries are preserved, re-import after fixing to complete attachments."
+    },
+    {
+      "name": "storage_collapse_steps",
+      "value": "Collapse Steps"
+    },
+    {
+      "name": "storage_how_to_fix_pdfs",
+      "value": "How to fix these PDFs"
+    },
+    {
+      "name": "storage_step1",
+      "value": "1. In Zotero, double-click the PDF of the missing entry..."
+    },
+    {
+      "name": "storage_step2_linked",
+      "value": "2. For linked attachments..."
+    },
+    {
+      "name": "storage_step2_zotero_broken",
+      "value": "2. If Zotero also can't open the attachment..."
+    },
+    {
+      "name": "storage_step3_stored",
+      "value": "3. Stored attachment missing..."
+    },
+    {
+      "name": "storage_step4_reexport",
+      "value": "4. Re-select \"Export Library...\""
+    },
+    {
+      "name": "storage_step5_copy",
+      "value": "5. Copy the folder containing .rdf and files completely..."
+    },
+    {
+      "name": "storage_save_location",
+      "value": "Save location: "
+    },
+    {
+      "name": "pdf_loading",
+      "value": "Loading PDF..."
+    },
+    {
+      "name": "pdf_prev_page",
+      "value": "Previous"
+    },
+    {
+      "name": "pdf_next_page",
+      "value": "Next"
+    },
+    {
+      "name": "pdf_close_current",
+      "value": "Close Current PDF"
+    },
+    {
+      "name": "pdf_close_others",
+      "value": "Close Other PDFs"
+    },
+    {
+      "name": "pdf_close_all",
+      "value": "Close All PDFs"
+    },
+    {
+      "name": "pdf_fit_width",
+      "value": "Fit Width"
+    },
+    {
+      "name": "pdf_more_tools",
+      "value": "More PDF Tools"
+    },
+    {
+      "name": "pdf_single_scroll",
+      "value": "Single Page Scroll"
+    },
+    {
+      "name": "pdf_dual_scroll",
+      "value": "Dual Page Scroll"
+    },
+    {
+      "name": "pdf_highlight_color",
+      "value": "Highlight Color"
+    },
+    {
+      "name": "pdf_reader_theme",
+      "value": "Reading Theme"
+    },
+    {
+      "name": "pdf_add_custom_theme",
+      "value": "Add Custom Theme…"
+    },
+    {
+      "name": "pdf_theme_original",
+      "value": "Original"
+    },
+    {
+      "name": "pdf_theme_snow",
+      "value": "Snow"
+    },
+    {
+      "name": "pdf_theme_sepia",
+      "value": "Sepia"
+    },
+    {
+      "name": "pdf_custom_theme",
+      "value": "Custom Theme"
+    },
+    {
+      "name": "pdf_viewer_released",
+      "value": "PDF released"
+    },
+    {
+      "name": "pdf_viewer_invalid_size",
+      "value": "Invalid PDF file size"
+    },
+    {
+      "name": "pdf_viewer_transferring",
+      "value": "Transferring local PDF…"
+    },
+    {
+      "name": "pdf_viewer_not_started",
+      "value": "PDF transfer has not started"
+    },
+    {
+      "name": "pdf_viewer_wrong_order",
+      "value": "PDF chunks arrived out of order"
+    },
+    {
+      "name": "pdf_viewer_overflow",
+      "value": "PDF data exceeded the expected size"
+    },
+    {
+      "name": "pdf_viewer_parsing",
+      "value": "Parsing local PDF…"
+    },
+    {
+      "name": "pdf_viewer_incomplete",
+      "value": "PDF transfer was incomplete"
+    },
+    {
+      "name": "pdf_viewer_load_failed_prefix",
+      "value": "PDF load failed: "
+    },
+    {
+      "name": "pdf_text_annotation",
+      "value": "Text Note"
+    },
+    {
+      "name": "pdf_delete_annotation",
+      "value": "Delete Annotation"
+    },
+    {
+      "name": "pdf_change_color",
+      "value": "Change Color"
+    },
+    {
+      "name": "pdf_copy_text",
+      "value": "Copy Text"
+    },
+    {
+      "name": "pdf_highlight",
+      "value": "Highlight"
+    },
+    {
+      "name": "pdf_underline",
+      "value": "Underline"
+    },
+    {
+      "name": "pdf_note",
+      "value": "Note"
+    },
+    {
+      "name": "pdf_text",
+      "value": "Text"
+    },
+    {
+      "name": "pdf_area_annotation",
+      "value": "Area"
+    },
+    {
+      "name": "pdf_ink",
+      "value": "Ink"
+    },
+    {
+      "name": "pdf_zoom_in",
+      "value": "Zoom In"
+    },
+    {
+      "name": "pdf_zoom_out",
+      "value": "Zoom Out"
+    },
+    {
+      "name": "pdf_annotation",
+      "value": "Annotation"
+    },
+    {
+      "name": "pdf_copy",
+      "value": "Copy"
+    },
+    {
+      "name": "pdf_select_all",
+      "value": "Select All"
+    },
+    {
+      "name": "pdf_preview_text",
+      "value": "Aa  Literature Preview"
+    },
+    {
+      "name": "help_quick_start",
+      "value": "Quick Start"
+    },
+    {
+      "name": "help_import_migration",
+      "value": "Import & Migration"
+    },
+    {
+      "name": "help_organization",
+      "value": "Organization"
+    },
+    {
+      "name": "help_websites_subscriptions",
+      "value": "Websites & Subscriptions"
+    },
+    {
+      "name": "help_pdf_reading",
+      "value": "PDF Reading & Annotation"
+    },
+    {
+      "name": "help_files_trash",
+      "value": "Files, Trash & Backup"
+    },
+    {
+      "name": "help_faq",
+      "value": "FAQ"
+    },
+    {
+      "name": "help_reopen_tip",
+      "value": "Click the ? icon next to \"Library\" in the sidebar to reopen this guide"
+    },
+    {
+      "name": "help_qstart_step1_title",
+      "value": "Import Literature"
+    },
+    {
+      "name": "help_qstart_step1_detail",
+      "value": "Drag PDF/EPUB files into the app, or click \"Import\" and select files. Supports batch import."
+    },
+    {
+      "name": "help_qstart_step2_title",
+      "value": "Organize by Category"
+    },
+    {
+      "name": "help_qstart_step2_detail",
+      "value": "Right-click the sidebar to create categories, drag literature into categories to organize."
+    },
+    {
+      "name": "help_qstart_step3_title",
+      "value": "Read & Annotate"
+    },
+    {
+      "name": "help_qstart_step3_detail",
+      "value": "Double-click a literature to open the PDF reader. Use the toolbar to highlight, annotate, and switch themes."
+    },
+    {
+      "name": "help_import_step1_title",
+      "value": "Drag & Drop"
+    },
+    {
+      "name": "help_import_step1_detail",
+      "value": "Drag PDF/EPUB files directly into the app window. Metadata is auto-extracted."
+    },
+    {
+      "name": "help_import_step2_title",
+      "value": "DOI Import"
+    },
+    {
+      "name": "help_import_step2_detail",
+      "value": "In the edit dialog, enter a DOI to auto-fetch metadata from Crossref."
+    },
+    {
+      "name": "help_import_step3_title",
+      "value": "Zotero Migration"
+    },
+    {
+      "name": "help_import_step3_detail",
+      "value": "Export your Zotero library as RDF (with files), then import via Storage Settings."
+    },
+    {
+      "name": "help_org_step1_title",
+      "value": "Create Categories"
+    },
+    {
+      "name": "help_org_step1_detail",
+      "value": "Right-click the sidebar and select \"Add Category\". Supports nested subcategories."
+    },
+    {
+      "name": "help_org_step2_title",
+      "value": "Manage Tags"
+    },
+    {
+      "name": "help_org_step2_detail",
+      "value": "Click the tag area in literature details to add or create tags."
+    },
+    {
+      "name": "help_web_step1_title",
+      "value": "Add Websites"
+    },
+    {
+      "name": "help_web_step1_detail",
+      "value": "Right-click the \"Websites\" node to add built-in or custom websites for browsing."
+    },
+    {
+      "name": "help_web_step2_title",
+      "value": "Subscribe to Feeds"
+    },
+    {
+      "name": "help_web_step2_detail",
+      "value": "Add RSS/Atom feeds to track new articles from journals and repositories."
+    },
+    {
+      "name": "help_pdf_step1_title",
+      "value": "Highlight & Annotate"
+    },
+    {
+      "name": "help_pdf_step1_detail",
+      "value": "Select text in the PDF to highlight. Use the toolbar to add notes and change colors."
+    },
+    {
+      "name": "help_pdf_step2_title",
+      "value": "Reading Themes"
+    },
+    {
+      "name": "help_pdf_step2_detail",
+      "value": "Switch between Original, Snow, and Sepia themes, or create custom themes."
+    },
+    {
+      "name": "help_files_step1_title",
+      "value": "External Storage"
+    },
+    {
+      "name": "help_files_step1_detail",
+      "value": "Move your library to an external folder for access outside the app sandbox."
+    },
+    {
+      "name": "help_files_step2_title",
+      "value": "Backup & Restore"
+    },
+    {
+      "name": "help_files_step2_detail",
+      "value": "Export/import the entire library via Storage Settings for backup or migration."
+    },
+    {
+      "name": "help_faq_q1",
+      "value": "Q: Where are my PDF files stored?"
+    },
+    {
+      "name": "help_faq_a1",
+      "value": "A: By default in the app sandbox. You can switch to an external folder via Storage Settings."
+    },
+    {
+      "name": "help_faq_q2",
+      "value": "Q: How to import from Zotero?"
+    },
+    {
+      "name": "help_faq_a2",
+      "value": "A: Export the library as Zotero RDF, then select the exported .rdf file in Settings."
+    },
+    {
+      "name": "help_faq_q3",
+      "value": "Q: Can I sync across devices?"
+    },
+    {
+      "name": "help_faq_a3",
+      "value": "A: Use Export/Import Library to manually transfer, or store on a cloud-synced external folder."
+    },
+    {
+      "name": "citation_articles_count",
+      "value": "%s articles"
+    },
+    {
+      "name": "citation_export_desc",
+      "value": "%s articles in current category/filter will be exported together"
+    },
+    {
+      "name": "citation_saved_file",
+      "value": "Saved citation for %s articles"
+    },
+    {
+      "name": "citation_save_failed",
+      "value": "Save failed"
+    },
+    {
+      "name": "citation_clipboard_too_large",
+      "value": "Too many citations for the clipboard. Please save them to a file."
+    },
+    {
+      "name": "citation_export_selection_too_large",
+      "value": "This category is too large for interactive citation export. Please narrow the selection."
+    },
+    {
+      "name": "citation_total_results",
+      "value": "Total %s results"
+    },
+    {
+      "name": "tag_new_tag_prefix",
+      "value": "Create tag “"
+    },
+    {
+      "name": "tag_new_tag_suffix",
+      "value": "”"
+    },
+    {
+      "name": "tag_new_tag",
+      "value": "Create tag \"%s\""
+    },
+    {
+      "name": "new_collection",
+      "value": "New Category"
+    },
+    {
+      "name": "literature_prefix",
+      "value": "Literature-"
+    },
+    {
+      "name": "click_to_add",
+      "value": "Click to add"
+    },
+    {
+      "name": "click_to_add_abstract",
+      "value": "Click to add abstract"
+    },
+    {
+      "name": "click_to_add_title",
+      "value": "Click to add title"
+    },
+    {
+      "name": "show_empty_fields",
+      "value": "Show more fields"
+    },
+    {
+      "name": "hide_empty_fields",
+      "value": "Hide empty fields"
+    },
+    {
+      "name": "enter_or_click_save",
+      "value": "Press Enter or click outside to save"
+    },
+    {
+      "name": "input_label",
+      "value": "Input"
+    },
+    {
+      "name": "open_label",
+      "value": "Open"
+    },
+    {
+      "name": "edit_label",
+      "value": "Edit"
+    },
+    {
+      "name": "sort_delete_time",
+      "value": "Delete Time"
+    },
+    {
+      "name": "sort_add_time",
+      "value": "Date Added"
+    },
+    {
+      "name": "filter_all",
+      "value": "All"
+    },
+    {
+      "name": "filter_unread",
+      "value": "Unread"
+    },
+    {
+      "name": "filter_reading",
+      "value": "Reading"
+    },
+    {
+      "name": "filter_read",
+      "value": "Read"
+    },
+    {
+      "name": "filter_status_label",
+      "value": "Status"
+    },
+    {
+      "name": "filter_sort_label",
+      "value": "Sort"
+    },
+    {
+      "name": "this_category",
+      "value": "This category"
+    },
+    {
+      "name": "this_website",
+      "value": "This website"
+    },
+    {
+      "name": "this_subscription",
+      "value": "This subscription"
+    },
+    {
+      "name": "confirm_delete_category_msg",
+      "value": "Category \"%s\" and its subcategories will be deleted. Literature will be moved to Unfiled."
+    },
+    {
+      "name": "confirm_delete_website_msg",
+      "value": "Website \"%s\" will be removed. Are you sure?"
+    },
+    {
+      "name": "confirm_unsubscribe_msg",
+      "value": "Unsubscribe from \"%s\"? Articles will be removed."
+    },
+    {
+      "name": "add_new_category",
+      "value": "+ New Category"
+    },
+    {
+      "name": "clear_trash",
+      "value": "Empty Trash"
+    },
+    {
+      "name": "clear_trash_desc",
+      "value": "All literature in trash will be permanently deleted"
+    },
+    {
+      "name": "deleted_permanently_count",
+      "value": "%s articles permanently deleted"
+    },
+    {
+      "name": "deleted_retained_count",
+      "value": "%s retained due to file lock"
+    },
+    {
+      "name": "help_first_run_badge",
+      "value": "First Run"
+    },
+    {
+      "name": "help_subtitle",
+      "value": "Everything you need to get started with Citeora"
+    },
+    {
+      "name": "help_qstart_subtitle",
+      "value": "Get up and running in four easy steps"
+    },
+    {
+      "name": "help_qstart_step4_title",
+      "value": "Smart Import"
+    },
+    {
+      "name": "help_qstart_step4_detail",
+      "value": "Paste a DOI or paper link to auto-fetch metadata and download the PDF."
+    },
+    {
+      "name": "help_qstart_notice_title",
+      "value": "Tip"
+    },
+    {
+      "name": "help_qstart_notice_detail",
+      "value": "You can always reopen this guide by clicking the ? icon next to \"Library\" in the sidebar."
+    },
+    {
+      "name": "help_import_subtitle",
+      "value": "Multiple ways to bring your literature into Citeora"
+    },
+    {
+      "name": "help_import_section_zotero",
+      "value": "Zotero Import"
+    },
+    {
+      "name": "help_import_step4_title",
+      "value": "Smart Import"
+    },
+    {
+      "name": "help_import_step4_detail",
+      "value": "Paste a DOI or paper link in the edit dialog to auto-fetch metadata and download the PDF."
+    },
+    {
+      "name": "help_import_notice_title",
+      "value": "Important"
+    },
+    {
+      "name": "help_import_notice_detail",
+      "value": "When exporting from Zotero, make sure to check \"Export Files\" so that PDFs are included in the package."
+    },
+    {
+      "name": "help_import_section_endnote",
+      "value": "Import EndNote Library (.enl / .enlx / .xml)"
+    },
+    {
+      "name": "help_import_enl_step1_title",
+      "value": "Pick the library file"
+    },
+    {
+      "name": "help_import_enl_step1_detail",
+      "value": "Settings → Storage & Data → Import EndNote Library. On PC, picking the FOLDER that contains the library is recommended (one grant brings in all attachments); you can also select a single .enl / .enlx / .xml file."
+    },
+    {
+      "name": "help_import_enl_step2_title",
+      "value": "Attachments import automatically"
+    },
+    {
+      "name": "help_import_enl_step2_detail",
+      "value": "An .enl must sit next to its .Data folder; .enlx is a compressed library that the app unpacks automatically; for .xml enable \"Export file attachments\" in EndNote. Attachment PDFs are copied into app storage automatically."
+    },
+    {
+      "name": "help_import_enl_step3_title",
+      "value": "Confirm the result"
+    },
+    {
+      "name": "help_import_enl_step3_detail",
+      "value": "When finished, a message reports imported/merged counts and attachments; attachments that could not be brought in are listed separately. Items appear under their collection in My Library."
+    },
+    {
+      "name": "help_import_enl_notice_title",
+      "value": "Versions & formats"
+    },
+    {
+      "name": "help_import_enl_notice_detail",
+      "value": "Supports .enl / .enlx libraries from EndNote X8 and later; .xml must be an EndNote XML export. Zotero users should use \"Import Zotero Library\" instead."
+    },
+    {
+      "name": "help_import_section_migration",
+      "value": "Migration & Recovery"
+    },
+    {
+      "name": "help_import_migrate_old",
+      "value": "Use \"Scan Legacy Directory\" in Storage Settings to recover literature from a previous installation."
+    },
+    {
+      "name": "help_import_migrate_new",
+      "value": "Use \"Import Library\" to import a Citeora library package (.json + attachments)."
+    },
+    {
+      "name": "help_import_migrate_legacy",
+      "value": "Use \"Import Zotero Library (RDF)\" to migrate from a Zotero RDF export."
+    },
+    {
+      "name": "help_org_subtitle",
+      "value": "Keep your literature organized and easy to find"
+    },
+    {
+      "name": "help_org_section_category",
+      "value": "Categories"
+    },
+    {
+      "name": "help_org_category_text1",
+      "value": "Right-click the sidebar and select \"Add Category\" to create a new category. Supports nested subcategories."
+    },
+    {
+      "name": "help_org_category_text2",
+      "value": "Drag literature items into a category to organize them. One item can belong to multiple categories."
+    },
+    {
+      "name": "help_org_section_list",
+      "value": "Literature List"
+    },
+    {
+      "name": "help_org_list_text1",
+      "value": "Click a category in the sidebar to view its literature in the list."
+    },
+    {
+      "name": "help_org_list_text2",
+      "value": "Use the sort and filter controls above the list to reorder and filter by status."
+    },
+    {
+      "name": "help_org_list_text3",
+      "value": "Right-click a literature item for quick actions: edit, export citation, move to trash, etc."
+    },
+    {
+      "name": "help_org_list_text4",
+      "value": "Double-click a literature item to open it in the PDF reader."
+    },
+    {
+      "name": "help_org_section_context",
+      "value": "Context Menu"
+    },
+    {
+      "name": "help_org_context_text1",
+      "value": "Right-click (or long-press) categories, subscriptions, or websites for management options."
+    },
+    {
+      "name": "help_web_subtitle",
+      "value": "Browse websites and subscribe to RSS feeds"
+    },
+    {
+      "name": "help_web_section_website_add",
+      "value": "Adding Websites"
+    },
+    {
+      "name": "help_web_website_text1",
+      "value": "Right-click the \"Websites\" node in the sidebar and select \"Add Website\"."
+    },
+    {
+      "name": "help_web_website_text2",
+      "value": "Enter a name and URL. Built-in academic search engines are also available."
+    },
+    {
+      "name": "help_web_section_website_import",
+      "value": "Importing from Websites"
+    },
+    {
+      "name": "help_web_import_text1",
+      "value": "While browsing a website, click the \"Import\" button in the toolbar."
+    },
+    {
+      "name": "help_web_import_text2",
+      "value": "Citeora will automatically extract metadata (title, authors, DOI) from the page."
+    },
+    {
+      "name": "help_web_import_text3",
+      "value": "If a PDF link is found, it will be downloaded automatically."
+    },
+    {
+      "name": "help_web_section_feed_manage",
+      "value": "Managing Feeds"
+    },
+    {
+      "name": "help_web_feed_text1",
+      "value": "Right-click a feed to refresh, edit, or unsubscribe."
+    },
+    {
+      "name": "help_web_feed_text2",
+      "value": "Use \"Mark All Read\" to clear the unread count for a feed."
+    },
+    {
+      "name": "help_web_section_feed_article",
+      "value": "Reading Articles"
+    },
+    {
+      "name": "help_web_article_text1",
+      "value": "Click a feed in the sidebar to view its articles in the list."
+    },
+    {
+      "name": "help_web_article_text2",
+      "value": "Click an article to view its summary; double-click to open the original link."
+    },
+    {
+      "name": "help_web_notice_title",
+      "value": "Tip"
+    },
+    {
+      "name": "help_web_notice_detail",
+      "value": "RSS feeds are checked periodically. You can set the refresh interval per feed."
+    },
+    {
+      "name": "help_pdf_subtitle",
+      "value": "A built-in PDF reader with annotation support"
+    },
+    {
+      "name": "help_pdf_section_view",
+      "value": "Viewing"
+    },
+    {
+      "name": "help_pdf_view_text1",
+      "value": "Double-click a literature item to open its PDF in the built-in reader."
+    },
+    {
+      "name": "help_pdf_view_text2",
+      "value": "Use the toolbar to zoom, fit width, switch between single-page and dual-page scroll."
+    },
+    {
+      "name": "help_pdf_section_annotation",
+      "value": "Annotations"
+    },
+    {
+      "name": "help_pdf_anno_text1",
+      "value": "Select text and choose a color to create a highlight annotation."
+    },
+    {
+      "name": "help_pdf_anno_text2",
+      "value": "Use the underline tool for underline annotations on selected text."
+    },
+    {
+      "name": "help_pdf_anno_text3",
+      "value": "Use the note tool to add sticky-note annotations at a specific position."
+    },
+    {
+      "name": "help_pdf_anno_text4",
+      "value": "Right-click an annotation to change its color or delete it."
+    },
+    {
+      "name": "help_pdf_section_theme",
+      "value": "Reading Themes"
+    },
+    {
+      "name": "help_pdf_theme_text1",
+      "value": "Switch between Original, Snow, and Sepia themes, or create a custom theme with your own colors."
+    },
+    {
+      "name": "help_files_subtitle",
+      "value": "Manage storage, recover deleted items, and back up your library"
+    },
+    {
+      "name": "help_files_section_location",
+      "value": "Storage Location"
+    },
+    {
+      "name": "help_files_location_text1",
+      "value": "By default, files are stored inside the app sandbox. Use Storage Settings to switch to an external folder."
+    },
+    {
+      "name": "help_files_location_text2",
+      "value": "Moving to an external folder allows access outside the app and enables cloud sync."
+    },
+    {
+      "name": "help_files_location_tablet",
+      "value": "On tablets, direct folder selection is not available. Select any file inside the target folder, and Citeora will automatically use its parent directory as the storage location."
+    },
+    {
+      "name": "help_files_location_tablet_title",
+      "value": "Tablet Notice"
+    },
+    {
+      "name": "help_files_section_trash",
+      "value": "Trash"
+    },
+    {
+      "name": "help_files_trash_text1",
+      "value": "Deleted literature is moved to the Trash and kept for 30 days before permanent removal."
+    },
+    {
+      "name": "help_files_trash_text2",
+      "value": "You can restore items from the Trash or permanently delete them."
+    },
+    {
+      "name": "help_files_section_backup",
+      "value": "Backup & Restore"
+    },
+    {
+      "name": "help_files_backup_text1",
+      "value": "Use \"Export Library\" and \"Import Library\" in Storage Settings to back up and restore your entire library."
+    },
+    {
+      "name": "help_faq_subtitle",
+      "value": "Answers to common questions"
+    },
+    {
+      "name": "help_faq_section_missing",
+      "value": "Missing PDFs"
+    },
+    {
+      "name": "help_faq_missing_text1",
+      "value": "If a PDF is missing, it may not have been downloaded during import."
+    },
+    {
+      "name": "help_faq_missing_text2",
+      "value": "For Zotero imports, ensure you checked \"Export Files\" when exporting from Zotero."
+    },
+    {
+      "name": "help_faq_missing_text3",
+      "value": "You can re-download a PDF by editing the literature and providing the DOI or PDF link."
+    },
+    {
+      "name": "help_faq_missing_text4",
+      "value": "If the file exists on disk but Citeora can't find it, try re-importing the item."
+    },
+    {
+      "name": "help_faq_section_pdf",
+      "value": "PDF Reading Issues"
+    },
+    {
+      "name": "help_faq_pdf_text1",
+      "value": "If the PDF doesn't render correctly, try reloading the page. Some encrypted PDFs may not be supported."
+    },
+    {
+      "name": "help_faq_section_count",
+      "value": "Citation Count Discrepancies"
+    },
+    {
+      "name": "help_faq_count_text1",
+      "value": "Citeora counts literature items in your library. If the count seems wrong, check that items are in the correct category."
+    },
+    {
+      "name": "help_faq_section_unresolved",
+      "value": "Other Issues"
+    },
+    {
+      "name": "help_faq_unresolved_text1",
+      "value": "If your issue isn't listed here, try restarting the app or re-importing your library."
+    },
+    {
+      "name": "label_tags",
+      "value": "Tags"
+    },
+    {
+      "name": "label_notes",
+      "value": "Notes"
+    },
+    {
+      "name": "fts_searching",
+      "value": "Searching…"
+    },
+    {
+      "name": "citation_export_desc_before",
+      "value": ""
+    },
+    {
+      "name": "citation_export_desc_after",
+      "value": " articles in current category/filter will be exported together"
+    },
+    {
+      "name": "citation_total_prefix",
+      "value": "Total "
+    },
+    {
+      "name": "citation_total_suffix",
+      "value": " results"
+    },
+    {
+      "name": "err_switch_failed",
+      "value": "Switch failed: "
+    },
+    {
+      "name": "msg_permanent_delete_detail",
+      "value": "Once permanently deleted, the PDF, metadata, notes, tags and annotations cannot be recovered. Continue?"
+    },
+    {
+      "name": "msg_empty_trash_detail",
+      "value": "All PDFs, metadata, notes and annotations in trash will be permanently deleted and cannot be recovered."
+    },
+    {
+      "name": "msg_fill_authors_progress",
+      "value": "Filling author info (%s/%s)"
+    },
+    {
+      "name": "msg_fill_authors_progress_simple",
+      "value": "Checked %s records..."
+    },
+    {
+      "name": "msg_fill_authors_done_detail",
+      "value": "Fill complete: %s succeeded, %s not found"
+    },
+    {
+      "name": "msg_category_deleted_with_unfiled",
+      "value": "Category deleted, %s articles moved to Unfiled"
+    },
+    {
+      "name": "msg_category_deleted_no_unfiled",
+      "value": "Category deleted, no articles to move to Unfiled"
+    },
+    {
+      "name": "msg_category_deleted_sync_issue",
+      "value": "; database updated, but folder sync failed"
+    },
+    {
+      "name": "err_fetch_metadata_detail",
+      "value": "Failed to fetch metadata: "
+    },
+    {
+      "name": "err_save_inline_detail",
+      "value": "Save failed: "
+    },
+    {
+      "name": "citation_preview_more",
+      "value": "... %s more articles"
+    },
+    {
+      "name": "citation_saved_format",
+      "value": "Saved %s articles' %s citation"
+    },
+    {
+      "name": "citation_category_label",
+      "value": "Citation Formats"
+    },
+    {
+      "name": "data_category_label",
+      "value": "Data Formats"
+    },
+    {
+      "name": "btn_copy_plain",
+      "value": "Copy Plain"
+    },
+    {
+      "name": "btn_copy_rich",
+      "value": "Copy Rich"
+    },
+    {
+      "name": "label_use_abbreviated_journal",
+      "value": "Use journal abbreviations"
+    },
+    {
+      "name": "ctx_upload_pdf_to_category",
+      "value": "Upload PDF to This Category"
+    },
+    {
+      "name": "ctx_upload_pdf_to_current_category",
+      "value": "Upload PDF to Current Category"
+    },
+    {
+      "name": "ctx_upload_pdf_to_library",
+      "value": "Upload PDF to Library"
+    },
+    {
+      "name": "ctx_attach_pdf_to_article",
+      "value": "Attach or Replace PDF"
+    },
+    {
+      "name": "msg_pdf_upload_busy",
+      "value": "A PDF import is already in progress"
+    },
+    {
+      "name": "msg_pdf_upload_failed",
+      "value": "PDF import failed. Check the file and storage permissions."
+    },
+    {
+      "name": "msg_pdf_upload_success",
+      "value": "Imported %s PDF(s)"
+    },
+    {
+      "name": "msg_pdf_upload_partial",
+      "value": "Imported %s PDF(s); %s failed"
+    },
+    {
+      "name": "msg_pdf_upload_sync_failed",
+      "value": "Saved %s PDF(s), but local directory sync failed and will be retried"
+    },
+    {
+      "name": "msg_pdf_attach_success",
+      "value": "PDF attached to this literature"
+    },
+    {
+      "name": "msg_pdf_attach_sync_failed",
+      "value": "PDF attached, but local directory sync will be retried"
+    },
+    {
+      "name": "msg_pdf_download_needs_import",
+      "value": "Import the literature first, then download its PDF"
+    },
+    {
+      "name": "tip_refresh_all",
+      "value": "Refresh All"
+    },
+    {
+      "name": "tip_settings",
+      "value": "Storage Settings"
+    },
+    {
+      "name": "tip_add_feed",
+      "value": "Add Feed"
+    },
+    {
+      "name": "tip_add_collection",
+      "value": "New Collection"
+    },
+    {
+      "name": "tip_add_website",
+      "value": "Add Website"
+    },
+    {
+      "name": "tip_toggle_sidebar",
+      "value": "Toggle Sidebar"
+    },
+    {
+      "name": "tip_toggle_detail",
+      "value": "Toggle Detail Panel"
+    },
+    {
+      "name": "tip_toggle_appearance",
+      "value": "Toggle Appearance"
+    },
+    {
+      "name": "tip_fts_search",
+      "value": "Search Library"
+    },
+    {
+      "name": "label_appearance",
+      "value": "Appearance"
+    },
+    {
+      "name": "label_appearance_auto",
+      "value": "Follow System"
+    },
+    {
+      "name": "label_appearance_light",
+      "value": "Light"
+    },
+    {
+      "name": "label_appearance_dark",
+      "value": "Dark"
+    },
+    {
+      "name": "empty_welcome_short",
+      "value": "Welcome to Citeora"
+    },
+    {
+      "name": "empty_welcome_subtitle",
+      "value": "Your personal research companion"
+    },
+    {
+      "name": "empty_start_journey",
+      "value": "Start Your Journey"
+    },
+    {
+      "name": "tip_close_tab",
+      "value": "Close Tab"
+    },
+    {
+      "name": "tip_more_tabs",
+      "value": "More Tabs"
+    },
+    {
+      "name": "tip_add_tag",
+      "value": "Add Tag"
+    },
+    {
+      "name": "tip_add_note",
+      "value": "Add Note"
+    },
+    {
+      "name": "tip_web_back",
+      "value": "Back"
+    },
+    {
+      "name": "tip_web_forward",
+      "value": "Forward"
+    },
+    {
+      "name": "tip_web_refresh",
+      "value": "Refresh Page"
+    },
+    {
+      "name": "tip_pdf_back",
+      "value": "Go Back"
+    },
+    {
+      "name": "tip_expand_collapse",
+      "value": "Expand / Collapse"
+    },
+    {
+      "name": "status_loading_more",
+      "value": "Loading more..."
+    },
+    {
+      "name": "status_scroll_for_more",
+      "value": "Scroll to load more"
+    },
+    {
+      "name": "title_theme_selector",
+      "value": "Choose Theme"
+    },
+    {
+      "name": "title_appearance_mode",
+      "value": "Appearance"
+    },
+    {
+      "name": "title_color_scheme",
+      "value": "Color Scheme"
+    },
+    {
+      "name": "theme_follow_system",
+      "value": "Follow System"
+    },
+    {
+      "name": "theme_light",
+      "value": "Light"
+    },
+    {
+      "name": "theme_dark",
+      "value": "Dark"
+    },
+    {
+      "name": "msg_theme_changed",
+      "value": "Changed to %s"
+    },
+    {
+      "name": "ctx_batch_import",
+      "value": "Batch Import"
+    },
+    {
+      "name": "ctx_clear_unread",
+      "value": "Clear Unread"
+    },
+    {
+      "name": "ctx_delete_read_articles",
+      "value": "Delete Read Articles"
+    },
+    {
+      "name": "ctx_manage_tags",
+      "value": "Manage Tags"
+    },
+    {
+      "name": "ctx_mark_priority",
+      "value": "Mark as Important"
+    },
+    {
+      "name": "ctx_show_all_articles",
+      "value": "Show All"
+    },
+    {
+      "name": "ctx_show_unread_only",
+      "value": "Show Unread Only"
+    },
+    {
+      "name": "ctx_unmark_priority",
+      "value": "Unmark Important"
+    },
+    {
+      "name": "empty_detail_desc",
+      "value": "Tap on a paper to view details, or add notes to capture your thoughts"
+    },
+    {
+      "name": "empty_library_desc",
+      "value": "Import papers from the web, or create new collections to organize your materials"
+    },
+    {
+      "name": "empty_library_welcome",
+      "value": "Your knowledge library is empty"
+    },
+    {
+      "name": "empty_no_collection_articles_desc",
+      "value": "This collection doesn't have papers yet. Try importing some from other sources"
+    },
+    {
+      "name": "empty_no_subs_desc",
+      "value": "Add academic blogs or journals you're interested in to get the latest research updates"
+    },
+    {
+      "name": "empty_no_subs_welcome",
+      "value": "No subscriptions yet?"
+    },
+    {
+      "name": "empty_select_collection_desc",
+      "value": "Select a category to view papers, or create new collections"
+    },
+    {
+      "name": "empty_subs_action",
+      "value": "Add First Subscription"
+    },
+    {
+      "name": "empty_welcome_subtitle_warm",
+      "value": "Let's begin your academic research journey"
+    },
+    {
+      "name": "theme_dark_desc",
+      "value": "Always use dark theme"
+    },
+    {
+      "name": "theme_follow_system_desc",
+      "value": "Follow system theme settings"
+    },
+    {
+      "name": "theme_light_desc",
+      "value": "Always use light theme"
+    },
+    {
+      "name": "help_icp_label",
+      "value": "苏ICP备2025161216号-2A"
+    },
+    {
+      "name": "settings_section_appearance",
+      "value": "Appearance & Theme"
+    },
+    {
+      "name": "settings_section_storage",
+      "value": "Storage & Data"
+    },
+    {
+      "name": "settings_section_help",
+      "value": "Help"
+    },
+    {
+      "name": "settings_storage_location",
+      "value": "Storage Location"
+    },
+    {
+      "name": "settings_export_library",
+      "value": "Export Library"
+    },
+    {
+      "name": "settings_import_library",
+      "value": "Import Library"
+    },
+    {
+      "name": "settings_import_zotero",
+      "value": "Import Zotero Library"
+    },
+    {
+      "name": "settings_import_endnote",
+      "value": "Import EndNote Library"
+    },
+    {
+      "name": "settings_user_guide",
+      "value": "User Guide"
+    },
+    {
+      "name": "settings_feedback",
+      "value": "Feedback"
+    },
+    {
+      "name": "settings_about",
+      "value": "About Citorea"
+    },
+    {
+      "name": "settings_version",
+      "value": "Version"
+    },
+    {
+      "name": "settings_copyright",
+      "value": "© 2026 Citorea"
+    },
+    {
+      "name": "settings_section_language",
+      "value": "Language"
+    },
+    {
+      "name": "settings_lang_chinese",
+      "value": "简体中文"
+    },
+    {
+      "name": "settings_lang_english",
+      "value": "English"
+    },
+    {
+      "name": "settings_lang_follow_system",
+      "value": "Follow System"
+    },
+    {
+      "name": "settings_storage_subtitle",
+      "value": "App Internal Storage"
+    },
+    {
+      "name": "settings_export_subtitle",
+      "value": "Backup all library data"
+    },
+    {
+      "name": "settings_import_subtitle",
+      "value": "Restore from backup file"
+    },
+    {
+      "name": "settings_import_zotero_subtitle",
+      "value": "Zotero RDF: pick the export folder or the .rdf file"
+    },
+    {
+      "name": "settings_import_endnote_subtitle",
+      "value": "Supports .enl / .enlx libraries (with attachments) and XML export"
+    },
+    {
+      "name": "welcome_title",
+      "value": "Welcome to Citeora"
+    },
+    {
+      "name": "welcome_storage_hint",
+      "value": "Please select a storage location first"
+    },
+    {
+      "name": "welcome_storage_desc",
+      "value": "All literature and PDFs will be saved in this directory"
+    },
+    {
+      "name": "welcome_btn_choose",
+      "value": "Choose Folder"
+    },
+    {
+      "name": "welcome_btn_later",
+      "value": "Set Up Later"
+    },
+    {
+      "name": "welcome_storage_set",
+      "value": "Storage location set"
+    },
+    {
+      "name": "empty_no_website",
+      "value": "No website selected"
+    },
+    {
+      "name": "empty_no_website_desc",
+      "value": "Select a website from the sidebar to browse"
+    },
+    {
+      "name": "drag_drop_hint",
+      "value": "Drop PDF files to import"
+    },
+    {
+      "name": "drag_drop_pdf_only",
+      "value": "Only PDF files are supported"
+    },
+    {
+      "name": "empty_library_drag_hint",
+      "value": "Drag PDF files here, or click \"Import\" to add files"
+    },
+    {
+      "name": "empty_websites_hub",
+      "value": "Websites"
+    },
+    {
+      "name": "empty_websites_hub_desc",
+      "value": "Add websites to browse and import articles directly from the web"
+    },
+    {
+      "name": "empty_websites_hub_action",
+      "value": "Add Website"
+    },
+    {
+      "name": "storage_no_persist_notice",
+      "value": "This device does not support permission persistence. You need to re-authorize after each restart"
+    },
+    {
+      "name": "storage_permission_lost",
+      "value": "External library directory permission lost"
+    },
+    {
+      "name": "storage_reauthorize",
+      "value": "Re-authorize"
+    },
+    {
+      "name": "storage_permission_lost_banner",
+      "value": "External library permission lost, please re-authorize"
+    },
+    {
+      "name": "err_parent_folder_no_access",
+      "value": "Parent folder of selected file is not accessible, please select another file in that folder"
+    },
+    {
+      "name": "pdf_sidebar",
+      "value": "Sidebar"
+    },
+    {
+      "name": "pdf_outline",
+      "value": "Outline"
+    },
+    {
+      "name": "pdf_thumbnails",
+      "value": "Thumbnails"
+    },
+    {
+      "name": "pdf_outline_loading",
+      "value": "Loading outline…"
+    },
+    {
+      "name": "pdf_outline_empty",
+      "value": "This document has no outline"
+    },
+    {
+      "name": "pdf_close_sidebar",
+      "value": "Close"
+    },
+    {
+      "name": "pdf_undo",
+      "value": "Undo"
+    },
+    {
+      "name": "pdf_redo",
+      "value": "Redo"
+    },
+    {
+      "name": "pdf_sidebar_follow",
+      "value": "Follow"
+    },
+    {
+      "name": "rss_add_to_library",
+      "value": "Add to Library"
+    },
+    {
+      "name": "rss_adding_to_library",
+      "value": "Importing…"
+    },
+    {
+      "name": "rss_added_to_library",
+      "value": "Added to library (uncategorized)"
+    },
+    {
+      "name": "rss_already_in_library",
+      "value": "Already in library"
+    },
+    {
+      "name": "rss_import_failed",
+      "value": "Import failed"
+    },
+    {
+      "name": "rss_no_import_link",
+      "value": "No link available for import"
+    },
+    {
+      "name": "err_no_online_link",
+      "value": "This article has no link or DOI to open online. Add one via Edit Info"
+    },
+    {
+      "name": "continuation_no_local_data",
+      "value": "Continuation only syncs the reading position — this item's data is not on this device. Import or sync your library first"
+    },
+    {
+      "name": "settings_section_cloud",
+      "value": "Cloud Sync"
+    },
+    {
+      "name": "cloud_sync_entry",
+      "value": "Cloud sync"
+    },
+    {
+      "name": "cloud_sync_entry_desc",
+      "value": "Choose one cloud service to sync your library"
+    },
+    {
+      "name": "cloud_sync_title",
+      "value": "Cloud Sync"
+    },
+    {
+      "name": "cloud_sync_desc",
+      "value": "One action pulls, merges, uploads, and verifies the category tree. Deletions from another device move items to local Trash."
+    },
+    {
+      "name": "cloud_provider_label",
+      "value": "Current cloud service (one active)"
+    },
+    {
+      "name": "cloud_provider_webdav",
+      "value": "Jianguoyun / WebDAV"
+    },
+    {
+      "name": "cloud_provider_huawei",
+      "value": "Huawei Cloud Space"
+    },
+    {
+      "name": "cloud_huawei_account",
+      "value": "Account"
+    },
+    {
+      "name": "cloud_huawei_system_account",
+      "value": "Current system Huawei ID"
+    },
+    {
+      "name": "cloud_huawei_location",
+      "value": "Sync location"
+    },
+    {
+      "name": "cloud_huawei_private_space",
+      "value": "Citeora app cloud space"
+    },
+    {
+      "name": "cloud_huawei_system_hint",
+      "value": "Enable Citeora under Settings → Huawei ID → Cloud Space first. This mode syncs HarmonyOS devices with Citeora installed; visibility in Huawei Cloud for Windows is not guaranteed."
+    },
+    {
+      "name": "cloud_huawei_check",
+      "value": "Check Huawei Cloud Space"
+    },
+    {
+      "name": "cloud_huawei_unavailable",
+      "value": "Huawei Cloud Space is unavailable. This feature is not supported by the emulator; on a device, sign in with a Huawei ID and enable Citeora in system Cloud Space settings"
+    },
+    {
+      "name": "cloud_huawei_auto_sync_desc",
+      "value": "Citeora periodically reconciles the local library with the system app cloud space"
+    },
+    {
+      "name": "cloud_server",
+      "value": "Server address"
+    },
+    {
+      "name": "cloud_account",
+      "value": "Account"
+    },
+    {
+      "name": "cloud_app_password",
+      "value": "App password"
+    },
+    {
+      "name": "cloud_password_hint",
+      "value": "Jianguoyun: use an APP password — on the web client go to account name → Account info → Security options → Third-party app management to create one. Do not use your login password"
+    },
+    {
+      "name": "cloud_remote_dir",
+      "value": "Remote folder"
+    },
+    {
+      "name": "cloud_dir_hint",
+      "value": "This folder is created automatically during sync (\"Citeora\" is recommended)"
+    },
+    {
+      "name": "cloud_auto_sync",
+      "value": "Automatic sync"
+    },
+    {
+      "name": "cloud_auto_sync_desc",
+      "value": "Syncs about 4 seconds after a local add or remove, and pulls from the cloud when the app starts; on by default"
+    },
+    {
+      "name": "cloud_no_backup_stage",
+      "value": "No backup exists in the cloud yet"
+    },
+    {
+      "name": "cloud_guard_no_remote",
+      "value": "No backup in the cloud yet (if sync was just enabled, data may still be arriving — sync again later); your local library is untouched"
+    },
+    {
+      "name": "cloud_first_upload_done",
+      "value": "The cloud had no backup; your library has been uploaded"
+    },
+    {
+      "name": "cloud_test_connection",
+      "value": "Test"
+    },
+    {
+      "name": "cloud_test_ok",
+      "value": "Connection OK — a cloud backup exists"
+    },
+    {
+      "name": "cloud_test_ok_empty",
+      "value": "Connection OK — cloud is empty"
+    },
+    {
+      "name": "cloud_switch_off_stage",
+      "value": "Cloud space sync switch is off — skipping the delivery wait"
+    },
+    {
+      "name": "cloud_switch_off_title",
+      "value": "Cloud space sync switch is off for Citeora"
+    },
+    {
+      "name": "cloud_switch_off_body",
+      "value": "This device cannot receive the library and PDFs uploaded from other devices. Turn Citeora on in Settings → Huawei account → Cloud space → Apps using Cloud space.If you are signed in, the cloud sign-in page usually completes sign-in automatically within seconds once the network is available."
+    },
+    {
+      "name": "cloud_switch_off_retry",
+      "value": "Retry check"
+    },
+    {
+      "name": "cloud_switch_off_open",
+      "value": "Open Cloud space settings"
+    },
+    {
+      "name": "cloud_test_failed",
+      "value": "Connection failed: "
+    },
+    {
+      "name": "cloud_upload",
+      "value": "Sync now"
+    },
+    {
+      "name": "cloud_download",
+      "value": "Restore"
+    },
+    {
+      "name": "cloud_confirm_overwrite",
+      "value": "The cloud already has a backup. Tap Upload again to overwrite it"
+    },
+    {
+      "name": "cloud_confirm_overwrite_short",
+      "value": "Confirm overwrite"
+    },
+    {
+      "name": "cloud_confirm_restore",
+      "value": "Restore merges the cloud archive into this library (matching entries take the cloud version; a local backup is kept first). Tap Restore again to continue"
+    },
+    {
+      "name": "cloud_confirm_restore_short",
+      "value": "Confirm restore"
+    },
+    {
+      "name": "cloud_remote_info",
+      "value": "Cloud backup from"
+    },
+    {
+      "name": "cloud_no_remote",
+      "value": "The cloud folder has no backup yet — upload first"
+    },
+    {
+      "name": "cloud_fill_all",
+      "value": "Please fill in server, account, app password and folder"
+    },
+    {
+      "name": "cloud_uploading",
+      "value": "Packing and uploading the library…"
+    },
+    {
+      "name": "cloud_downloading",
+      "value": "Downloading and merging (local backup kept first)…"
+    },
+    {
+      "name": "cloud_done_upload",
+      "value": "Sync complete"
+    },
+    {
+      "name": "cloud_done_restore",
+      "value": "Restore complete"
+    },
+    {
+      "name": "cloud_action_failed",
+      "value": "Failed: "
+    },
+    {
+      "name": "cloud_sync_busy",
+      "value": "Another cloud sync is already running. Try again shortly."
+    },
+    {
+      "name": "cloud_last_sync",
+      "value": "Last sync:"
+    },
+    {
+      "name": "cloud_err_folder_missing",
+      "value": "The remote folder does not exist yet — create it in your WebDAV client first"
+    },
+    {
+      "name": "cloud_err_unauthorized",
+      "value": "Authentication failed (401). Check that: the account is your registered Jianguoyun email/phone, the password is an APP password created under Account info → Security options → Third-party app management (not your login password), and that app password has not been deleted"
+    },
+    {
+      "name": "cloud_stage_pull",
+      "value": "Fetching cloud changes…"
+    },
+    {
+      "name": "cloud_stage_delta",
+      "value": "Packing incremental changes…"
+    },
+    {
+      "name": "cloud_up_to_date",
+      "value": "This device and the cloud are already in sync"
+    },
+    {
+      "name": "cloud_fetch_item",
+      "value": "Fetching this item from the cloud…"
+    },
+    {
+      "name": "cloud_mirror_button",
+      "value": "Verify category files"
+    },
+    {
+      "name": "cloud_mirror_unsorted",
+      "value": "Unsorted"
+    },
+    {
+      "name": "cloud_mirror_stage",
+      "value": "Building category mirror"
+    },
+    {
+      "name": "cloud_mirror_cleaning",
+      "value": "Removing stale cloud files…"
+    },
+    {
+      "name": "cloud_mirror_done_detail",
+      "value": "Category files verified: %s uploaded, %s already on cloud, %s deleted, %s failed. Cloud deletion is disabled whenever local storage cannot be read completely"
+    },
+    {
+      "name": "cloud_mirror_upload_unconfirmed",
+      "value": "Cloud uploads the system file sync did not confirm are marked for retry and will be re-uploaded on the next sync"
+    },
+    {
+      "name": "cloud_err_unauthorized_huawei",
+      "value": "Huawei Cloud authentication failed (401). Sign in with a HUAWEI ID, activate Cloud Space, and allow this app to use cloud files"
+    },
+    {
+      "name": "cloud_err_dir_missing_huawei",
+      "value": "Huawei Cloud Space directory is unavailable. Sign in with a HUAWEI ID and enable Cloud Space sync"
+    },
+    {
+      "name": "cloud_export_missing",
+      "value": "Note: %s attachment files were missing and skipped (will retry next sync)"
+    },
+    {
+      "name": "cloud_artifact_failures",
+      "value": "Note: per-item upload failed for %s item(s) (first: %s); everything else is synced"
+    },
+    {
+      "name": "cloud_err_rate_limited",
+      "value": "Rate limited by the WebDAV service (503). Wait a few minutes and retry — automatic sync has backed off"
+    },
+    {
+      "name": "cloud_err_download_limited",
+      "value": "WebDAV traffic quota exceeded (409). Affected transfers are deferred automatically — wait for the quota reset or upgrade your plan"
+    },
+    {
+      "name": "cloud_password_saved_ph",
+      "value": "Saved — leave empty to keep the current password"
+    },
+    {
+      "name": "cloud_status_connected",
+      "value": "Connected"
+    },
+    {
+      "name": "cloud_status_not_connected",
+      "value": "Not connected — fill in the fields and tap Test Connection"
+    },
+    {
+      "name": "cloud_probe_interval",
+      "value": "Cloud check interval"
+    },
+    {
+      "name": "cloud_interval_min_suffix",
+      "value": " min"
+    },
+    {
+      "name": "msg_pdf_fetching",
+      "value": "Downloading PDF from cloud…"
+    },
+    {
+      "name": "msg_pdf_fetch_fallback",
+      "value": "No PDF for this item in the cloud — opened the web version"
+    },
+    {
+      "name": "msg_cloud_pdf_unavailable",
+      "value": "Cloud PDF is temporarily unavailable (provider throttling). Please try again later"
+    },
+    {
+      "name": "cloud_err_throttled",
+      "value": "The provider is throttling this device (HTTP 409). Wait a few minutes and try again"
+    },
+    {
+      "name": "cloud_guide_title",
+      "value": "Cloud not connected"
+    },
+    {
+      "name": "cloud_guide_desc",
+      "value": "Connect Jianguoyun to sync your library across devices"
+    },
+    {
+      "name": "cloud_test_and_connect",
+      "value": "Test & Connect"
+    },
+    {
+      "name": "cloud_logout",
+      "value": "Sign out"
+    },
+    {
+      "name": "cloud_rel_now",
+      "value": "just now"
+    },
+    {
+      "name": "cloud_rel_min",
+      "value": "%s min ago"
+    },
+    {
+      "name": "cloud_rel_hour",
+      "value": "%s h ago"
+    },
+    {
+      "name": "cloud_rel_day",
+      "value": "%s d ago"
+    },
+    {
+      "name": "cloud_synced_tail",
+      "value": "since last sync"
+    },
+    {
+      "name": "cloud_conflict_title",
+      "value": "Conflict strategy"
+    },
+    {
+      "name": "cloud_conflict_local",
+      "value": "Local wins"
+    },
+    {
+      "name": "cloud_conflict_cloud",
+      "value": "Cloud wins"
+    },
+    {
+      "name": "cloud_conflict_ask",
+      "value": "Ask (keep copy)"
+    },
+    {
+      "name": "cloud_recent_logs",
+      "value": "Recent activity"
+    },
+    {
+      "name": "cloud_logs_all",
+      "value": "all"
+    },
+    {
+      "name": "cloud_activity_push_ok",
+      "value": "Sync finished (pushed)"
+    },
+    {
+      "name": "cloud_activity_changes",
+      "value": "Auto sync finished (changes)"
+    },
+    {
+      "name": "cloud_activity_uptodate",
+      "value": "Cloud sync: up to date"
+    },
+    {
+      "name": "cloud_activity_fail",
+      "value": "Cloud sync failed"
+    },
+    {
+      "name": "cloud_huawei_restore_pending",
+      "value": "Cloud data is still syncing to this device. Tap Sync again in a moment."
+    },
+    {
+      "name": "cloud_reset_cloud",
+      "value": "Reset cloud data"
+    },
+    {
+      "name": "cloud_reset_cloud_hint",
+      "value": "Clears all files in the app cloud space (duplicates included), then re-uploads one clean copy of the current library. Local data is untouched."
+    },
+    {
+      "name": "settings_translate_title",
+      "value": "Translation"
+    },
+    {
+      "name": "settings_translate_subtitle",
+      "value": "25+ translation services & language preferences"
+    },
+    {
+      "name": "translate_group_free",
+      "value": "Free services"
+    },
+    {
+      "name": "translate_group_keyed",
+      "value": "API-key services"
+    },
+    {
+      "name": "translate_group_signed",
+      "value": "Signed-request services"
+    },
+    {
+      "name": "translate_group_llm",
+      "value": "AI service"
+    },
+    {
+      "name": "translate_config_enable_label",
+      "value": "Enable Translation"
+    },
+    {
+      "name": "translate_config_enable_desc",
+      "value": "Use translation in the PDF reader and article details"
+    },
+    {
+      "name": "translate_config_default_service",
+      "value": "Default service"
+    },
+    {
+      "name": "translate_config_source_lang",
+      "value": "Source language"
+    },
+    {
+      "name": "translate_config_target_lang",
+      "value": "Target language"
+    },
+    {
+      "name": "translate_config_candidates",
+      "value": "Fallback services"
+    },
+    {
+      "name": "translate_config_candidates_hint",
+      "value": "Tried in order when the default fails; up to 2"
+    },
+    {
+      "name": "translate_config_secret",
+      "value": "API key"
+    },
+    {
+      "name": "translate_config_endpoint",
+      "value": "Endpoint"
+    },
+    {
+      "name": "translate_config_save",
+      "value": "Save"
+    },
+    {
+      "name": "translate_config_saved",
+      "value": "Translation settings saved"
+    },
+    {
+      "name": "translate_config_endpoint_deeplx",
+      "value": "DeepLX endpoint"
+    },
+    {
+      "name": "translate_config_endpoint_deeplcustom",
+      "value": "Custom endpoint"
+    },
+    {
+      "name": "translate_config_endpoint_libretranslate",
+      "value": "LibreTranslate endpoint"
+    },
+    {
+      "name": "translate_config_endpoint_mtranserver",
+      "value": "MTranServer endpoint"
+    },
+    {
+      "name": "translate_config_mymemory_email",
+      "value": "MyMemory email (optional, raises quota)"
+    },
+    {
+      "name": "translate_config_endpoint_required_hint",
+      "value": "Required — translation fails when left empty"
+    },
+    {
+      "name": "translate_config_section_label",
+      "value": "Service Configuration"
+    },
+    {
+      "name": "translate_badge_configured",
+      "value": "Configured"
+    },
+    {
+      "name": "translate_badge_missing_secret",
+      "value": "Missing key"
+    },
+    {
+      "name": "translate_badge_missing_endpoint",
+      "value": "Missing endpoint"
+    },
+    {
+      "name": "translate_badge_free",
+      "value": "No setup"
+    },
+    {
+      "name": "translate_badge_llm_not_configured",
+      "value": "AI not configured"
+    },
+    {
+      "name": "translate_service_google",
+      "value": "Google Translate"
+    },
+    {
+      "name": "translate_service_googleapi",
+      "value": "Google Translate (API)"
+    },
+    {
+      "name": "translate_service_bing",
+      "value": "Bing Translate"
+    },
+    {
+      "name": "translate_service_mymemory",
+      "value": "MyMemory"
+    },
+    {
+      "name": "translate_service_youdao",
+      "value": "Youdao Dictionary"
+    },
+    {
+      "name": "translate_service_haici",
+      "value": "Haici Dictionary"
+    },
+    {
+      "name": "translate_service_huoshanweb",
+      "value": "Huoshan Web"
+    },
+    {
+      "name": "translate_service_tencenttransmart",
+      "value": "Tencent TranSmart"
+    },
+    {
+      "name": "translate_service_deeplx",
+      "value": "DeepLX"
+    },
+    {
+      "name": "translate_service_deeplcustom",
+      "value": "DeepL Custom"
+    },
+    {
+      "name": "translate_service_libretranslate",
+      "value": "LibreTranslate"
+    },
+    {
+      "name": "translate_service_mtranserver",
+      "value": "MTranServer"
+    },
+    {
+      "name": "translate_service_microsoft",
+      "value": "Microsoft Translator"
+    },
+    {
+      "name": "translate_service_deeplfree",
+      "value": "DeepL Free"
+    },
+    {
+      "name": "translate_service_deeplpro",
+      "value": "DeepL Pro"
+    },
+    {
+      "name": "translate_service_niutranspro",
+      "value": "Niutrans Pro"
+    },
+    {
+      "name": "translate_service_caiyun",
+      "value": "Caiyun"
+    },
+    {
+      "name": "translate_service_youdaozhiyun",
+      "value": "Youdao Zhiyun"
+    },
+    {
+      "name": "translate_service_baidu",
+      "value": "Baidu Translate"
+    },
+    {
+      "name": "translate_service_baidufield",
+      "value": "Baidu Field Translate"
+    },
+    {
+      "name": "translate_service_tencent",
+      "value": "Tencent Cloud"
+    },
+    {
+      "name": "translate_service_aliyun",
+      "value": "Aliyun Cloud"
+    },
+    {
+      "name": "translate_service_xftrans",
+      "value": "Xftrans"
+    },
+    {
+      "name": "translate_service_cnki",
+      "value": "CNKI"
+    },
+    {
+      "name": "translate_service_iciba",
+      "value": "iCIBA"
+    },
+    {
+      "name": "translate_service_llm",
+      "value": "AI (LLM)"
+    },
+    {
+      "name": "translate_secret_ph_google",
+      "value": "Optional mirror URL, e.g. https://mirror.example.com"
+    },
+    {
+      "name": "translate_secret_ph_microsoft",
+      "value": "key#region, e.g. abc123#eastus"
+    },
+    {
+      "name": "translate_secret_ph_deeplfree",
+      "value": "Auth key (>=36 chars, optional #glossaryId)"
+    },
+    {
+      "name": "translate_secret_ph_deeplpro",
+      "value": "Auth key (>=36 chars, optional #glossaryId)"
+    },
+    {
+      "name": "translate_secret_ph_niutranspro",
+      "value": "32-char API key"
+    },
+    {
+      "name": "translate_secret_ph_caiyun",
+      "value": "Caiyun token"
+    },
+    {
+      "name": "translate_secret_ph_youdaozhiyun",
+      "value": "appid#appsecret[#vocabid]"
+    },
+    {
+      "name": "translate_secret_ph_baidu",
+      "value": "appid#key[#action]"
+    },
+    {
+      "name": "translate_secret_ph_baidufield",
+      "value": "appid#key#domain"
+    },
+    {
+      "name": "translate_secret_ph_tencent",
+      "value": "secretId#secretKey[#region][#projectId]"
+    },
+    {
+      "name": "translate_secret_ph_aliyun",
+      "value": "accessKeyId#accessKeySecret[#endpoint]"
+    },
+    {
+      "name": "translate_secret_ph_xftrans",
+      "value": "AppID#ApiSecret#ApiKey"
+    },
+    {
+      "name": "translate_secret_ph_libretranslate",
+      "value": "API key (optional, only when the server requires auth)"
+    },
+    {
+      "name": "translate_secret_ph_mtranserver",
+      "value": "Access token (optional, only when the server requires auth)"
+    },
+    {
+      "name": "translate_result_title",
+      "value": "Translation"
+    },
+    {
+      "name": "translate_result_copy",
+      "value": "Copy"
+    },
+    {
+      "name": "translate_result_retry",
+      "value": "Retry"
+    },
+    {
+      "name": "translate_result_translating",
+      "value": "Translating…"
+    },
+    {
+      "name": "translate_result_copied",
+      "value": "Copied"
+    },
+    {
+      "name": "translate_result_failed",
+      "value": "Translation failed"
+    },
+    {
+      "name": "translate_error_no_secret",
+      "value": "API key not configured. Set it in Settings > Translation."
+    },
+    {
+      "name": "translate_error_llm_not_configured",
+      "value": "AI service is not configured. Set it up in Settings first."
+    },
+    {
+      "name": "translate_error_ai_disabled",
+      "value": "AI is disabled. Enable it in Settings > AI."
+    },
+    {
+      "name": "translate_service_llm_reuse_hint",
+      "value": "Reuses the AI (LLM) configuration"
+    },
+    {
+      "name": "translate_action_title",
+      "value": "Translate title"
+    },
+    {
+      "name": "translate_action_summary",
+      "value": "Translate abstract"
+    },
+    {
+      "name": "browser_tab_limit_toast",
+      "value": "Browser tab limit reached"
+    },
+    {
+      "name": "browser_new_tab_title",
+      "value": "New Tab"
+    },
+    {
+      "name": "browser_start_page_hint",
+      "value": "Enter a URL to start browsing, or pick a site from your website library"
+    },
+    {
+      "name": "browser_ctx_translate_selection",
+      "value": "Translate Selection"
+    },
+    {
+      "name": "browser_ctx_translate_page",
+      "value": "Translate Whole Page"
+    },
+    {
+      "name": "browser_ctx_show_original",
+      "value": "Show Original"
+    },
+    {
+      "name": "browser_page_translating",
+      "value": "Translating page…"
+    },
+    {
+      "name": "browser_page_translated",
+      "value": "Page translated"
+    },
+    {
+      "name": "browser_page_no_text",
+      "value": "No translatable content found"
+    }
+  ]
+}

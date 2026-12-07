@@ -1,0 +1,108 @@
+{
+  "schemaVersion": 2,
+  "status": "ok",
+  "producer": {
+    "tool": "recognize_ui_components",
+    "model": "Qwen3_5_397B_A17B_w8a8_single",
+    "invocationId": "016bbd74-0ef3-47ec-ab70-348535b7a886",
+    "createdAt": "2026-11-17T08:11:05.114Z"
+  },
+  "inputs": {
+    "image": {
+      "path": ".hvigor/verify-ui/us2_sel_try4.png",
+      "sha256": "9fe2724a6f4404f5c200e66c3c05b167389822e9976261e05425511a88b584b0"
+    },
+    "requirements": {
+      "text": "检查此截图：1) 论文标题 \"Attention Is All You Need\" 中的 \"Attention\" 一词是否变为高亮反白选中状态？2) 屏幕右侧（PDF 区域内）是否弹出了一个悬浮翻译面板？如果有，请非常详细地描述：面板标题、面板里的原文文字、译文文字、按钮文字、面板的位置和大小。3) 是否出现旧的选区浮条（解释/翻译/概括）？请逐项明确回答。",
+      "sha256": "f7216704a4c4c404d817e5367b6ea211fdcadf3c5fde32fe95c6a59299c16c0e"
+    }
+  },
+  "analysis": {
+    "canvas": {
+      "width": 3120,
+      "height": 2080
+    },
+    "visible_components": [
+      {
+        "id": "component-1",
+        "name": "侧边导航栏",
+        "visual_evidence": "屏幕左侧包含'我的文库'、'New Category'等文件夹列表的区域。",
+        "component_candidates": [
+          {
+            "name": "NavigationDrawer",
+            "confidence": 0.9,
+            "reason": "用于展示应用的主要导航层级和分类结构。"
+          }
+        ]
+      },
+      {
+        "id": "component-2",
+        "name": "文档标题",
+        "visual_evidence": "屏幕中央显示的大号加粗文本 'Attention Is All You Need'。",
+        "component_candidates": [
+          {
+            "name": "Text",
+            "confidence": 0.95,
+            "reason": "用于显示静态或动态的文本内容，此处作为论文标题。"
+          }
+        ]
+      },
+      {
+        "id": "component-3",
+        "name": "作者列表",
+        "visual_evidence": "标题下方排列的多列作者姓名、所属机构及邮箱地址。",
+        "component_candidates": [
+          {
+            "name": "Grid",
+            "confidence": 0.85,
+            "reason": "作者信息呈现为规则的行列布局，适合使用网格组件进行排版。"
+          }
+        ]
+      },
+      {
+        "id": "component-4",
+        "name": "顶部工具栏",
+        "visual_evidence": "屏幕顶部包含搜索、缩放、翻页等图标的水平条状区域。",
+        "component_candidates": [
+          {
+            "name": "Toolbar",
+            "confidence": 0.9,
+            "reason": "承载全局操作按钮和状态指示器（如页码）。"
+          }
+        ]
+      },
+      {
+        "id": "component-5",
+        "name": "标签页",
+        "visual_evidence": "顶部显示的 'New Category' 和 'Attention Is All You ...' 标签。",
+        "component_candidates": [
+          {
+            "name": "Tabs",
+            "confidence": 0.9,
+            "reason": "用于在多个打开的文档或视图之间进行切换。"
+          }
+        ]
+      },
+      {
+        "id": "component-6",
+        "name": "PDF 文档内容区",
+        "visual_evidence": "屏幕右侧占据主要面积的白色区域，显示论文正文内容。",
+        "component_candidates": [
+          {
+            "name": "Web",
+            "confidence": 0.8,
+            "reason": "在 ArkUI 中通常使用 Web 组件来渲染 PDF 文档或复杂富文本。"
+          }
+        ]
+      }
+    ],
+    "global_observations": [
+      "界面呈现典型的文献阅读或管理应用布局，左侧为目录树，右侧为文档预览区。",
+      "当前显示的文档为著名的 Transformer 论文首页。"
+    ],
+    "uncertainties": [
+      "无法确定具体的 PDF 渲染实现是基于原生组件还是 Web 组件。",
+      "侧边栏的具体交互逻辑（如折叠/展开动画）无法仅凭静态截图确定。"
+    ]
+  }
+}

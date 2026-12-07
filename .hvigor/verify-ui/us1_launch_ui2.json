@@ -1,0 +1,123 @@
+{
+  "schemaVersion": 2,
+  "status": "ok",
+  "producer": {
+    "tool": "recognize_ui_components",
+    "model": "Qwen3_5_397B_A17B_w8a8_single",
+    "invocationId": "e08dbe77-dfe3-40ed-b3c8-5128f2d19150",
+    "createdAt": "2026-11-17T07:42:35.150Z"
+  },
+  "inputs": {
+    "image": {
+      "path": ".hvigor/verify-ui/us1_launch.png",
+      "sha256": "152f700c75a3ff9def4295db7f984872d65a90d9e95aa66c4038d438f5c6fadb"
+    },
+    "requirements": {
+      "text": "请只输出一个 JSON 对象，包含 components 数组，每个元素含 name、visual_evidence、component_candidates、position 字段。这是 HarmonyOS 文献管理应用截图：左侧导航栏（文献库/订阅/网站），中间顶部有标签页\"New Category\"和\"Attention Is All You Need\"，右侧是 PDF 阅读器。请重点识别：1) 顶部工具栏右侧的图标按钮分别是什么功能（从左到右逐个说明，如搜索、设置齿轮、分享等），每个图标的大致屏幕坐标（像素）；2) 窗口右上角装饰栏的图标。",
+      "sha256": "875af7dd55b5efaad10e5a3aeb048001b3420c39a99fa532151cfafea5311b23"
+    }
+  },
+  "analysis": {
+    "canvas": {
+      "width": 3120,
+      "height": 2080
+    },
+    "visible_components": [
+      {
+        "id": "component-1",
+        "name": "侧边导航栏",
+        "visual_evidence": "屏幕左侧包含'文献库'、'订阅'、'网站'等分类及文件夹列表的区域。",
+        "component_candidates": [
+          {
+            "name": "Navigation",
+            "confidence": 0.9,
+            "reason": "用于构建应用的主导航结构，包含多级菜单和列表项。"
+          },
+          {
+            "name": "List",
+            "confidence": 0.8,
+            "reason": "用于展示文件夹和文献条目的垂直列表。"
+          }
+        ]
+      },
+      {
+        "id": "component-2",
+        "name": "标签页栏",
+        "visual_evidence": "顶部显示'New Category'和'Attention Is All You...'两个标签，用于切换不同文档视图。",
+        "component_candidates": [
+          {
+            "name": "Tabs",
+            "confidence": 0.95,
+            "reason": "典型的标签页切换组件，用于在同一窗口管理多个打开的文档。"
+          }
+        ]
+      },
+      {
+        "id": "component-3",
+        "name": "PDF 阅读器视图",
+        "visual_evidence": "屏幕中央占据主要区域，显示论文'Attention Is All You Need'的文本内容和排版。",
+        "component_candidates": [
+          {
+            "name": "Web",
+            "confidence": 0.8,
+            "reason": "常用于加载和渲染 PDF 文件。"
+          },
+          {
+            "name": "XComponent",
+            "confidence": 0.7,
+            "reason": "用于高性能渲染自定义内容，如 PDF 渲染引擎。"
+          }
+        ]
+      },
+      {
+        "id": "component-4",
+        "name": "工具栏",
+        "visual_evidence": "位于标签页下方，包含刷新、设置、视图切换、文本高亮、缩放等图标按钮。",
+        "component_candidates": [
+          {
+            "name": "Row",
+            "confidence": 0.9,
+            "reason": "用于水平排列一系列操作按钮。"
+          },
+          {
+            "name": "Button",
+            "confidence": 0.9,
+            "reason": "工具栏中的各个图标均为可点击的按钮组件。"
+          }
+        ]
+      },
+      {
+        "id": "component-5",
+        "name": "分页指示器",
+        "visual_evidence": "工具栏中间显示'1 / 15'，表示当前页码和总页数。",
+        "component_candidates": [
+          {
+            "name": "Text",
+            "confidence": 0.9,
+            "reason": "用于显示静态或动态的页码文本信息。"
+          }
+        ]
+      },
+      {
+        "id": "component-6",
+        "name": "底部任务栏",
+        "visual_evidence": "屏幕最底部显示应用图标（如文件夹、设置、Citeora）及系统时间、状态图标。",
+        "component_candidates": [
+          {
+            "name": "Row",
+            "confidence": 0.9,
+            "reason": "用于水平排列底部的应用图标和系统状态信息。"
+          }
+        ]
+      }
+    ],
+    "global_observations": [
+      "界面采用典型的三栏式布局：左侧导航、中间内容区、右侧/底部状态栏。",
+      "整体风格简洁，符合桌面端文献管理软件的交互习惯。"
+    ],
+    "uncertainties": [
+      "无法确定 PDF 阅读器具体是基于 Web 组件还是原生 XComponent 渲染引擎实现。",
+      "无法确定侧边栏的具体实现是单一的 Navigation 组件还是由 Column 和 List 组合而成。"
+    ]
+  }
+}

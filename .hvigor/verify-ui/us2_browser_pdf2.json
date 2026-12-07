@@ -1,0 +1,139 @@
+{
+  "schemaVersion": 2,
+  "status": "ok",
+  "producer": {
+    "tool": "recognize_ui_components",
+    "model": "Qwen3_5_397B_A17B_w8a8_single",
+    "invocationId": "7dd8e1ea-dc65-444d-8893-ec4afd4407e1",
+    "createdAt": "2026-11-17T09:53:47.816Z"
+  },
+  "inputs": {
+    "image": {
+      "path": ".hvigor/verify-ui/us2_browser_pdf2.png",
+      "sha256": "1424f44da46a6c6158c8e9e01b67a9f236f95d88c7f23005e8ecba9e90601be5"
+    },
+    "requirements": {
+      "text": "这是手机浏览器截图。请确认：1) 是否显示 arXiv 的 PDF 论文（Attention Is All You Need）？2) 是否是浏览器内置 PDF 查看器（带页码如 1/15 和下载按钮的工具栏）？3) PDF 文本区域大约占据屏幕哪个范围（给出大致的像素区域，画布 1316x2832）？请简要回答。",
+      "sha256": "9ff043233d973920e963af003bbe44b16073a1ff390a60e00d16b0108fa134fd"
+    }
+  },
+  "analysis": {
+    "canvas": {
+      "width": 1316,
+      "height": 2832
+    },
+    "visible_components": [
+      {
+        "id": "component-1",
+        "name": "浏览器地址栏",
+        "visual_evidence": "屏幕顶部显示 'arxiv.org' 文本，左侧有锁形图标，右侧有刷新图标。",
+        "component_candidates": [
+          {
+            "name": "Row",
+            "confidence": 0.9,
+            "reason": "用于水平排列地址栏内的图标和文本内容。"
+          },
+          {
+            "name": "TextInput",
+            "confidence": 0.8,
+            "reason": "用于显示和编辑网址 'arxiv.org'。"
+          },
+          {
+            "name": "Image",
+            "confidence": 0.9,
+            "reason": "用于显示锁形图标和刷新图标。"
+          }
+        ]
+      },
+      {
+        "id": "component-2",
+        "name": "PDF 工具栏",
+        "visual_evidence": "深色背景条，包含左侧菜单图标、中间页码 '1 / 15' 和右侧下载图标。",
+        "component_candidates": [
+          {
+            "name": "Row",
+            "confidence": 0.95,
+            "reason": "典型的水平布局容器，用于放置工具栏控件。"
+          },
+          {
+            "name": "Text",
+            "confidence": 0.9,
+            "reason": "用于显示页码 '1 / 15'。"
+          },
+          {
+            "name": "Button",
+            "confidence": 0.85,
+            "reason": "用于触发菜单或下载操作。"
+          }
+        ]
+      },
+      {
+        "id": "component-3",
+        "name": "PDF 缩略图列表",
+        "visual_evidence": "屏幕左侧垂直排列的多个页面预览图，带有页码数字（1, 2, 3...）。",
+        "component_candidates": [
+          {
+            "name": "List",
+            "confidence": 0.9,
+            "reason": "用于展示垂直滚动的缩略图列表。"
+          },
+          {
+            "name": "ListItem",
+            "confidence": 0.9,
+            "reason": "列表中的每一项，包含缩略图和页码。"
+          },
+          {
+            "name": "Image",
+            "confidence": 0.95,
+            "reason": "用于渲染 PDF 页面的缩略图预览。"
+          }
+        ]
+      },
+      {
+        "id": "component-4",
+        "name": "PDF 文档内容区域",
+        "visual_evidence": "屏幕右侧占据主要区域，显示 'Attention Is All You Need' 论文的详细文本和排版。",
+        "component_candidates": [
+          {
+            "name": "Scroll",
+            "confidence": 0.9,
+            "reason": "用于承载长文档内容的滚动容器。"
+          },
+          {
+            "name": "Column",
+            "confidence": 0.85,
+            "reason": "用于垂直排列文档中的段落和章节。"
+          },
+          {
+            "name": "Text",
+            "confidence": 0.95,
+            "reason": "用于显示论文标题、作者、摘要和正文内容。"
+          }
+        ]
+      },
+      {
+        "id": "component-5",
+        "name": "底部导航栏",
+        "visual_evidence": "屏幕最底部的白色条，包含后退、前进、主页、标签页和菜单图标。",
+        "component_candidates": [
+          {
+            "name": "Row",
+            "confidence": 0.95,
+            "reason": "用于水平排列底部导航图标。"
+          },
+          {
+            "name": "Image",
+            "confidence": 0.9,
+            "reason": "用于显示导航栏中的各个功能图标。"
+          }
+        ]
+      }
+    ],
+    "global_observations": [
+      "界面是一个典型的移动端浏览器 PDF 阅读器视图。",
+      "布局采用左右分栏结构，左侧为导航/缩略图，右侧为主内容区。",
+      "顶部和底部保留了浏览器的标准控制栏。"
+    ],
+    "uncertainties": []
+  }
+}

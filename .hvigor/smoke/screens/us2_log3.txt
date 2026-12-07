@@ -1,0 +1,407 @@
+﻿11-17 14:14:22.874 21360 21360 I A04500/chromium: [arkweb_input_router_impl_utils.cc:97] InputRouterImpl::FilterAndSendWebInputEvent type=GestureTapCancel
+11-17 14:14:22.875 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:4
+11-17 14:14:22.876 21360 21360 I A04500/chromium: [arkweb_input_router_impl_utils.cc:97] InputRouterImpl::FilterAndSendWebInputEvent type=GestureScrollBegin
+11-17 14:14:22.876 21360 21360 I A04500/chromium: [arkweb_input_router_impl_utils.cc:42] InputRouterImpl::SendGestureEvent type=kGestureScrollUpdate success
+11-17 14:14:22.877 21360 21360 I A04500/chromium: [arkweb_input_router_impl_utils.cc:97] InputRouterImpl::FilterAndSendWebInputEvent type=TouchScrollStarted
+11-17 14:14:22.918 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:22.919 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:22.978 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:22.979 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:22.979 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:22.979 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:22.995 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:22.995 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:23.073 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:23.099 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:23.128 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:23.129 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:23.129 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:23.129 21360 21360 I A04500/chromium: [arkweb_input_router_impl_utils.cc:42] InputRouterImpl::SendGestureEvent type=kGestureScrollUpdate success
+11-17 14:14:23.132 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:23.146 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:23.323 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:23.334 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:23.388 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:23.389 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:23.390 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:23.390 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:23.390 21360 21360 I A04500/chromium: [arkweb_input_router_impl_utils.cc:42] InputRouterImpl::SendGestureEvent type=kGestureScrollUpdate success
+11-17 14:14:23.425 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:23.470 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:23.470 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:23.470 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:23.479 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:23.479 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:23.500 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:23.506 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:23.523 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:23.544 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:23.579 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:23.587 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:23.587 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:23.604 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:23.647 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:23.664 21360 21360 I A04500/chromium: [arkweb_input_router_impl_utils.cc:42] InputRouterImpl::SendGestureEvent type=kGestureScrollUpdate success
+11-17 14:14:23.721 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:23.721 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:23.755 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:23.755 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:23.792 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:23.794 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:23.865 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:23.866 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:23.880 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:23.881 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:23.929 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:23.929 21360 21360 I A04500/chromium: [arkweb_input_router_impl_utils.cc:42] InputRouterImpl::SendGestureEvent type=kGestureScrollUpdate success
+11-17 14:14:23.942 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:23.942 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:23.984 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:23.985 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:24.025 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:24.049 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:24.049 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:24.049 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:24.107 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:24.107 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:24.122 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:24.134 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:24.154 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:24.158 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:24.158 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:24.196 21360 21360 I A04500/chromium: [arkweb_input_router_impl_utils.cc:42] InputRouterImpl::SendGestureEvent type=kGestureScrollUpdate success
+11-17 14:14:24.210 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:24.210 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:24.243 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:24.244 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:24.301 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:24.312 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:24.312 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:24.331 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:24.351 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:24.396 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:24.407 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:24.439 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:24.457 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:24.458 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:24.471 21360 21360 I A04500/chromium: [arkweb_input_router_impl_utils.cc:42] InputRouterImpl::SendGestureEvent type=kGestureScrollUpdate success
+11-17 14:14:24.487 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:24.540 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:24.548 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:24.568 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:24.579 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:24.590 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:24.607 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:24.621 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:24.690 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:24.690 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:24.707 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:24.741 21360 21360 I A04500/chromium: [arkweb_input_router_impl_utils.cc:42] InputRouterImpl::SendGestureEvent type=kGestureScrollUpdate success
+11-17 14:14:24.769 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:24.779 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:24.805 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:24.813 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:24.888 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:24.888 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:24.904 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:24.904 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:24.925 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:24.953 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:24.956 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:24.965 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:25.002 21360 21360 I A04500/chromium: [arkweb_input_router_impl_utils.cc:42] InputRouterImpl::SendGestureEvent type=kGestureScrollUpdate success
+11-17 14:14:25.012 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:25.012 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:25.097 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:25.097 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:25.097 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:25.097 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:25.169 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:25.169 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:25.188 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:25.219 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:25.219 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:25.219 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:25.253 21360 21360 I A04500/chromium: [arkweb_input_router_impl_utils.cc:42] InputRouterImpl::SendGestureEvent type=kGestureScrollUpdate success
+11-17 14:14:25.254 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:25.266 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:25.278 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:25.338 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:25.339 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:25.361 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:25.391 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:25.445 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:25.452 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:25.452 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:25.452 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:25.498 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:25.500 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:25.547 21360 21360 I A04500/chromium: [arkweb_input_router_impl_utils.cc:42] InputRouterImpl::SendGestureEvent type=kGestureScrollUpdate success
+11-17 14:14:25.562 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:25.563 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:25.563 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:25.563 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:25.583 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:25.639 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:25.639 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:25.639 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:25.716 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:25.716 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:25.716 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:25.716 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:25.735 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:25.750 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:25.796 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:25.810 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:25.810 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:25.810 21360 21360 I A04500/chromium: [arkweb_input_router_impl_utils.cc:42] InputRouterImpl::SendGestureEvent type=kGestureScrollUpdate success
+11-17 14:14:25.846 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:25.854 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:25.882 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:25.882 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:25.898 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:25.982 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:25.982 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:25.997 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:25.998 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:26.061 21360 21360 I A04500/chromium: [arkweb_input_router_impl_utils.cc:42] InputRouterImpl::SendGestureEvent type=kGestureScrollUpdate success
+11-17 14:14:26.113 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:26.147 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:26.213 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:26.297 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:26.297 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:26.297 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:26.334 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:26.334 21360 21360 I A04500/chromium: [arkweb_input_router_impl_utils.cc:42] InputRouterImpl::SendGestureEvent type=kGestureScrollUpdate success
+11-17 14:14:26.448 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:26.493 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:26.493 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:26.494 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:26.518 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:26.518 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:26.524 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:26.541 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:26.542 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:26.586 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:26.586 21360 21360 I A04500/chromium: [arkweb_input_router_impl_utils.cc:42] InputRouterImpl::SendGestureEvent type=kGestureScrollUpdate success
+11-17 14:14:26.603 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:26.612 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:26.662 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:26.676 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:26.676 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:26.677 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:26.690 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:26.691 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:26.726 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:26.740 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:26.786 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:26.786 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:26.816 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:26.860 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:26.862 21360 21360 I A04500/chromium: [arkweb_input_router_impl_utils.cc:42] InputRouterImpl::SendGestureEvent type=kGestureScrollUpdate success
+11-17 14:14:26.882 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:26.882 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:26.894 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:27.022 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:27.022 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:27.023 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:27.036 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:27.037 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:27.051 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:27.052 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:27.113 21360 21360 I A04500/chromium: [arkweb_input_router_impl_utils.cc:42] InputRouterImpl::SendGestureEvent type=kGestureScrollUpdate success
+11-17 14:14:27.164 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:27.164 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:27.178 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:27.178 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:27.178 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:27.194 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:27.213 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:27.226 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:27.226 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:27.275 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:27.276 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:27.290 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:27.304 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:27.336 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:27.351 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:27.351 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:27.365 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:27.365 21360 21360 I A04500/chromium: [arkweb_input_router_impl_utils.cc:42] InputRouterImpl::SendGestureEvent type=kGestureScrollUpdate success
+11-17 14:14:27.393 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:27.419 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:27.419 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:27.426 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:27.445 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:27.459 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:27.476 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:27.497 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:27.560 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:27.588 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:27.588 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:27.603 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:27.604 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:27.626 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:27.627 21360 21360 I A04500/chromium: [arkweb_input_router_impl_utils.cc:42] InputRouterImpl::SendGestureEvent type=kGestureScrollUpdate success
+11-17 14:14:27.638 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:27.639 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:27.720 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:27.721 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:27.724 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:27.767 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:27.784 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:27.784 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:27.821 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:27.828 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:27.828 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:27.879 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:27.879 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:27.902 21360 21360 I A04500/chromium: [arkweb_input_router_impl_utils.cc:42] InputRouterImpl::SendGestureEvent type=kGestureScrollUpdate success
+11-17 14:14:27.906 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:27.936 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:27.937 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:27.967 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:27.983 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:28.062 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:28.062 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:28.075 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:28.093 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:28.121 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:28.137 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:28.137 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:28.154 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:28.185 21360 21360 I A04500/chromium: [arkweb_input_router_impl_utils.cc:42] InputRouterImpl::SendGestureEvent type=kGestureScrollUpdate success
+11-17 14:14:28.188 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:28.199 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:28.199 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:28.246 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:28.247 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:28.262 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:28.276 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:28.302 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:28.325 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:28.337 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:28.338 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:28.378 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:28.430 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:28.463 21360 21360 I A04500/chromium: [arkweb_input_router_impl_utils.cc:42] InputRouterImpl::SendGestureEvent type=kGestureScrollUpdate success
+11-17 14:14:28.479 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:28.479 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:28.500 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:28.516 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:28.516 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:28.581 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:28.581 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:28.581 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:28.581 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:28.620 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:28.622 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:28.660 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:28.660 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:28.678 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:28.679 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:28.700 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:28.711 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:28.739 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:28.739 21360 21360 I A04500/chromium: [arkweb_input_router_impl_utils.cc:42] InputRouterImpl::SendGestureEvent type=kGestureScrollUpdate success
+11-17 14:14:28.759 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:28.774 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:28.774 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:28.806 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:28.821 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:28.835 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:28.849 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:28.867 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:28.895 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:28.909 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:28.909 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:28.924 21360  8428 I C02805/InputKeyFlow: [|72]Ffrt PE:7980 8088
+11-17 14:14:28.926 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:28.961 21360 21360 I C02805/InputKeyFlow: [P:U:8091|247]ac: move, first: 8027-(2026-11-17 14:14:27.964ms), 8090, count: 64, last: ac: up: 8091
+11-17 14:14:28.961 21360 21360 I C02805/InputKeyFlow: [P:U:8091|649]recv
+11-17 14:14:28.961 21360 21360 I C04213/InputKeyFlow: HandleInputEvent: eid:45,InputId:8091,wid:82,ac:4
+11-17 14:14:28.965 21360 21360 I C03951/InputKeyFlow: [(100000:100000:scope)] ITK Id:8091, fId:10000, T:1, I=0, M=0
+11-17 14:14:28.965 21360 21360 I C03934/AceUIEvent: [(100000:100000:scope)] TpFlush end by up event
+11-17 14:14:28.965 21360 21360 I A04500/chromium: [nweb_impl.cc:2050] NWebImpl::OnTouchRelease id=0, from_overlay=0, nweb_id = 1
+11-17 14:14:28.966 21360 21360 I A04500/chromium: [nweb_event_handler.cc:140] NWebEventHandler::OnTouchRelease
+11-17 14:14:28.966 21360 21360 I A04500/cef: [motion_event_osr.cc:205] CefMotionEventOSR::UpdateCachedAction actiontype=3 pointercount=1 touchtype=0
+11-17 14:14:28.966 21360 21360 I A04500/cef: [arkweb_touch_selection_controller_client_osr_ext.cc:296] Selection Event Value = 11, handles_hidden_by_selection_ui = 0, quick_menu_requested_ = 0
+11-17 14:14:28.967 21360 21360 I A04500/cef: [arkweb_touch_selection_controller_client_osr_ext.cc:488] Current Quick Menu IS Not Showing
+11-17 14:14:28.967 21360 21360 I A04500/chromium: [gesture_detector.cc:440] GestureDetector::OnTouchEvent: OnFling vx:61.9394, vy:-0.0390923, handled: 1
+11-17 14:14:28.967 21360 21360 I A04500/chromium: [arkweb_input_router_impl_utils.cc:97] InputRouterImpl::FilterAndSendWebInputEvent type=TouchEnd
+11-17 14:14:28.967 21360 21360 I C0391b/AceWeb: [(100000:100000:scope)] WebPattern::UpdateImageOverlayStatus, event = 1, status = 1
+11-17 14:14:28.968 21360 21360 I C0391e/AceGesture: [(100000:100000:scope)] xAxis [20] x -157622130.293249 y 1096.000000 [19] x -157622130.307111 y 1093.000000 [18] x -157622130.323887 y 1090.000000 [17] x -157622130.339309 y 1087.000000 [16] x -157622130.354204 y 1084.000000 [15] x -157622130.371206 y 1081.000000 [14] x -157622130.386444 y 1078.000000 [13] x -157622130.402582 y 1075.000000 [12] x -157622130.417670 y 1072.000000 [11] x -157622130.433213 y 1069.000000 [10] x -157622130.447721 y 1066.000000 [9] x -157622130.463159 y 1063.000000 [8] x -157622130.479900 y 1060.000000 [7] x -157622130.493628 y 1057.000000 [6] x -157622130.510104 y 1054.000000 [5] x -157622130.526206 y 1051.000000 [4] x -157622130.541812 y 1048.000000 [3] x -157622130.558266 y 1045.000000 [2] x -157622130.572779 y 1042.000000 [1] x -157622130.589030 y 1039.000000
+11-17 14:14:28.968 21360 21360 I C0391e/AceGesture: [(100000:100000:scope)] yAxis [20] x -157622130.293249 y 39.000000 [19] x -157622130.307111 y 39.000000 [18] x -157622130.323887 y 39.000000 [17] x -157622130.339309 y 39.000000 [16] x -157622130.354204 y 39.000000 [15] x -157622130.371206 y 39.000000 [14] x -157622130.386444 y 39.000000 [13] x -157622130.402582 y 39.000000 [12] x -157622130.417670 y 39.000000 [11] x -157622130.433213 y 38.000000 [10] x -157622130.447721 y 38.000000 [9] x -157622130.463159 y 38.000000 [8] x -157622130.479900 y 38.000000 [7] x -157622130.493628 y 38.000000 [6] x -157622130.510104 y 38.000000 [5] x -157622130.526206 y 38.000000 [4] x -157622130.541812 y 38.000000 [3] x -157622130.558266 y 38.000000 [2] x -157622130.572779 y 37.000000 [1] x -157622130.589030 y 37.000000
+11-17 14:14:28.968 21360 21360 I C03905/AceDrag: [(100000:100000:scope)] Trigger drag action end.
+11-17 14:14:28.968 21360 21360 I C03905/AceDrag: [(100000:100000:scope)] remove eventColumn, hasEvent is false.
+11-17 14:14:28.968 21360 21360 I C03905/AceDrag: [(100000:100000:scope)] Trigger drag end event set by user.
+11-17 14:14:28.968 21360 21360 I C0391b/AceWeb: [(100000:100000:scope)] DragDrop event gestureHub actionEndTask x:2400, y:1800, webId:1
+11-17 14:14:28.968 21360 21360 I A04500/chromium: [nweb_delegate.cc:3731] DragDrop event SendDragEvent end webId:1
+11-17 14:14:28.970 21360 21360 I C03919/AceInputTracking: [(100000:100000:scope)] Consumed id:8091, last id:8090
+11-17 14:14:28.970 21360 21360 I C04213/InputKeyFlow: ConsumePointerEventInner: InputId:8091,wid:82,pointId:10000,srcType:2,rect:[0,0,3120,1955],notify:1
+11-17 14:14:28.986 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:28.991 21360 21360 I A04500/chromium: [arkweb_input_router_impl_utils.cc:42] InputRouterImpl::SendGestureEvent type=kGestureScrollUpdate success
+11-17 14:14:28.993 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:1
+11-17 14:14:28.993 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:28.994 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:29.004 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:29.004 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:14:29.005 21360 21360 I A04500/chromium: [arkweb_input_router_impl_utils.cc:53] InputRouterImpl::SendGestureEvent type=kGestureScrollEnd
+11-17 14:14:29.006 21360 21360 I C0391b/AceWeb: [(100000:100000:scope)] WebPattern::OnScrollEndRecursive
+11-17 14:14:29.007 21360 21360 I A04500/chromium: [arkweb_input_router_impl_utils.cc:97] InputRouterImpl::FilterAndSendWebInputEvent type=GestureScrollEnd
+11-17 14:14:29.007 21360 21360 I A04500/chromium: [fling_controller_for_include_impl.h:228] FlingController::EndCurrentFling::dvsyncSwitch=false
+11-17 14:14:29.007 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:4
+11-17 14:14:30.804 21360 21411 E C02d06/XCollie: Failed to open file: /sys/power/last_sr
+11-17 14:14:31.263 21360 21360 I C02d66/Hiview-PerfMonitor: ProcessJank: JankFrameMonitor::ProcessJank jank >= threshold
+11-17 14:14:31.811 21360 21360 I C02d66/Hiview-PerfMonitor: ProcessJank: JankFrameMonitor::ProcessJank jank >= threshold
+11-17 14:14:33.793 21360 21411 E C02d06/XCollie: Failed to open file: /sys/power/last_sr
+11-17 14:14:36.679 21360 21360 I C02d66/Hiview-PerfMonitor: ProcessJank: JankFrameMonitor::ProcessJank jank >= threshold
+11-17 14:14:36.799 21360 21411 E C02d06/XCollie: Failed to open file: /sys/power/last_sr
+11-17 14:14:37.344 21360 21441 I C01d02/accessibility_asacfwk: [(NotifyStateChanged:733)]observers size is 1
+11-17 14:14:37.344 21360 21441 I C01d02/accessibility_asacfwk: [(NotifyStateChanged:733)]observers size is 1
+11-17 14:14:37.345 21360 21360 I C01d02/accessibility_asacfwk: [(RegisterElementOperator:416)]Register windowId[82] start
+11-17 14:14:37.347 21360 21360 I C03924/AceAccessibility: [(-2:100000:singleton)] RegisterSubPipeline windowId: 83
+11-17 14:14:37.347 21360 21360 I C01d02/accessibility_asacfwk: [(RegisterElementOperator:416)]Register windowId[83] start
+11-17 14:14:37.348 21360 21360 I C0391b/AceWeb: [(100000:100000:scope)] windowId: 82, parentWindowId: 82, parentTreeId: 0, elementId 1191
+11-17 14:14:37.348 21360 21360 I C0391b/AceWeb: [(100000:100000:scope)] RegisterWebInteractionOperationAsChildTree result: 0, accessibilityId: 1191
+11-17 14:14:37.429 21360 21360 I A04500/chromium: [browser_accessibility_manager_ohos.cc:173] BrowserAccessibilityManagerOHOS::DispatchEvent accessibilityId 1, eventType 2048, argument 
+11-17 14:14:37.429 21360 21360 I C0391b/AceWeb: [(-2:100000:singleton)] OnAccessibilityEvent accessibilityId: 1, eventType: 2048, argument: 
+11-17 14:14:37.431 21360 21537 I C03924/AceAccessibility: [(100000:100000:scope)] send accessibility componentType:rootWebArea event:2048 accessibilityId:101155069755393
+11-17 14:14:37.431 21360 21360 I A04500/chromium: [browser_accessibility_manager_ohos.cc:173] BrowserAccessibilityManagerOHOS::DispatchEvent accessibilityId 249, eventType 8192, argument 
+11-17 14:14:37.431 21360 21360 I C0391b/AceWeb: [(-2:100000:singleton)] OnAccessibilityEvent accessibilityId: 249, eventType: 8192, argument: 
+11-17 14:14:37.436 21360 21535 I C03924/AceAccessibility: [(100000:100000:scope)] send accessibility componentType:staticText event:8192 accessibilityId:101155069755641
+11-17 14:14:37.644 21360 21360 I A04500/chromium: [browser_accessibility_manager_ohos.cc:173] BrowserAccessibilityManagerOHOS::DispatchEvent accessibilityId 1, eventType 2048, argument 
+11-17 14:14:37.644 21360 21360 I C0391b/AceWeb: [(-2:100000:singleton)] OnAccessibilityEvent accessibilityId: 1, eventType: 2048, argument: 
+11-17 14:14:37.645 21360 21536 I C03924/AceAccessibility: [(100000:100000:scope)] send accessibility componentType:rootWebArea event:2048 accessibilityId:103354093010945
+11-17 14:14:38.556 21360 21441 I C01d02/accessibility_asacfwk: [(NotifyStateChanged:733)]observers size is 1
+11-17 14:14:38.556 21360 21441 I C01d02/accessibility_asacfwk: [(NotifyStateChanged:733)]observers size is 1
+11-17 14:14:38.557 21360 21360 I C01d02/accessibility_asacfwk: [(DeregisterElementOperator:495)]Deregister windowId[82] start
+11-17 14:14:38.557 21360 21360 I C01d02/accessibility_asacfwk: [(DeregisterElementOperator:495)]Deregister windowId[83] start
+11-17 14:14:38.557 21360 21360 I C01d02/accessibility_asacfwk: [(DeregisterElementOperator:514)]Deregister windowId[82] treeId[94] start
+11-17 14:14:38.557 21360 21360 I C0391b/AceWeb: [(100000:100000:scope)] DeregisterWebInteractionOperationAsChildTree result: 0, accessibilityId: 1191
+11-17 14:14:39.800 21360 21411 E C02d06/XCollie: Failed to open file: /sys/power/last_sr
+11-17 14:14:42.804 21360 21411 E C02d06/XCollie: Failed to open file: /sys/power/last_sr
+11-17 14:14:45.792 21360 21411 E C02d06/XCollie: Failed to open file: /sys/power/last_sr
+11-17 14:14:47.283 21360 21360 I C02d66/Hiview-PerfMonitor: ProcessJank: JankFrameMonitor::ProcessJank jank >= threshold
+11-17 14:14:48.792 21360 21411 E C02d06/XCollie: Failed to open file: /sys/power/last_sr
+11-17 14:14:48.951 21360 21360 I C02d66/Hiview-PerfMonitor: ProcessJank: JankFrameMonitor::ProcessJank jank >= threshold
+11-17 14:14:49.095 21360 21360 I C02d66/Hiview-PerfMonitor: ProcessJank: JankFrameMonitor::ProcessJank jank >= threshold
+11-17 14:14:51.806 21360 21411 E C02d06/XCollie: Failed to open file: /sys/power/last_sr
+11-17 14:14:52.270 21360 21360 I C02d66/Hiview-PerfMonitor: ProcessJank: JankFrameMonitor::ProcessJank jank >= threshold
+11-17 14:14:54.810 21360 21411 E C02d06/XCollie: Failed to open file: /sys/power/last_sr
+11-17 14:14:57.798 21360 21411 E C02d06/XCollie: Failed to open file: /sys/power/last_sr
+11-17 14:14:59.363 21360 21360 W C01400/Vsync: PrintRequestTs: recv vsync timestamp, from:WM_21360, now:157818190895110, fromRsTs:157818182713228, timeInterval:8181882ns
+11-17 14:15:00.079 21360 21360 I C02d66/Hiview-PerfMonitor: ProcessJank: JankFrameMonitor::ProcessJank jank >= threshold
+11-17 14:15:00.798 21360 21411 E C02d06/XCollie: Failed to open file: /sys/power/last_sr
+11-17 14:15:03.798 21360 21411 E C02d06/XCollie: Failed to open file: /sys/power/last_sr
+11-17 14:15:06.799 21360 21411 E C02d06/XCollie: Failed to open file: /sys/power/last_sr
+11-17 14:15:07.624 21360 21360 I C02d66/Hiview-PerfMonitor: ProcessJank: JankFrameMonitor::ProcessJank jank >= threshold
+11-17 14:15:07.838 21360 21360 I C02d66/Hiview-PerfMonitor: ProcessJank: JankFrameMonitor::ProcessJank jank >= threshold
+
+devecocli : - Preparing log request…
+所在位置 行:1 字符: 164
++ ... ing]::UTF8; devecocli log --bundle-name com.citeora.huawei --tail 400 ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (- Preparing log request…:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 

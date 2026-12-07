@@ -1,0 +1,122 @@
+{
+  "schemaVersion": 2,
+  "status": "ok",
+  "producer": {
+    "tool": "recognize_ui_components",
+    "model": "Qwen3_5_397B_A17B_w8a8_single",
+    "invocationId": "caebcc69-45be-419c-834d-283a5338fe32",
+    "createdAt": "2026-11-17T07:46:51.936Z"
+  },
+  "inputs": {
+    "image": {
+      "path": ".hvigor/verify-ui/us1_translate_config.png",
+      "sha256": "3aab0131adb737441b12b8c6b298128d8bfb5f7e2d33bcccf502f2884686ce27"
+    },
+    "requirements": {
+      "text": "请描述此截图：是否显示了翻译配置界面/对话框？请从上到下列出全部可见的配置区块和控件（如标题、默认翻译服务下拉框及其当前值、源语言、目标语言及其当前值、候选服务区、密钥输入框、保存按钮等），每个区块当前显示的值是什么？界面是否完整（底部是否被截断）？",
+      "sha256": "7010db8a560eda68dd76262521de24f39384e06a0315763be387b2e967c87f20"
+    }
+  },
+  "analysis": {
+    "canvas": {
+      "width": 3120,
+      "height": 2080
+    },
+    "visible_components": [
+      {
+        "id": "component-1",
+        "name": "翻译设置弹窗",
+        "visual_evidence": "屏幕中央显示的白色模态窗口，标题为“翻译”，包含多个配置项。",
+        "component_candidates": [
+          {
+            "name": "Dialog",
+            "confidence": 0.95,
+            "reason": "作为覆盖在主界面之上的模态窗口，用于展示设置内容。"
+          }
+        ]
+      },
+      {
+        "id": "component-2",
+        "name": "默认服务下拉框",
+        "visual_evidence": "标签为“默认服务”，下方显示当前选中值为“小牛翻译”的输入区域。",
+        "component_candidates": [
+          {
+            "name": "Select",
+            "confidence": 0.9,
+            "reason": "用于从列表中选择默认翻译服务。"
+          }
+        ]
+      },
+      {
+        "id": "component-3",
+        "name": "源语言选择器",
+        "visual_evidence": "标签为“源语言”，当前显示值为“自动检测”的控件。",
+        "component_candidates": [
+          {
+            "name": "Select",
+            "confidence": 0.9,
+            "reason": "用于选择翻译的源语言。"
+          }
+        ]
+      },
+      {
+        "id": "component-4",
+        "name": "目标语言选择器",
+        "visual_evidence": "标签为“目标语言”，当前显示值为“中文（简体）”的控件。",
+        "component_candidates": [
+          {
+            "name": "Select",
+            "confidence": 0.9,
+            "reason": "用于选择翻译的目标语言。"
+          }
+        ]
+      },
+      {
+        "id": "component-5",
+        "name": "候选服务列表",
+        "visual_evidence": "标签为“候选服务”，下方列出了“谷歌翻译”、“必应翻译”等带有复选框的选项列表。",
+        "component_candidates": [
+          {
+            "name": "List",
+            "confidence": 0.85,
+            "reason": "展示多个可配置的翻译服务选项。"
+          },
+          {
+            "name": "Checkbox",
+            "confidence": 0.85,
+            "reason": "列表项前的方框用于启用或禁用特定服务。"
+          }
+        ]
+      },
+      {
+        "id": "component-6",
+        "name": "密钥输入框",
+        "visual_evidence": "标签为“密钥 *”，下方显示一串字符“71d32b...”的输入区域。",
+        "component_candidates": [
+          {
+            "name": "TextInput",
+            "confidence": 0.9,
+            "reason": "用于输入或显示 API 密钥文本。"
+          }
+        ]
+      },
+      {
+        "id": "component-7",
+        "name": "保存按钮",
+        "visual_evidence": "弹窗底部蓝色的长条形按钮，文字为“保存”。",
+        "component_candidates": [
+          {
+            "name": "Button",
+            "confidence": 0.95,
+            "reason": "用于提交表单并保存设置。"
+          }
+        ]
+      }
+    ],
+    "global_observations": [
+      "界面显示了一个翻译配置对话框，包含服务选择、语言设置、API 密钥输入及保存操作。",
+      "背景为文献阅读软件的主界面，左侧有分类目录，右侧有文档预览。"
+    ],
+    "uncertainties": []
+  }
+}

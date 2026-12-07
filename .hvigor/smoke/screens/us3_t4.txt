@@ -1,0 +1,106 @@
+﻿[0,0,3120,1955]
+  DecorBar#ContainerModalTitleRow [0,0,3120,70]
+    Image#enhanceAppIcon [37,16,75,54]
+    Text#enhanceAppLabel [97,17,197,53] "Citeora"
+  Stack#ContainerModalStack [0,70,3120,1955]
+    Stack [15,85,76,146] clickable
+    Row [76,84,407,149] clickable
+      Text [140,102,387,131] "New Category"
+    Row [435,84,792,149] clickable
+      Text [492,102,741,131] "Attention Is All You Need"
+      Stack [741,95,783,137] clickable
+    SymbolGlyph [2980,84,3045,149] clickable
+    Stack [3044,85,3105,146] clickable
+    Stack#collection_tree_root [0,161,494,1955]
+      Column [0,161,494,1955] clickable
+        Text [22,180,370,211] "文献库"
+        SymbolGlyph [370,170,421,220] clickable
+        SymbolGlyph [421,170,472,220] clickable
+        Row#root_library [15,229,479,305] clickable longClickable
+          Row [30,239,75,296] clickable
+          Text [120,252,432,283] "我的文库"
+          Text [432,246,464,288] "+" clickable
+        Row#col_reading [15,309,479,385] clickable longClickable
+          Text [162,332,464,363] "最近阅读"
+        Row#col_recent [15,389,479,465] clickable longClickable
+          Text [162,412,464,443] "最近添加"
+        Row#col_node_2 [15,468,479,544] clickable longClickable
+          Text [162,491,464,522] "New Category"
+        Row#col_node_3 [15,548,479,624] clickable longClickable
+          Text [162,571,464,602] "New Category分类C"
+        Row#col_node_1 [15,628,479,704] clickable longClickable
+          Text [162,651,464,682] "New Categ分类Aory"
+        Row#col_node_4 [15,708,479,784] clickable longClickable
+          Text [162,731,464,762] "AAANew Category"
+        Row#col_node_5 [15,788,479,864] clickable longClickable
+          Text [162,811,464,842] "New Category"
+        Row#col_unfiled [15,867,479,943] clickable longClickable
+          Text [162,890,464,921] "未分类"
+        Row#col_trash [15,947,479,1023] clickable longClickable
+          Text [162,970,464,1001] "回收站"
+        Row#root_subscriptions [15,1027,479,1103] clickable longClickable
+          Row [30,1037,75,1094] clickable
+          Text [120,1050,432,1081] "订阅 (1)"
+          Text [432,1044,464,1086] "+" clickable
+        Row#feed_node_1 [15,1107,479,1183] clickable longClickable
+          Text [162,1130,403,1161] "cs.AI updates on arXiv.org"
+          Text [410,1132,464,1158] "276"
+        Row#root_websites [15,1187,479,1263] clickable longClickable
+          Row [30,1197,75,1254] clickable
+          Text [120,1210,432,1241] "网站 (1)"
+          Text [432,1204,464,1246] "+" clickable
+        Row#website_node_1 [15,1266,479,1342] clickable longClickable
+          Text [162,1289,464,1320] "arXiv Attention Paper"
+    Stack#article_list_container [494,161,2512,1955]
+      Row [494,161,2512,237] longClickable
+        Text [524,181,2482,217] "New Category"
+      TextInput#localArticleSearchInput [524,243,2312,312] clickable longClickable scrollable
+      Button [2312,250,2418,304] "添加时间" clickable
+      Button [2418,250,2482,304] "排序" clickable
+      ListItem#local_article_1 [494,317,2512,393] longClickable
+        Row [494,317,2512,393] clickable
+          Text [524,342,1320,369] "Attention Is All You Need"
+          Text [1320,342,1718,369] "Ashish Vaswani, Noam Shazeer, Niki Parmar, Jakob Uszkoreit, Llion Jones, Aidan N. Gomez, Lukasz Kaiser, Illia Polosukhin"
+          Text [2315,342,2414,369] "2017"
+      Text [524,1920,536,1944] "1"
+      Text [536,1920,605,1944] " 篇文献"
+    Column [2527,176,2808,225] clickable
+      Text [2645,187,2691,214] "详情"
+    Column [2824,176,3105,225] clickable
+      Text [2942,187,2988,214] "笔记"
+    Scroll [2512,240,3120,1955] scrollable
+      Row [2542,270,3090,336] clickable
+        Text [2557,283,3016,323] "Attention Is All You Need" clickable longClickable
+        Text [3031,288,3075,318] "译" clickable
+      Text [2542,355,3090,382] "文献信息"
+      Text [2542,420,2656,447] "类型"
+      Text [2669,419,3081,448] "预印本" clickable longClickable
+      Text [2542,496,2656,523] "作者"
+      Text [2669,480,3081,538] "Ashish Vaswani, Noam Shazeer, Niki Parmar, Jakob Uszkoreit, Llion Jones, Aidan N. Gomez, Lukasz Kaiser, Illia Polosukhin" clickable longClickable
+      Text [2542,571,2656,598] "年份"
+      Text [2669,570,3081,599] "2017" clickable longClickable
+      Text [2542,646,2656,673] "DOI"
+      Text [2669,630,3013,688] "10.1007/978-3-031-84300-6_13" clickable longClickable
+      Text [3020,641,3081,677] "打开" clickable
+      Text [2542,727,2656,754] "URL"
+      Text [2669,711,3013,769] "https://arxiv.org/abs/1706.03762" clickable longClickable
+      Text [3020,722,3081,758] "打开" clickable
+      Text [2542,802,2656,829] "关键词"
+      Text [2669,801,3081,830] "cs.CL" clickable longClickable
+      Text [2542,864,3031,891] "摘要"
+      Text [3046,862,3090,892] "译" clickable
+      Row [2542,899,3090,1955] clickable
+        Text [2557,914,3075,1940] "The dominant sequence transduction models are based on complex recurrent or convolutional neural networks in an encoder-decoder configuration. The best performing models also connect the encoder and decoder through an attention mechanism. We propose a new simple network architecture, the Transformer, based solely on attention mechanisms, dispensing with recurrence and convolutions entirely. Experiments on two machine translation tasks show these models to be superior in quality while being more parallelizable and requiring significantly less time to train. Our model achieves 28.4 BLEU on the WMT 2014 English-to-German translation task, improving over the existing best results, including ensembles by over 2 BLEU. On the WMT 2014 English-to-French translation task, our model establishes a new single-model state-of-the-art BLEU score of 41.8 after training for 3.5 days on eight GPUs, a small fraction of the training costs of the best models from the literature. We show that the Transformer generalizes well to other tasks by applying it successfully to English constituency parsing both with large and limited training data." clickable longClickable
+    Dialog [0,70,3120,1955] clickable
+      Text [1096,785,1211,818] "翻译结果"
+      Text [1096,821,1311,843] "Attention Is All You Need"
+      Row [1979,787,2032,841] clickable
+        Text [1995,793,2017,835] "✕"
+      Text [1507,929,1614,960] "翻译失败"
+      Text [1112,979,2009,1027] "Request error: 400 (https://edge.microsoft.com/translate/translatetext?from=auto&to=zh-CN&isEnterpriseClient=false)"
+      Text [1507,1053,1613,1107] "重试" clickable
+      Text [1938,1190,2028,1240] "关闭" clickable
+  Row#containerModalButtonRowId [2855,0,3120,70]
+    Button#EnhanceMaximizeBtn [2877,9,2930,62] clickable longClickable
+    Button#EnhanceMinimizeBtn [2953,9,3006,62] clickable
+    Button#EnhanceCloseBtn [3029,9,3082,62] clickable

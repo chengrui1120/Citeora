@@ -1,0 +1,139 @@
+{
+  "schemaVersion": 2,
+  "status": "ok",
+  "producer": {
+    "tool": "recognize_ui_components",
+    "model": "Qwen3_5_397B_A17B_w8a8_single",
+    "invocationId": "51c29739-2f0d-46aa-a659-602e1fda0850",
+    "createdAt": "2026-11-17T05:50:21.588Z"
+  },
+  "inputs": {
+    "image": {
+      "path": ".hvigor/smoke/screens/us2_pdf_view.png",
+      "sha256": "44904f8e7bbd4b6da9470ca8eff5424c395610fc7b0e895b7ce63faf907e7b9b"
+    },
+    "requirements": {
+      "text": "这是 HarmonyOS 应用中 pdf.js 渲染的论文 PDF 截图（3120x2080 平板）。请告诉我：1) PDF 正文第一页中 Abstract（摘要）段落文字的起始位置坐标（第一行文字 \"The dominant sequence transduction models...\" 的起止像素坐标，包括 x 和 y）2) 论文标题 \"Attention Is All You Need\" 在屏幕上的坐标 3) 页面整体可用文字区域的边界（左右上下像素范围）。我需要精确的像素坐标来模拟鼠标拖选这段文字。",
+      "sha256": "cf8573a668694cdae8a2ebe2d9c42f4edab011950212a0f40f2c3fcf87ef5e0a"
+    }
+  },
+  "analysis": {
+    "canvas": {
+      "width": 3120,
+      "height": 2080
+    },
+    "visible_components": [
+      {
+        "id": "component-1",
+        "name": "侧边栏导航树",
+        "visual_evidence": "左侧区域包含'文献库'、'我的文库'、'New Category'等层级列表项，带有折叠/展开箭头图标。",
+        "component_candidates": [
+          {
+            "name": "Tree",
+            "confidence": 0.9,
+            "reason": "用于展示具有层级关系的文件夹和文件列表，支持展开和折叠操作。"
+          }
+        ]
+      },
+      {
+        "id": "component-2",
+        "name": "顶部工具栏",
+        "visual_evidence": "屏幕顶部包含'New Category'标签页、PDF文件名标签、以及一排功能图标（如刷新、设置、视图切换、缩放控制等）。",
+        "component_candidates": [
+          {
+            "name": "Row",
+            "confidence": 0.9,
+            "reason": "用于水平排列多个操作按钮和标签页组件。"
+          },
+          {
+            "name": "Tabs",
+            "confidence": 0.8,
+            "reason": "顶部显示'New Category'和'Attention Is All You...'标签，符合Tabs组件特征。"
+          }
+        ]
+      },
+      {
+        "id": "component-3",
+        "name": "PDF 文档查看器",
+        "visual_evidence": "屏幕中央占据主要区域，显示论文'Attention Is All You Need'的标题、作者列表、摘要标题及红色版权声明文本。",
+        "component_candidates": [
+          {
+            "name": "Web",
+            "confidence": 0.85,
+            "reason": "在ArkUI中渲染PDF通常使用Web组件加载pdf.js等库，或者使用自定义的PDF渲染组件。"
+          },
+          {
+            "name": "Scroll",
+            "confidence": 0.8,
+            "reason": "文档内容显然支持垂直滚动查看。"
+          }
+        ]
+      },
+      {
+        "id": "component-4",
+        "name": "分页控制器",
+        "visual_evidence": "工具栏右侧显示'1 / 15'数字及左右箭头，用于切换PDF页码。",
+        "component_candidates": [
+          {
+            "name": "Stepper",
+            "confidence": 0.7,
+            "reason": "用于数值的增减操作，此处用于页码切换。"
+          },
+          {
+            "name": "Row",
+            "confidence": 0.9,
+            "reason": "由文本和按钮组成的水平布局。"
+          }
+        ]
+      },
+      {
+        "id": "component-5",
+        "name": "底部任务栏 (Dock)",
+        "visual_evidence": "屏幕最底部显示一排应用程序图标（如启动器、文件夹、设置、Citeora图标等）以及右侧的系统状态信息（时间、输入法、音量等）。",
+        "component_candidates": [
+          {
+            "name": "Row",
+            "confidence": 0.9,
+            "reason": "水平排列应用图标。"
+          },
+          {
+            "name": "Image",
+            "confidence": 0.9,
+            "reason": "用于显示各个应用的图标。"
+          }
+        ]
+      },
+      {
+        "id": "component-6",
+        "name": "文本内容 (标题/作者/摘要)",
+        "visual_evidence": "文档区域内清晰可见'Attention Is All You Need'大标题、多列排版的作者姓名及邮箱、以及底部的'Abstract'标题。",
+        "component_candidates": [
+          {
+            "name": "Text",
+            "confidence": 0.95,
+            "reason": "用于显示文档中的静态文本内容。"
+          },
+          {
+            "name": "Column",
+            "confidence": 0.8,
+            "reason": "作者列表和摘要部分通常采用垂直布局。"
+          },
+          {
+            "name": "Grid",
+            "confidence": 0.8,
+            "reason": "作者信息呈现明显的多列网格布局特征。"
+          }
+        ]
+      }
+    ],
+    "global_observations": [
+      "界面整体呈现典型的桌面端文献管理软件布局，左侧为资源管理器风格的导航，右侧为主内容预览区。",
+      "应用运行在平板设备上，底部保留了类似macOS或HarmonyOS桌面的Dock栏。",
+      "PDF渲染区域包含非标准的红色版权声明叠加层。"
+    ],
+    "uncertainties": [
+      "无法确定PDF渲染具体使用的是原生组件还是通过Web组件嵌入的pdf.js，视觉上表现为文档查看器。",
+      "底部Dock栏是操作系统层级还是应用内嵌层级无法完全从单张截图确定，但通常视为系统UI。"
+    ]
+  }
+}

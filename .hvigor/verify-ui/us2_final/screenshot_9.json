@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 2,
+  "status": "ok",
+  "producer": {
+    "tool": "recognize_ui_components",
+    "model": "Qwen3_5_397B_A17B_w8a8_single",
+    "invocationId": "b95ff972-5e56-4c00-84bb-f6bd6a61b452",
+    "createdAt": "2026-11-17T10:02:06.906Z"
+  },
+  "inputs": {
+    "image": {
+      "path": ".hvigor/verify-ui/us2_final/screenshot_9.jpeg",
+      "sha256": "2d97de464b8e7f629e58e9559cd54a28e100a5e84ef2aa5a56dd5d3ff11d0a60"
+    },
+    "requirements": {
+      "text": "这是手机 PDF 阅读器选中文本后的截图。请描述：1) PDF 文本中是否有蓝色/浅蓝色选区高亮（跨多个单词）？2) 屏幕右侧是否出现悬浮翻译面板卡片？3) 面板内是否有：标题（如\"翻译\"）、选中的英文原文、中文译文（或翻译中/失败提示）、复制/重试/关闭按钮？请逐项确认并描述面板内容细节。",
+      "sha256": "32eb13db2de1346a179512bd8db60592f9d140f4e6da87224b0deae5621b6665"
+    }
+  },
+  "analysis": {
+    "canvas": {
+      "width": 877,
+      "height": 1888
+    },
+    "visible_components": [
+      {
+        "id": "component-1",
+        "name": "翻译结果弹窗",
+        "visual_evidence": "屏幕右侧悬浮的白色卡片，包含标题“翻译结果”、原文“convolutional”、红色错误提示“翻译失败”及详细错误信息。",
+        "component_candidates": [
+          {
+            "name": "Popup",
+            "confidence": 0.9,
+            "reason": "该组件悬浮于文档内容之上，包含标题、内容和关闭按钮，符合 Popup 或 Dialog 的视觉特征。"
+          }
+        ]
+      },
+      {
+        "id": "component-2",
+        "name": "文本选区高亮",
+        "visual_evidence": "文档正文中有一段被浅蓝色背景覆盖的文本，两端有蓝色的圆形拖拽手柄。",
+        "component_candidates": [
+          {
+            "name": "TextSelection",
+            "confidence": 0.95,
+            "reason": "这是典型的文本选择交互状态，蓝色背景和拖拽手柄是 TextSelection 组件的标准表现。"
+          }
+        ]
+      },
+      {
+        "id": "component-3",
+        "name": "操作工具栏",
+        "visual_evidence": "位于选区下方的白色圆角长条，包含“复制”、“全选”、“翻译”、“分享”、“搜索”等文本按钮。",
+        "component_candidates": [
+          {
+            "name": "Toolbar",
+            "confidence": 0.9,
+            "reason": "该组件提供了一组针对当前选中文本的操作选项，布局为水平排列，符合 Toolbar 的定义。"
+          }
+        ]
+      },
+      {
+        "id": "component-4",
+        "name": "重试按钮",
+        "visual_evidence": "位于翻译弹窗右下角的灰色按钮，文字为“重试”。",
+        "component_candidates": [
+          {
+            "name": "Button",
+            "confidence": 0.95,
+            "reason": "标准的点击交互元素，用于触发重试操作。"
+          }
+        ]
+      },
+      {
+        "id": "component-5",
+        "name": "关闭按钮",
+        "visual_evidence": "位于翻译弹窗右上角的“关闭”文本。",
+        "component_candidates": [
+          {
+            "name": "Text",
+            "confidence": 0.8,
+            "reason": "视觉上为文本，但在弹窗中通常作为关闭功能的触发器，可能包裹在 Clickable 容器中。"
+          }
+        ]
+      },
+      {
+        "id": "component-6",
+        "name": "PDF 文档内容",
+        "visual_evidence": "背景中显示的学术论文页面，包含标题、作者、摘要和正文段落。",
+        "component_candidates": [
+          {
+            "name": "XComponent",
+            "confidence": 0.8,
+            "reason": "PDF 渲染通常依赖原生引擎或第三方库，在 ArkUI 中常通过 XComponent 进行承载和渲染。"
+          }
+        ]
+      }
+    ],
+    "global_observations": [
+      "界面处于 PDF 阅读器的文本选择模式。",
+      "用户尝试对选中的英文文本进行翻译，但操作因网络超时而失败。",
+      "界面包含顶部导航栏（显示“我的文库”）和底部文档滚动区域。"
+    ],
+    "uncertainties": []
+  }
+}

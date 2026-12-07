@@ -1,0 +1,113 @@
+{
+  "schemaVersion": 2,
+  "status": "ok",
+  "producer": {
+    "tool": "recognize_ui_components",
+    "model": "Qwen3_5_397B_A17B_w8a8_single",
+    "invocationId": "a685b416-8558-44fb-b336-2da2ee16b511",
+    "createdAt": "2026-11-17T08:03:49.864Z"
+  },
+  "inputs": {
+    "image": {
+      "path": ".hvigor/verify-ui/us2_sel_try2.png",
+      "sha256": "c9f58bd804c14d86ed9266eb48a2dca9b5c9c704e68b2a774762e68a97df6acd"
+    },
+    "requirements": {
+      "text": "请描述此截图：1) PDF 页面摘要区域是否出现了反白/蓝色高亮的选中文字？2) 屏幕右侧是否出现了悬浮翻译面板（标题\"翻译\"、原文区、译文区、复制/重试按钮）？若出现请详细描述面板内容（标题栏、原文文字、译文内容、按钮）。3) 面板出现的位置（是否覆盖在 PDF 右侧、是否悬浮不压缩 PDF 宽度）。4) 是否出现旧版选区浮条（解释/翻译/概括横条按钮）或底部翻译面板？",
+      "sha256": "fd68716245b575a4fbee63da3fe42c7d7bd1de890bf4f2b020b600459ffef285"
+    }
+  },
+  "analysis": {
+    "canvas": {
+      "width": 3120,
+      "height": 2080
+    },
+    "visible_components": [
+      {
+        "id": "component-1",
+        "name": "侧边导航栏",
+        "visual_evidence": "屏幕左侧的垂直区域，包含'文献库'、'我的文库'、'New Category'等文件夹列表，以及'订阅'和'网站'分组。",
+        "component_candidates": [
+          {
+            "name": "NavigationDrawer",
+            "confidence": 0.9,
+            "reason": "用于展示应用的主要导航结构和层级目录，符合侧边抽屉导航的特征。"
+          },
+          {
+            "name": "List",
+            "confidence": 0.8,
+            "reason": "侧边栏内部由多个列表项（ListItem）组成，用于展示文件夹和文档列表。"
+          }
+        ]
+      },
+      {
+        "id": "component-2",
+        "name": "顶部工具栏",
+        "visual_evidence": "屏幕顶部的水平条，包含'New Category'标签页、PDF阅读器的缩放、高亮、文本选择等图标按钮。",
+        "component_candidates": [
+          {
+            "name": "Toolbar",
+            "confidence": 0.9,
+            "reason": "位于页面顶部，承载了当前视图的操作按钮和状态信息（如页码）。"
+          },
+          {
+            "name": "Tabs",
+            "confidence": 0.8,
+            "reason": "顶部显示了'New Category'和'Attention Is All You...'的标签页切换结构。"
+          }
+        ]
+      },
+      {
+        "id": "component-3",
+        "name": "PDF 文档查看区",
+        "visual_evidence": "屏幕中央占据主要面积的区域，显示了论文标题'Attention Is All You Need'、作者列表、红色版权声明文字以及底部的'Abstract'标题。",
+        "component_candidates": [
+          {
+            "name": "PdfView",
+            "confidence": 0.95,
+            "reason": "专门用于渲染和展示PDF文档内容的组件，支持缩放和滚动。"
+          },
+          {
+            "name": "Scroll",
+            "confidence": 0.8,
+            "reason": "文档内容显然超出了当前可视区域，需要滚动容器支持。"
+          }
+        ]
+      },
+      {
+        "id": "component-4",
+        "name": "页码指示器",
+        "visual_evidence": "工具栏中间显示的'1 / 15'文本，表示当前页码和总页数。",
+        "component_candidates": [
+          {
+            "name": "Text",
+            "confidence": 0.9,
+            "reason": "简单的文本展示组件。"
+          }
+        ]
+      },
+      {
+        "id": "component-5",
+        "name": "底部任务栏 (Dock)",
+        "visual_evidence": "屏幕最底部的横条，包含多个应用程序图标（如Finder, Launchpad, 设置等）以及右侧的时间和系统状态图标。",
+        "component_candidates": [
+          {
+            "name": "Row",
+            "confidence": 0.8,
+            "reason": "图标水平排列，通常使用行布局容器。"
+          },
+          {
+            "name": "Image",
+            "confidence": 0.9,
+            "reason": "用于显示各个应用程序的图标。"
+          }
+        ]
+      }
+    ],
+    "global_observations": [
+      "界面呈现典型的桌面端文献管理或PDF阅读软件布局，采用左侧导航、右侧内容的经典分栏结构。",
+      "顶部存在标准的窗口控制按钮（最小化、关闭等）和菜单栏区域。"
+    ],
+    "uncertainties": []
+  }
+}

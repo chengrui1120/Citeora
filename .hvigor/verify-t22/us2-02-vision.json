@@ -1,0 +1,103 @@
+{
+  "schemaVersion": 2,
+  "status": "ok",
+  "producer": {
+    "tool": "recognize_ui_components",
+    "model": "Qwen3_5_397B_A17B_w8a8_single",
+    "invocationId": "94f18e35-d6e0-4234-b3e6-d6eeb8fb5ad3",
+    "createdAt": "2026-11-18T13:05:04.022Z"
+  },
+  "inputs": {
+    "image": {
+      "path": ".hvigor/verify-t22/us2-02.png",
+      "sha256": "590a93f41a12949b623aef4a967b2734bac2be5000285f1929e88a1a9eefe7cc"
+    },
+    "requirements": {
+      "text": "这是 HarmonyOS 文献管理应用的截图。请回答：1) 主内容区（右侧）当前显示什么视图？是浏览器（含二级标签条）还是 RSS 文章列表？2) 如果是文章列表，请列出前几条文章标题，以及顶部一级标签栏当前活动标签名称。3) 主内容区顶部是否有浏览器二级标签条（\"Attention Is All You Need\"等小标签）？",
+      "sha256": "bdd27fe79f25f173565456e086d1fb43e0f60940194be87bb56a8ebf92557654"
+    }
+  },
+  "analysis": {
+    "canvas": {
+      "width": 3120,
+      "height": 2080
+    },
+    "visible_components": [
+      {
+        "id": "component-1",
+        "name": "侧边导航栏",
+        "visual_evidence": "界面左侧包含'文献库'、'我的文库'、'订阅'等分类的树状列表结构。",
+        "component_candidates": [
+          {
+            "name": "NavigationDrawer",
+            "confidence": 0.9,
+            "reason": "用于展示应用的主导航菜单和层级结构。"
+          },
+          {
+            "name": "Tree",
+            "confidence": 0.8,
+            "reason": "用于展示具有层级关系的文件夹或分类列表。"
+          }
+        ]
+      },
+      {
+        "id": "component-2",
+        "name": "顶部标签页栏",
+        "visual_evidence": "界面顶部显示有'cs.AI updates on ...'和'Attention Is All You ...'两个可切换的标签页。",
+        "component_candidates": [
+          {
+            "name": "Tabs",
+            "confidence": 0.95,
+            "reason": "用于在顶部实现多标签页切换功能。"
+          }
+        ]
+      },
+      {
+        "id": "component-3",
+        "name": "文章列表",
+        "visual_evidence": "主内容区域显示包含'标题'、'作者'、'日期'列头的表格化数据列表，列出了多篇论文。",
+        "component_candidates": [
+          {
+            "name": "List",
+            "confidence": 0.9,
+            "reason": "用于展示垂直滚动的长列表数据。"
+          },
+          {
+            "name": "Table",
+            "confidence": 0.85,
+            "reason": "用于展示具有明确列头（标题、作者、日期）的结构化数据。"
+          }
+        ]
+      },
+      {
+        "id": "component-4",
+        "name": "操作按钮",
+        "visual_evidence": "右上角可见'刷新'和'全部标记已读'的文本按钮。",
+        "component_candidates": [
+          {
+            "name": "Button",
+            "confidence": 0.95,
+            "reason": "用于触发刷新或标记操作。"
+          }
+        ]
+      },
+      {
+        "id": "component-5",
+        "name": "底部状态栏",
+        "visual_evidence": "界面最底部显示'200 篇文献 滚动到底部继续加载'的提示文字。",
+        "component_candidates": [
+          {
+            "name": "Text",
+            "confidence": 0.9,
+            "reason": "用于显示简单的状态文本信息。"
+          }
+        ]
+      }
+    ],
+    "global_observations": [
+      "界面采用典型的三栏式布局：左侧为导航，顶部为标签切换，中间为主内容区。",
+      "整体风格简洁，符合桌面端文献管理应用的特征。"
+    ],
+    "uncertainties": []
+  }
+}

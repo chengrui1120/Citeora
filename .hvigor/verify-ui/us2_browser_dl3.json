@@ -1,0 +1,109 @@
+{
+  "schemaVersion": 2,
+  "status": "ok",
+  "producer": {
+    "tool": "recognize_ui_components",
+    "model": "Qwen3_5_397B_A17B_w8a8_single",
+    "invocationId": "f045c9ac-b3f1-44e4-a40d-3e7916587199",
+    "createdAt": "2026-11-17T09:17:39.280Z"
+  },
+  "inputs": {
+    "image": {
+      "path": ".hvigor/verify-ui/us2_browser_dl3.png",
+      "sha256": "be063407e93277c21ffd52d0c84a5325f3ce05fcde451a0254af7286c3a389dc"
+    },
+    "requirements": {
+      "text": "屏幕上是否有下载进度条、下载完成横幅、\"已下载\"提示、或任何关于 1706.03762.pdf 文件下载状态的信息？地址栏附近或屏幕任何位置是否有下载图标变化？请描述屏幕完整状态。",
+      "sha256": "0821308cf98da00b4b0c66ffe11a8e8a097871e02060757007895b08c48b0725"
+    }
+  },
+  "analysis": {
+    "canvas": {
+      "width": 1316,
+      "height": 2832
+    },
+    "visible_components": [
+      {
+        "id": "component-1",
+        "name": "地址栏",
+        "visual_evidence": "屏幕顶部显示 'arxiv.org' 的输入框，左侧有锁图标，右侧有刷新图标。",
+        "component_candidates": [
+          {
+            "name": "TextInput",
+            "confidence": 0.9,
+            "reason": "用于显示和编辑 URL 地址，通常配合图标使用。"
+          }
+        ]
+      },
+      {
+        "id": "component-2",
+        "name": "PDF 阅读器工具栏",
+        "visual_evidence": "深色背景条，包含左侧菜单图标、中间页码 '1 / 15' 和右侧下载图标。",
+        "component_candidates": [
+          {
+            "name": "Row",
+            "confidence": 0.95,
+            "reason": "水平排列的工具栏布局，包含多个功能图标和文本。"
+          },
+          {
+            "name": "Button",
+            "confidence": 0.9,
+            "reason": "工具栏中的图标（如下载、菜单）通常作为按钮处理。"
+          }
+        ]
+      },
+      {
+        "id": "component-3",
+        "name": "PDF 文档内容区域",
+        "visual_evidence": "屏幕中央占据主要区域，显示 'Attention Is All You Need' 论文的第一页内容。",
+        "component_candidates": [
+          {
+            "name": "PdfView",
+            "confidence": 0.95,
+            "reason": "专门用于渲染和显示 PDF 文档内容的组件。"
+          }
+        ]
+      },
+      {
+        "id": "component-4",
+        "name": "页面缩略图列表",
+        "visual_evidence": "屏幕左侧垂直排列的文档页面预览图，当前页高亮显示，下方有页码 '1', '2', '3' 等。",
+        "component_candidates": [
+          {
+            "name": "List",
+            "confidence": 0.9,
+            "reason": "垂直滚动的列表，展示多个相似的缩略图项。"
+          },
+          {
+            "name": "LazyForEach",
+            "confidence": 0.85,
+            "reason": "用于高效渲染长列表中的缩略图数据。"
+          }
+        ]
+      },
+      {
+        "id": "component-5",
+        "name": "底部导航栏",
+        "visual_evidence": "屏幕最底部的白色区域，包含后退、前进、主页、标签页计数和菜单图标。",
+        "component_candidates": [
+          {
+            "name": "Tabs",
+            "confidence": 0.8,
+            "reason": "底部导航通常由 Tabs 组件实现，或者是一个自定义的 Row 布局。"
+          },
+          {
+            "name": "Row",
+            "confidence": 0.9,
+            "reason": "水平排列的导航图标布局。"
+          }
+        ]
+      }
+    ],
+    "global_observations": [
+      "界面是一个典型的移动端 PDF 阅读器或浏览器内置 PDF 查看器。",
+      "左侧为缩略图导航，右侧为主阅读区，顶部为地址栏，底部为浏览器导航控制。",
+      "当前显示的是 arXiv 论文 'Attention Is All You Need' (1706.03762) 的第 1 页，共 15 页。"
+    ],
+    "uncertainties": []
+  }
+}

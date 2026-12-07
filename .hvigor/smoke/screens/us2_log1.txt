@@ -1,0 +1,107 @@
+﻿11-17 13:58:11.643 21360 21360 I A04500/chromium: [arkweb_input_router_impl_utils.cc:97] InputRouterImpl::FilterAndSendWebInputEvent type=GestureTapCancel
+11-17 13:58:11.643 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:4
+11-17 13:58:11.643 21360 21360 I A04500/chromium: [arkweb_input_router_impl_utils.cc:97] InputRouterImpl::FilterAndSendWebInputEvent type=GestureLongTap
+11-17 13:58:11.643 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 13:58:11.646 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:1
+11-17 13:58:20.696 21360 21360 I A04500/chromium: [browser_accessibility_manager_ohos.cc:173] BrowserAccessibilityManagerOHOS::DispatchEvent accessibilityId 1, eventType 2048, argument 
+11-17 13:58:20.698 21360 21360 I A04500/chromium: [browser_accessibility_manager_ohos.cc:173] BrowserAccessibilityManagerOHOS::DispatchEvent accessibilityId 247, eventType 8192, argument 
+11-17 13:58:20.908 21360 21360 I A04500/chromium: [browser_accessibility_manager_ohos.cc:173] BrowserAccessibilityManagerOHOS::DispatchEvent accessibilityId 1, eventType 2048, argument 
+11-17 13:59:18.351 21360 27850 I A04500/chromium: [network_quality_estimator_nweb_ex.cc:35] [WebNetwork] NetworkQualityEstimator NQE:0ms,0ms,0kbps,Offline
+11-17 14:02:43.357 21360 21360 I A04500/chromium: [nweb_impl.cc:2024] NWebImpl::OnTouchPress id=0, from_overlay=0, nweb_id = 1
+11-17 14:02:43.358 21360 21360 I A04500/cef: [motion_event_osr.cc:205] CefMotionEventOSR::UpdateCachedAction actiontype=0 pointercount=1 touchtype=1
+11-17 14:02:43.361 21360 21360 I A04500/chromium: [arkweb_input_router_impl_utils.cc:97] InputRouterImpl::FilterAndSendWebInputEvent type=TouchStart
+11-17 14:02:43.408 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:02:43.414 21360 21360 I A04500/chromium: [arkweb_input_router_impl_utils.cc:97] InputRouterImpl::FilterAndSendWebInputEvent type=GestureTapDown
+11-17 14:02:43.414 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:4
+11-17 14:02:43.511 21360 21360 I A04500/chromium: [arkweb_input_router_impl_utils.cc:97] InputRouterImpl::FilterAndSendWebInputEvent type=GestureShowPress
+11-17 14:02:43.512 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:4
+11-17 14:02:43.572 21360 21360 I A04500/chromium: [gesture_detector.cc:566] GestureDetector::OnCreateOverlayTimeout
+11-17 14:02:43.572 21360 21360 I A04500/chromium: [arkweb_input_router_impl_utils.cc:97] InputRouterImpl::FilterAndSendWebInputEvent type=GestureCreateOverlay
+11-17 14:02:43.576 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:1
+11-17 14:02:43.820 21360 21360 I A04500/chromium: [arkweb_input_router_impl_utils.cc:97] InputRouterImpl::FilterAndSendWebInputEvent type=GestureShortPress
+11-17 14:02:43.843 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:2
+11-17 14:02:43.917 21360 21360 I A04500/chromium: [arkweb_input_router_impl_utils.cc:97] InputRouterImpl::FilterAndSendWebInputEvent type=GestureLongPress
+11-17 14:02:43.917 21360 21360 I A04500/chromium: [gesture_detector.cc:559] DragDrop GestureDetector::OnDragLongPressTimeout
+11-17 14:02:43.917 21360 21360 I A04500/chromium: [gesture_provider.cc:680] DragDrop GestureDetector::OnDragLongPress 
+11-17 14:02:43.917 21360 21360 I A04500/chromium: [arkweb_input_router_impl_utils.cc:97] InputRouterImpl::FilterAndSendWebInputEvent type=GestureDragLongPress
+11-17 14:02:43.937 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:2
+11-17 14:02:43.937 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1207] OnTextSelectionChanged selected_text is null
+11-17 14:02:43.939 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:2
+11-17 14:02:44.846 21360 21360 I A04500/chromium: [nweb_impl.cc:2050] NWebImpl::OnTouchRelease id=0, from_overlay=0, nweb_id = 1
+11-17 14:02:44.846 21360 21360 I A04500/chromium: [nweb_event_handler.cc:140] NWebEventHandler::OnTouchRelease
+11-17 14:02:44.847 21360 21360 I A04500/cef: [motion_event_osr.cc:205] CefMotionEventOSR::UpdateCachedAction actiontype=1 pointercount=1 touchtype=0
+11-17 14:02:44.847 21360 21360 I A04500/cef: [arkweb_touch_selection_controller_client_osr_ext.cc:296] Selection Event Value = 11, handles_hidden_by_selection_ui = 0, quick_menu_requested_ = 0
+11-17 14:02:44.847 21360 21360 I A04500/cef: [arkweb_touch_selection_controller_client_osr_ext.cc:488] Current Quick Menu IS Not Showing
+11-17 14:02:44.847 21360 21360 I A04500/chromium: [arkweb_input_router_impl_utils.cc:97] InputRouterImpl::FilterAndSendWebInputEvent type=TouchEnd
+11-17 14:02:44.850 21360 21360 I A04500/chromium: [nweb_delegate.cc:3739] DragDrop event SendDragEvent cancel webId:1
+11-17 14:02:44.855 21360 21360 I A04500/chromium: [arkweb_input_router_impl_utils.cc:97] InputRouterImpl::FilterAndSendWebInputEvent type=GestureTapCancel
+11-17 14:02:44.855 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:4
+11-17 14:02:44.855 21360 21360 I A04500/chromium: [arkweb_input_router_impl_utils.cc:97] InputRouterImpl::FilterAndSendWebInputEvent type=GestureLongTap
+11-17 14:02:44.855 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:02:44.865 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:1
+11-17 14:03:02.360 21360 21360 I A04500/chromium: [browser_accessibility_manager_ohos.cc:173] BrowserAccessibilityManagerOHOS::DispatchEvent accessibilityId 1, eventType 2048, argument 
+11-17 14:03:02.361 21360 21360 I A04500/chromium: [browser_accessibility_manager_ohos.cc:173] BrowserAccessibilityManagerOHOS::DispatchEvent accessibilityId 198, eventType 8192, argument 
+11-17 14:03:02.569 21360 21360 I A04500/chromium: [browser_accessibility_manager_ohos.cc:173] BrowserAccessibilityManagerOHOS::DispatchEvent accessibilityId 1, eventType 2048, argument 
+11-17 14:04:31.591 21360 21360 I A04500/chromium: [nweb_impl.cc:2024] NWebImpl::OnTouchPress id=0, from_overlay=0, nweb_id = 1
+11-17 14:04:31.591 21360 21360 I A04500/cef: [motion_event_osr.cc:205] CefMotionEventOSR::UpdateCachedAction actiontype=0 pointercount=1 touchtype=1
+11-17 14:04:31.593 21360 21360 I A04500/chromium: [arkweb_input_router_impl_utils.cc:97] InputRouterImpl::FilterAndSendWebInputEvent type=TouchStart
+11-17 14:04:31.613 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:04:31.613 21360 21360 I A04500/chromium: [arkweb_input_router_impl_utils.cc:97] InputRouterImpl::FilterAndSendWebInputEvent type=GestureTapDown
+11-17 14:04:31.613 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:4
+11-17 14:04:31.699 21360 21360 I A04500/chromium: [nweb_impl.cc:2050] NWebImpl::OnTouchRelease id=0, from_overlay=0, nweb_id = 1
+11-17 14:04:31.699 21360 21360 I A04500/chromium: [nweb_event_handler.cc:140] NWebEventHandler::OnTouchRelease
+11-17 14:04:31.699 21360 21360 I A04500/cef: [motion_event_osr.cc:205] CefMotionEventOSR::UpdateCachedAction actiontype=1 pointercount=1 touchtype=0
+11-17 14:04:31.701 21360 21360 I A04500/cef: [arkweb_touch_selection_controller_client_osr_ext.cc:296] Selection Event Value = 11, handles_hidden_by_selection_ui = 0, quick_menu_requested_ = 0
+11-17 14:04:31.701 21360 21360 I A04500/cef: [arkweb_touch_selection_controller_client_osr_ext.cc:488] Current Quick Menu IS Not Showing
+11-17 14:04:31.702 21360 21360 I A04500/chromium: [arkweb_input_router_impl_utils.cc:97] InputRouterImpl::FilterAndSendWebInputEvent type=TouchEnd
+11-17 14:04:31.706 21360 21360 I A04500/chromium: [arkweb_input_router_impl_utils.cc:97] InputRouterImpl::FilterAndSendWebInputEvent type=GestureShowPress
+11-17 14:04:31.706 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:4
+11-17 14:04:31.706 21360 21360 I A04500/chromium: [arkweb_input_router_impl_utils.cc:97] InputRouterImpl::FilterAndSendWebInputEvent type=GestureTap
+11-17 14:04:31.706 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:04:31.713 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:2
+11-17 14:04:31.932 21360 21360 I A04500/chromium: [nweb_impl.cc:2024] NWebImpl::OnTouchPress id=0, from_overlay=0, nweb_id = 1
+11-17 14:04:31.933 21360 21360 I A04500/cef: [motion_event_osr.cc:205] CefMotionEventOSR::UpdateCachedAction actiontype=0 pointercount=1 touchtype=1
+11-17 14:04:31.933 21360 21360 I A04500/chromium: [arkweb_input_router_impl_utils.cc:97] InputRouterImpl::FilterAndSendWebInputEvent type=TouchStart
+11-17 14:04:31.952 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:04:31.952 21360 21360 I A04500/chromium: [arkweb_input_router_impl_utils.cc:97] InputRouterImpl::FilterAndSendWebInputEvent type=GestureTapDown
+11-17 14:04:31.953 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:4
+11-17 14:04:32.007 21360 21360 I A04500/chromium: [nweb_impl.cc:2050] NWebImpl::OnTouchRelease id=0, from_overlay=0, nweb_id = 1
+11-17 14:04:32.007 21360 21360 I A04500/chromium: [nweb_event_handler.cc:140] NWebEventHandler::OnTouchRelease
+11-17 14:04:32.008 21360 21360 I A04500/cef: [motion_event_osr.cc:205] CefMotionEventOSR::UpdateCachedAction actiontype=1 pointercount=1 touchtype=0
+11-17 14:04:32.008 21360 21360 I A04500/cef: [arkweb_touch_selection_controller_client_osr_ext.cc:296] Selection Event Value = 11, handles_hidden_by_selection_ui = 0, quick_menu_requested_ = 0
+11-17 14:04:32.008 21360 21360 I A04500/cef: [arkweb_touch_selection_controller_client_osr_ext.cc:488] Current Quick Menu IS Not Showing
+11-17 14:04:32.008 21360 21360 I A04500/chromium: [arkweb_input_router_impl_utils.cc:97] InputRouterImpl::FilterAndSendWebInputEvent type=TouchEnd
+11-17 14:04:32.015 21360 21360 I A04500/chromium: [arkweb_input_router_impl_utils.cc:97] InputRouterImpl::FilterAndSendWebInputEvent type=GestureShowPress
+11-17 14:04:32.015 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:4
+11-17 14:04:32.015 21360 21360 I A04500/chromium: [arkweb_input_router_impl_utils.cc:97] InputRouterImpl::FilterAndSendWebInputEvent type=GestureTap
+11-17 14:04:32.016 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:3
+11-17 14:04:32.020 21360 21360 I A04500/cef: [arkweb_render_widget_host_view_osr_ext.cc:1693] ArkWebRenderWidgetHostViewOSRExt::GestureEventAck ack_result:2
+11-17 14:04:40.355 21360 21360 I A04500/chromium: [browser_accessibility_manager_ohos.cc:173] BrowserAccessibilityManagerOHOS::DispatchEvent accessibilityId 1, eventType 2048, argument 
+11-17 14:04:40.358 21360 21360 I A04500/chromium: [browser_accessibility_manager_ohos.cc:173] BrowserAccessibilityManagerOHOS::DispatchEvent accessibilityId 198, eventType 8192, argument 
+11-17 14:04:40.565 21360 21360 I A04500/chromium: [browser_accessibility_manager_ohos.cc:173] BrowserAccessibilityManagerOHOS::DispatchEvent accessibilityId 1, eventType 2048, argument 
+11-17 14:04:42.797 21360 21411 E C02d06/XCollie: Failed to open file: /sys/power/last_sr
+11-17 14:04:45.799 21360 21411 E C02d06/XCollie: Failed to open file: /sys/power/last_sr
+11-17 14:04:48.800 21360 21411 E C02d06/XCollie: Failed to open file: /sys/power/last_sr
+11-17 14:04:51.806 21360 21411 E C02d06/XCollie: Failed to open file: /sys/power/last_sr
+11-17 14:04:54.737 21360 21360 I C02d66/Hiview-PerfMonitor: ProcessJank: JankFrameMonitor::ProcessJank jank >= threshold
+11-17 14:04:54.808 21360 21411 E C02d06/XCollie: Failed to open file: /sys/power/last_sr
+11-17 14:04:56.663 21360 21360 I C02d66/Hiview-PerfMonitor: ProcessJank: JankFrameMonitor::ProcessJank jank >= threshold
+11-17 14:04:57.804 21360 21411 E C02d06/XCollie: Failed to open file: /sys/power/last_sr
+11-17 14:05:00.106 21360 21360 I C02d66/Hiview-PerfMonitor: ProcessJank: JankFrameMonitor::ProcessJank jank >= threshold
+11-17 14:05:00.799 21360 21411 E C02d06/XCollie: Failed to open file: /sys/power/last_sr
+11-17 14:05:03.798 21360 21411 E C02d06/XCollie: Failed to open file: /sys/power/last_sr
+11-17 14:05:06.802 21360 21411 E C02d06/XCollie: Failed to open file: /sys/power/last_sr
+11-17 14:05:07.996 21360 21360 I C02d66/Hiview-PerfMonitor: ProcessJank: JankFrameMonitor::ProcessJank jank >= threshold
+11-17 14:05:09.797 21360 21411 E C02d06/XCollie: Failed to open file: /sys/power/last_sr
+11-17 14:05:10.837 21360 21360 W C01400/Vsync: PrintRequestTs: recv vsync timestamp, from:WM_21360, now:157229665697848, fromRsTs:157229654713228, timeInterval:10984620ns
+11-17 14:05:12.803 21360 21411 E C02d06/XCollie: Failed to open file: /sys/power/last_sr
+11-17 14:05:15.798 21360 21411 E C02d06/XCollie: Failed to open file: /sys/power/last_sr
+11-17 14:05:17.019 21360 21360 I C02d66/Hiview-PerfMonitor: ProcessJank: JankFrameMonitor::ProcessJank jank >= threshold
+
+devecocli : - Preparing log request…
+所在位置 行:1 字符: 164
++ ... ing]::UTF8; devecocli log --bundle-name com.citeora.huawei --tail 100 ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (- Preparing log request…:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 

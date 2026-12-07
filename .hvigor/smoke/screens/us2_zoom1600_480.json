@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 2,
+  "status": "ok",
+  "producer": {
+    "tool": "recognize_ui_components",
+    "model": "Qwen3_5_397B_A17B_w8a8_single",
+    "invocationId": "a57534f6-0035-4e87-a766-8ed96f2eeeb6",
+    "createdAt": "2026-11-17T06:07:06.867Z"
+  },
+  "inputs": {
+    "image": {
+      "path": ".hvigor/smoke/screens/us2_zoom1600_480.png",
+      "sha256": "e411452edd0e24b08abe7e82053accc8ba41b3b01f9df8006fc18ca2ab724f5c"
+    },
+    "requirements": {
+      "text": "这张 1200x400 的截图裁剪自全屏截图的 (1200,350)-(2400,750) 区域，是 pdf.js 渲染的论文第一页的一部分。请描述：1) 图片中有什么文字内容（逐行列出）？2) 文字在图中的位置（上面/中间/下面，左侧/中间/右侧）？3) 是否有空白区域？回答尽量简短。",
+      "sha256": "58ba64e31ca59be7b5568c075062f6626ec9a6bce4e88639e7c40b44addacec0"
+    }
+  },
+  "analysis": {
+    "canvas": {
+      "width": 1200,
+      "height": 400
+    },
+    "visible_components": [
+      {
+        "id": "component-1",
+        "name": "Text",
+        "visual_evidence": "Three lines of red text visible in the image, reading 'ed proper attribution is provided, Google hereby grants permi', 'nce the tables and figures in this paper solely for use in journa', and 'scholarly works.'",
+        "component_candidates": [
+          {
+            "name": "Text",
+            "confidence": 0.95,
+            "reason": "The content is clearly textual information, which maps directly to the Text component in ArkUI."
+          }
+        ]
+      }
+    ],
+    "global_observations": [
+      "The image contains a snippet of text, likely a copyright or permission notice, rendered in red font on a white background."
+    ],
+    "uncertainties": []
+  }
+}

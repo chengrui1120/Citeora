@@ -1,0 +1,118 @@
+{
+  "schemaVersion": 2,
+  "status": "ok",
+  "producer": {
+    "tool": "recognize_ui_components",
+    "model": "Qwen3_5_397B_A17B_w8a8_single",
+    "invocationId": "a64bca2f-cf60-4800-9d4d-b99eeca1a1c1",
+    "createdAt": "2026-11-17T09:49:51.818Z"
+  },
+  "inputs": {
+    "image": {
+      "path": ".hvigor/verify-ui/us2_now.png",
+      "sha256": "d601cf0bdf9e212f688476065479071034662f4fb5da45b55bf4f61a45736d82"
+    },
+    "requirements": {
+      "text": "当前屏幕显示什么？是应用界面、手机桌面（应用图标）、多任务卡片视图、还是黑屏/过渡动画？如果可见请说明屏幕上主要元素。",
+      "sha256": "3e27fe8970ef9a6a18beecbad5528a7d179f9a25071e20b90b95f4687924c31c"
+    }
+  },
+  "analysis": {
+    "canvas": {
+      "width": 1316,
+      "height": 2832
+    },
+    "visible_components": [
+      {
+        "id": "component-1",
+        "name": "浏览器应用卡片",
+        "visual_evidence": "屏幕中央显示的白色圆角矩形区域，顶部有“浏览器”标题，底部有“首页”和“我的”图标，中间有搜索框。",
+        "component_candidates": [
+          {
+            "name": "Column",
+            "confidence": 0.9,
+            "reason": "作为卡片内容的垂直布局容器，承载标题、搜索框和底部导航。"
+          },
+          {
+            "name": "Stack",
+            "confidence": 0.8,
+            "reason": "用于叠加背景圆环图形和搜索框等元素。"
+          }
+        ]
+      },
+      {
+        "id": "component-2",
+        "name": "搜索框",
+        "visual_evidence": "卡片中部的圆角矩形输入区域，显示占位符文本“搜索或输入网址”及放大镜图标。",
+        "component_candidates": [
+          {
+            "name": "TextInput",
+            "confidence": 0.95,
+            "reason": "用于接收用户输入的文本组件，通常配合 placeholder 属性显示提示文字。"
+          },
+          {
+            "name": "Search",
+            "confidence": 0.8,
+            "reason": "专门用于搜索场景的输入组件，自带搜索图标样式。"
+          }
+        ]
+      },
+      {
+        "id": "component-3",
+        "name": "底部导航栏",
+        "visual_evidence": "卡片底部左右两侧分别显示“首页”和“我的”的图标及文字标签。",
+        "component_candidates": [
+          {
+            "name": "Row",
+            "confidence": 0.9,
+            "reason": "用于水平排列底部的两个导航按钮。"
+          },
+          {
+            "name": "Tabs",
+            "confidence": 0.7,
+            "reason": "如果这是应用内的主导航结构，可能对应 Tabs 组件的 TabContent 部分。"
+          }
+        ]
+      },
+      {
+        "id": "component-4",
+        "name": "删除按钮",
+        "visual_evidence": "屏幕底部中央的圆形垃圾桶图标。",
+        "component_candidates": [
+          {
+            "name": "Button",
+            "confidence": 0.9,
+            "reason": "可点击的交互元素，用于执行关闭或移除卡片的操作。"
+          },
+          {
+            "name": "Image",
+            "confidence": 0.8,
+            "reason": "如果仅作为图标展示，可能是一个带有点击事件的 Image 组件。"
+          }
+        ]
+      },
+      {
+        "id": "component-5",
+        "name": "多任务视图背景",
+        "visual_evidence": "蓝色的模糊背景以及右侧露出的另一个应用卡片边缘。",
+        "component_candidates": [
+          {
+            "name": "Swiper",
+            "confidence": 0.8,
+            "reason": "多任务界面通常支持左右滑动切换，Swiper 组件适合实现此类横向滚动视图。"
+          },
+          {
+            "name": "Scroll",
+            "confidence": 0.7,
+            "reason": "用于承载多个应用卡片的滚动容器。"
+          }
+        ]
+      }
+    ],
+    "global_observations": [
+      "当前界面为手机系统的多任务管理界面（Recent Apps），展示了正在运行的浏览器应用预览卡片。",
+      "界面布局呈现垂直堆叠结构，顶部为应用标识，中部为主要内容区，底部为操作栏。"
+    ],
+    "uncertainties": []
+  }
+}
