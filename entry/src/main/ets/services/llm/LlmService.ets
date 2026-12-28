@@ -5,6 +5,7 @@ import { common } from '@kit.AbilityKit'
 import { hilog } from '@kit.PerformanceAnalysisKit'
 import { localChatModel } from '@kit.DataAugmentationKit'
 import { PreferencesUtil } from '../../utils/PreferencesUtil'
+import { Sha256Compat } from '../../utils/Sha256Compat'
 import { SecretStore } from '../SecretStore'
 
 const DOMAIN: number = 0xA000
@@ -134,8 +135,60 @@ export class LlmService {
     return `AI 来源：${model} · ${new Date().toLocaleString()}`
   }
 
-  static metaComment(): string {
-    return `<!--AI-META:{"model":"${PreferencesUtil.getAiModel()}","time":${Date.now()}}-->`
+  static noteBlock(heading: string, answer: string, sourceId: string = ''): string {
+    const body: string = heading + '\n' + LlmService.sourceLine() + '\n\n' + answer
+    const fields: Record<string, Object> = {
+      'sourceId': sourceId, 'model': PreferencesUtil.getAiModel(), 'time': Date.now(),
+      'length': body.length, 'digest': Sha256Compat.hashSmallStringSync(body)
+    }
+    return '<!--AI-META:' + JSON.stringify(fields) + '-->\n' + body
+  }
+
+  /** Replace only intact summaries. User text can follow the generated
+   * block without any delimiter, or be edited inside it. */
+  static stripAiSummaries(content: string, history: string[] = []): string {
+    const marker: string = '<!--AI-META:'
+    const heading: string = '## AI 总结\n'
+    let result: string = ''
+    let cursor: number = 0
+    let start: number = content.indexOf(marker)
+    while (start >= 0) {
+      const lineEnd: number = content.indexOf('\n', start)
+      let end: number = -1
+      if (lineEnd > start && content.substring(lineEnd - 3, lineEnd) === '-->' &&
+        content.startsWith(heading, lineEnd + 1)) {
+        try {
+          const meta: Record<string, Object> =
+            JSON.parse(content.substring(start + marker.length, lineEnd - 3)) as Record<string, Object>
+          const length: Object = meta['length']
+          const from: number = lineEnd + 1
+          if (typeof length === 'number' && Number.isSafeInteger(length) &&
+            length >= heading.length && length <= content.length - from) {
+            const body: string = content.substring(from, from + length)
+            if (Sha256Compat.hashSmallStringSync(body) === meta['digest']) end = from + length
+          } else if (length === undefined && meta['digest'] === undefined &&
+            content.startsWith('AI 来源：', from + heading.length)) {
+            const sourceEnd: number = content.indexOf('\n', from + heading.length)
+            if (sourceEnd > 0 && content.charAt(sourceEnd + 1) === '\n') {
+              for (let i: number = 0; i < history.length; i++) {
+                if (history[i] && content.startsWith(history[i], sourceEnd + 2)) {
+                  end = sourceEnd + 2 + history[i].length
+                  break
+                }
+              }
+            }
+          }
+        } catch (_invalidMetadata) {
+          // Unknown or manually edited metadata belongs to the user.
+        }
+      }
+      if (end > start) {
+        result += content.substring(cursor, start)
+        cursor = end
+      }
+      start = content.indexOf(marker, end > start ? end : start + marker.length)
+    }
+    return (result + content.substring(cursor)).trim()
   }
 
   static activeEndpoint(): Record<string, string> | null {
@@ -1591,6 +1644,12 @@ export class LlmService {
    * For the local on-device format this checks model availability instead.
    */
   static async testConnection(): Promise<string> {
+    // A late probe must never update a newly selected or edited endpoint.
+    const originalId = PreferencesUtil.getActiveAiEndpointId()
+    const originalRegistry = PreferencesUtil.getAiEndpoints()
+    const originalUrl = PreferencesUtil.getAiEndpointUrl()
+    const current = (): boolean => originalId === PreferencesUtil.getActiveAiEndpointId() &&
+      originalRegistry === PreferencesUtil.getAiEndpoints() && originalUrl === PreferencesUtil.getAiEndpointUrl()
     const activeEp: ResolvedEp | null = LlmService.resolveEndpoint()
     if (activeEp !== null && activeEp.format === 'local') {
       if (!canIUse('SystemCapability.DataAugmentation.LocalChatModel')) {
@@ -1624,7 +1683,9 @@ export class LlmService {
           omitMaxTokens: ladder[step]
         }
         try {
+          if (!current()) return '接口设置已变化，请重新测试'
           await LlmService.chat(messages, ladderTokens[step], opts)
+          if (!current()) return '接口设置已变化，请重新测试'
           if (candidates[i] !== root) {
             const cfg: Record<string, string> | null = LlmService.activeEndpoint()
             if (cfg !== null) {

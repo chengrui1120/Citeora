@@ -54,12 +54,15 @@
   function localRectToPdf(rect, viewport) {
     var p1 = viewport.convertToPdfPoint(rect.left, rect.top);
     var p2 = viewport.convertToPdfPoint(rect.right, rect.bottom);
-    return [
+    var bounds = [
       Math.min(p1[0], p2[0]),
       Math.min(p1[1], p2[1]),
       Math.max(p1[0], p2[0]),
       Math.max(p1[1], p2[1])
-    ].map(function (value) { return Number(value.toFixed(3)); });
+    ];
+    var rounded = bounds.map(function (value) { return Number(value.toFixed(3)); });
+    // Preserve sub-millipoint geometry when rounding would erase a line.
+    return rounded[0] === rounded[2] || rounded[1] === rounded[3] ? bounds : rounded;
   }
 
   function pdfRectToLocal(rect, viewport) {
@@ -354,70 +357,53 @@
     return text.trim();
   }
 
-  function rectsFromChars(chars, viewport) {
-    var groups = [];
-    var currentGroup = null;
-    chars.forEach(function (character) {
-      if (!currentGroup || currentGroup.lineId !== character.lineId) {
-        currentGroup = {
-          lineId: character.lineId,
-          chars: []
-        };
-        groups.push(currentGroup);
-      }
-      currentGroup.chars.push(character);
-    });
-
+  function rectsFromChars(chars, from, to) {
     var localRects = [];
-    groups.forEach(function (group) {
-      /* Leading/trailing spaces and synthetic zero-width PDF characters must
-         not enlarge the painted selection. Internal word gaps are retained by
-         the single rectangle spanning the first through last visible glyph. */
-      var visible = group.chars.filter(isVisibleCharacter);
-      if (!visible.length) return;
-      var firstRect = visible[0].inlineRect;
-      var rect = {
-        lineId: group.lineId,
-        left: firstRect.left,
-        top: firstRect.top,
-        right: firstRect.right,
-        bottom: firstRect.bottom
-      };
-      visible.forEach(function (character) {
-        rect.left = Math.min(rect.left, character.inlineRect.left);
-        rect.top = Math.min(rect.top, character.inlineRect.top);
-        rect.right = Math.max(rect.right, character.inlineRect.right);
-        rect.bottom = Math.max(rect.bottom, character.inlineRect.bottom);
-      });
-      if (rect.right - rect.left >= 0.5 && rect.bottom - rect.top >= 0.5) {
-        localRects.push(rect);
+    var rect = null;
+    // Group consecutive glyphs without allocating an array per line. Leading
+    // and trailing spaces stay outside the bounds while internal gaps remain.
+    for (var i = from; i < to; i++) {
+      var character = chars[i];
+      if (rect && rect.lineId !== character.lineId) {
+        if (rect.right - rect.left >= 0.5 && rect.bottom - rect.top >= 0.5) localRects.push(rect);
+        rect = null;
       }
-    });
-    return {
-      localRects: localRects,
-      pdfRects: localRects.map(function (rect) { return localRectToPdf(rect, viewport); })
-    };
+      if (!isVisibleCharacter(character)) continue;
+      var bounds = character.inlineRect;
+      if (!rect) {
+        rect = { lineId: character.lineId, left: bounds.left, top: bounds.top,
+          right: bounds.right, bottom: bounds.bottom };
+      } else {
+        rect.left = Math.min(rect.left, bounds.left);
+        rect.top = Math.min(rect.top, bounds.top);
+        rect.right = Math.max(rect.right, bounds.right);
+        rect.bottom = Math.max(rect.bottom, bounds.bottom);
+      }
+    }
+    if (rect && rect.right - rect.left >= 0.5 && rect.bottom - rect.top >= 0.5) localRects.push(rect);
+    return localRects;
   }
 
-  function rangeForModel(model, start, end) {
+  function rangeForModel(model, start, end, previewOnly) {
     var from = clamp(Math.min(start, end), 0, model.chars.length);
     var to = clamp(Math.max(start, end), 0, model.chars.length);
     if (from === to) return null;
-    var selectedChars = model.chars.slice(from, to);
-    var geometry = rectsFromChars(selectedChars, model.viewport);
-    if (!geometry.localRects.length) return null;
+    var rects = rectsFromChars(model.chars, from, to);
+    if (!rects.length) return null;
+    if (previewOnly) return { page: model.pageNumber, rects: rects };
     return {
       page: model.pageNumber,
       pageIndex: model.pageIndex,
       anchorOffset: start,
       headOffset: end,
-      text: textFromChars(selectedChars),
-      rects: geometry.localRects,
-      position: { pageIndex: model.pageIndex, rects: geometry.pdfRects }
+      text: textFromChars(model.chars.slice(from, to)),
+      rects: rects,
+      position: { pageIndex: model.pageIndex,
+        rects: rects.map(function (rect) { return localRectToPdf(rect, model.viewport); }) }
     };
   }
 
-  function captureSelection(pagesHost, selection) {
+  function captureSelection(pagesHost, selection, previewOnly) {
     if (!pagesHost || !selection || selection.isCollapsed || selection.rangeCount === 0) return null;
     var anchorModel = modelForNode(pagesHost, selection.anchorNode);
     var focusModel = modelForNode(pagesHost, selection.focusNode);
@@ -438,15 +424,18 @@
     var last = first === anchor ? head : anchor;
     var ranges = [];
     for (var pageIndex = first.pageIndex; pageIndex <= last.pageIndex; pageIndex++) {
-      var shell = pagesHost.querySelector('.page-shell[data-page="' + (pageIndex + 1) + '"]');
+      var shell = pageIndex === anchorModel.pageIndex ? anchorModel.shell :
+        pageIndex === focusModel.pageIndex ? focusModel.shell :
+          pagesHost.querySelector('.page-shell[data-page="' + (pageIndex + 1) + '"]');
       var model = shell && shell._citeoraTextModel;
       if (!model) return null;
       var start = pageIndex === first.pageIndex ? first.offset : 0;
       var end = pageIndex === last.pageIndex ? last.offset : model.chars.length;
-      var result = rangeForModel(model, start, end);
+      var result = rangeForModel(model, start, end, previewOnly);
       if (result) ranges.push(result);
     }
     if (!ranges.length) return null;
+    if (previewOnly) return { ranges: ranges };
     var text = ranges.map(function (range) { return range.text; }).join('\n');
     var nativeText = selection.toString();
     /* PDF.js can expose ligatures and synthetic spaces differently in the DOM
@@ -486,6 +475,7 @@
     if (!model || !item || !Array.isArray(item.rects)) return null;
     var width = shell.clientWidth;
     var height = shell.clientHeight;
+    if (!(width > 0 && height > 0)) return null;
     var rects = item.rects.map(function (rect) {
       return localRectToPdf({
         left: Number(rect.x) * width,
@@ -494,11 +484,14 @@
         bottom: (Number(rect.y) + Number(rect.h)) * height
       }, model.viewport);
     });
-    if (!rects.length) return null;
-    item.schemaVersion = 2;
-    item.position = { pageIndex: Number(item.page || 1) - 1, rects: rects };
-    delete item.rects;
-    return item.position;
+    // A recycled shell or a degenerate transform must not poison the
+    // document. Leave the original rects intact until conversion succeeds.
+    if (!rects.length || rects.some(function (r) {
+      return !r.every(Number.isFinite) || r[0] === r[2] || r[1] === r[3];
+    })) return null;
+    // Rendering and hit testing may happen long after load. Neither should
+    // change the document (or invalidate an undo snapshot).
+    return { pageIndex: Number(item.page || 1) - 1, rects: rects };
   }
 
   function positionForPage(item, pageIndex, shell) {

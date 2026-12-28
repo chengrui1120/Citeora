@@ -1,3 +1,5 @@
+import { LayoutMetrics } from '../utils/LayoutMetrics'
+import { BrowserImportRequest } from '../services/SmartImportService'
 import { BrowserTab } from '../model/BrowserTab'
 import { BrowserTabManager } from '../services/BrowserTabManager'
 import { BrowserTabStrip } from './BrowserTabStrip'
@@ -13,6 +15,7 @@ const TAG: string = 'BrowserView'
  * plus the start-page body for tabs without a URL yet. */
 @Component
 export struct BrowserView {
+  @StorageProp('layoutMetrics') ui: LayoutMetrics = new LayoutMetrics()
   @StorageLink('themeFontPrimary') fontPrimary: string = ''
   @StorageLink('themeFontSecondary') fontSecondary: string = ''
   @StorageLink('themeFontTertiary') fontTertiary: string = ''
@@ -21,9 +24,9 @@ export struct BrowserView {
   @StorageLink('themeCardBackground') cardBackground: string = ''
   /** Forwarded from Index: PDF-fetch trigger (global channel, guarded by isActive). */
   @Prop fetchPdfTrigger: number = 0
-  onImportClicked: (() => void) | null = null
+  onImportClicked: ((request: BrowserImportRequest) => Promise<number>) | null = null
   onActiveTabUrlChanged: ((url: string) => void) | null = null
-  onPdfFetchComplete: ((filePath: string, hexId: string) => void) | null = null
+  onPdfFetchComplete: ((filePath: string, hexId: string, articleId: number, request: BrowserImportRequest | null) => void) | null = null
   onPdfFetchError: ((message: string) => void) | null = null
 
   /** Full tab list (drives the strip). */
@@ -37,8 +40,6 @@ export struct BrowserView {
    * re-read this record so instance mounts never reload a kept-alive tab,
    * while evicted tabs reload their current URL on re-mount. */
   private mountedInitialUrls: Map<string, string> = new Map()
-  /** Last reported page URL per tab (for onActiveTabUrlChanged on switch). */
-  private currentUrls: Map<string, string> = new Map()
   /** Start-page address input text per tab. */
   private startInputs: Map<string, string> = new Map()
 
@@ -74,11 +75,6 @@ export struct BrowserView {
       }
     }
     // Drop records of closed tabs.
-    this.currentUrls.forEach((_url: string, id: string): void => {
-      if (!liveIds.has(id)) {
-        this.currentUrls.delete(id)
-      }
-    })
     this.startInputs.forEach((_value: string, id: string): void => {
       if (!liveIds.has(id)) {
         this.startInputs.delete(id)
@@ -119,7 +115,7 @@ export struct BrowserView {
     if (nextActiveId !== prevActiveId && this.onActiveTabUrlChanged !== null) {
       const activeTab: BrowserTab | null = BrowserTabManager.getActiveTab()
       if (activeTab !== null) {
-        const url: string = this.currentUrls.get(activeTab.id) ?? activeTab.url
+        const url: string = BrowserTabManager.currentUrl(activeTab)
         this.onActiveTabUrlChanged(url)
       }
     }
@@ -131,7 +127,7 @@ export struct BrowserView {
   }
 
   private handleTabUrlChanged(tabId: string, url: string): void {
-    this.currentUrls.set(tabId, url)
+    BrowserTabManager.pageChanged(tabId, url)
     if (tabId === BrowserTabManager.getActiveTabId() && this.onActiveTabUrlChanged !== null) {
       this.onActiveTabUrlChanged(url)
     }
@@ -191,7 +187,7 @@ export struct BrowserView {
         text: this.startInputs.get(tab.id) ?? '',
         placeholder: $r('app.string.ph_enter_url')
       })
-        .fontSize(14)
+        .fontSize(this.ui.body)
         .height(40)
         .borderRadius(8)
         .backgroundColor(this.inputBackground)
@@ -205,7 +201,7 @@ export struct BrowserView {
         })
 
       Text($r('app.string.browser_start_page_hint'))
-        .fontSize(13)
+        .fontSize(this.ui.secondary)
         .fontColor(this.fontTertiary)
         .textAlign(TextAlign.Center)
         .width('80%')

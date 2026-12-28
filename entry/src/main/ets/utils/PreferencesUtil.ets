@@ -5,6 +5,8 @@ import { hilog } from '@kit.PerformanceAnalysisKit'
 import { i18n } from '@kit.LocalizationKit'
 import { WorkspaceTab } from '../model/WorkspaceTab'
 import { BrowserTab } from '../model/BrowserTab'
+import { Sha256Compat } from './Sha256Compat'
+import { SCHEME_IDS } from './ThemePalette'
 
 const DOMAIN: number = 0xA000
 const TAG: string = 'PreferencesUtil'
@@ -13,6 +15,8 @@ const KEY_IS_LEFT_OPEN: string = 'isLeftOpen'
 const KEY_IS_RIGHT_OPEN: string = 'isRightOpen'
 const KEY_SELECTED_FEED_ID: string = 'selectedFeedId'
 const KEY_EXPANDED_IDS: string = 'expandedIds'
+const KEY_SIDEBAR_ORDER: string = 'layout.sidebarOrder'
+const KEY_RECENT_IMPORT_COLLECTIONS: string = 'recentImportCollections'
 const KEY_SELECTED_NODE_ID: string = 'selectedNodeId'
 const KEY_SELECTED_LOCAL_ARTICLE_ID: string = 'selectedLocalArticleId'
 const KEY_FIRST_LAUNCH: string = 'firstLaunch'
@@ -88,6 +92,7 @@ export class PreferencesUtil {
       // Erase values written by older versions instead of restoring secrets
       // from an unencrypted Preferences file.
       PreferencesUtil.prefs.putSync(KEY_COOKIE_JSON, '')
+      PreferencesUtil.scopeWebDavPreferences()
       await PreferencesUtil.prefs.flush()
       // US5 feature toggles: load the persisted enable flags into AppStorage
       // right after preferences are ready so any @StorageLink binding reads
@@ -95,12 +100,122 @@ export class PreferencesUtil {
       // ship disabled, SC-010).
       AppStorage.setOrCreate<boolean>(KEY_TRANSLATE_ENABLED, PreferencesUtil.getTranslateEnabled())
       AppStorage.setOrCreate<boolean>(KEY_AI_ENABLED, PreferencesUtil.getAiEnabled())
+      AppStorage.setOrCreate<string>('sidebarOrder', PreferencesUtil.getSidebarOrder())
     } catch (e) {
       PreferencesUtil.prefs = null
       const message: string = (e as Error).message
       hilog.error(DOMAIN, TAG, `Preferences initialization failed: ${message}`)
       throw new Error(`Preferences initialization failed: ${message}`)
     }
+  }
+
+  static getLayoutNumber(key: string, fallback: number): number {
+    try {
+      const value = PreferencesUtil.prefs?.getSync('layout.' + key, fallback)
+      return typeof value === 'number' && Number.isFinite(value) ? value : fallback
+    } catch (_) {
+      return fallback
+    }
+  }
+
+  static setLayoutNumber(key: string, value: number): void {
+    PreferencesUtil.persist('layout.' + key, value)
+  }
+
+  // Keep the presentation order local. Category sortOrder, expansion and
+  // the workspace/PDF tab order have independent persistence and identities.
+  static readonly defaultSidebarOrder: string = 'root_websites,root_library,root_subscriptions'
+  private static savingSidebarOrder: boolean = false
+
+  private static normalizeSidebarOrder(value: preferences.ValueType): string {
+    const fallback = PreferencesUtil.defaultSidebarOrder
+    if (typeof value !== 'string' || value.length !== fallback.length) return fallback
+    const keys = value.split(',')
+    const roots = fallback.split(',')
+    return keys.length === roots.length && roots.every((id: string): boolean => keys.includes(id)) ? value : fallback
+  }
+
+  static getSidebarOrder(): string {
+    const fallback = PreferencesUtil.defaultSidebarOrder
+    try {
+      return PreferencesUtil.normalizeSidebarOrder(PreferencesUtil.prefs?.getSync(KEY_SIDEBAR_ORDER, fallback) ?? fallback)
+    } catch (_) {
+      return fallback
+    }
+  }
+
+  static async saveSidebarOrder(expected: string, next: string): Promise<boolean> {
+    const prefs = PreferencesUtil.prefs
+    if (!prefs || PreferencesUtil.savingSidebarOrder || PreferencesUtil.normalizeSidebarOrder(next) !== next) return false
+    PreferencesUtil.savingSidebarOrder = true
+    try {
+      const current = PreferencesUtil.normalizeSidebarOrder(prefs.getSync(KEY_SIDEBAR_ORDER, PreferencesUtil.defaultSidebarOrder))
+      if (current !== expected) return false
+      if (current === next) return true
+      try {
+        prefs.putSync(KEY_SIDEBAR_ORDER, next)
+        await prefs.flush()
+        if (prefs.getSync(KEY_SIDEBAR_ORDER, '') !== next) throw new Error('Sidebar order not persisted')
+      } catch (_) {
+        // putSync updates a shared in-memory cache even if flush rejects.
+        prefs.putSync(KEY_SIDEBAR_ORDER, current)
+        await prefs.flush()
+        return false
+      }
+      AppStorage.setOrCreate<string>('sidebarOrder', next)
+      return true
+    } catch (e) {
+      hilog.error(DOMAIN, TAG, 'Sidebar order update failed: ' + (e as Error).message)
+      return false
+    } finally {
+      PreferencesUtil.savingSidebarOrder = false
+    }
+  }
+
+  static recentBackups(): string[] {
+    try {
+      const raw = PreferencesUtil.prefs?.getSync('recentLibraryBackups', '[]') as string
+      const items = JSON.parse(raw) as string[]
+      return Array.isArray(items) ? items.filter((uri: string) => typeof uri === 'string' && !!uri).slice(0, 5) : []
+    } catch (_) {
+      return []
+    }
+  }
+
+  static rememberBackup(uri: string): void {
+    const list = PreferencesUtil.recentBackups().filter((entry: string) => entry !== uri)
+    list.unshift(uri)
+    PreferencesUtil.persist('recentLibraryBackups', JSON.stringify(list.slice(0, 5)))
+  }
+
+  static getBibKeyRule(): string {
+    try {
+      return (PreferencesUtil.prefs?.getSync('bibKeyRuleV1', '') as string) ?? ''
+    } catch (_) {
+      return ''
+    }
+  }
+
+  static async setBibKeyRule(value: string): Promise<void> {
+    const previous: string = PreferencesUtil.getBibKeyRule()
+    try {
+      await PreferencesUtil.persistCritical('bibKeyRuleV1', value)
+    } catch (error) {
+      PreferencesUtil.persist('bibKeyRuleV1', previous)
+      throw error as Error
+    }
+  }
+
+  static getCitationFormat(): number {
+    try {
+      return (PreferencesUtil.prefs?.getSync('citationFormat', 0) as number) ?? 0
+    } catch (_) {
+      return 0
+    }
+  }
+
+  static setCitationFormat(value: number): void {
+    PreferencesUtil.persist('citationFormat', value)
   }
 
   static getIsLeftOpen(): boolean {
@@ -165,6 +280,27 @@ export class PreferencesUtil {
 
   static setExpandedIds(ids: string[]): void {
     PreferencesUtil.persist(KEY_EXPANDED_IDS, ids.join(','))
+  }
+
+  static getRecentImportCollections(): number[] {
+    const ids: number[] = []
+    const saved: string[] = PreferencesUtil.getStringArray(KEY_RECENT_IMPORT_COLLECTIONS)
+    if (!Array.isArray(saved)) return ids
+    for (const value of saved) {
+      if (typeof value !== 'string' || !/^[1-9]\d*$/.test(value)) continue
+      const id: number = Number(value)
+      if (Number.isSafeInteger(id) && id > 0 && !ids.includes(id)) ids.push(id)
+      if (ids.length === 3) break
+    }
+    return ids
+  }
+
+  static rememberImportCollection(id: number): void {
+    if (!Number.isSafeInteger(id) || id <= 0) return
+    const recent: number[] = PreferencesUtil.getRecentImportCollections().filter((item: number) => item !== id)
+    recent.unshift(id)
+    PreferencesUtil.persist(KEY_RECENT_IMPORT_COLLECTIONS,
+      JSON.stringify(recent.slice(0, 3).map((item: number) => item.toString())))
   }
 
   static getSelectedNodeId(): string {
@@ -720,7 +856,7 @@ export class PreferencesUtil {
     try {
       const value: string = PreferencesUtil.prefs.getSync(KEY_COLOR_SCHEME, 'A') as string
       // Migrate legacy E/F to A
-      if (value !== 'A' && value !== 'B' && value !== 'C' && value !== 'D') {
+      if (!SCHEME_IDS.includes(value)) {
         PreferencesUtil.setColorScheme('A')
         return 'A'
       }
@@ -731,7 +867,7 @@ export class PreferencesUtil {
   }
 
   static setColorScheme(value: string): void {
-    if (value !== 'A' && value !== 'B' && value !== 'C' && value !== 'D') {
+    if (!SCHEME_IDS.includes(value)) {
       hilog.warn(DOMAIN, TAG, `Invalid color scheme: ${value}, falling back to A`)
       value = 'A'
     }
@@ -1027,17 +1163,20 @@ export class PreferencesUtil {
 
   static setAiReviewSummaryPrompt(v: string): void { PreferencesUtil.persist('aiReviewSummaryPrompt', v) }
 
-  static getPdfReadPage(articleId: number): number {
+  static getPdfReadPage(articleId: number, attachmentId?: string): number {
     try {
-      return PreferencesUtil.prefs ?
-        PreferencesUtil.prefs.getSync('pdfReadPage_' + articleId, 1) as number : 1
+      const key = 'pdfReadPage_' + articleId + (attachmentId ? '_' + attachmentId : '')
+      return PreferencesUtil.prefs ? PreferencesUtil.prefs.getSync(key, 1) as number : 1
     } catch (_e) {
       return 1
     }
   }
 
-  static setPdfReadPage(articleId: number, page: number): void {
+  static setPdfReadPage(articleId: number, page: number, attachmentId?: string): void {
+    // The tab overview uses the last position across versions. The reader
+    // itself must not inherit a stale position if its DB row is missing.
     PreferencesUtil.persist('pdfReadPage_' + articleId, page)
+    if (attachmentId) PreferencesUtil.persist('pdfReadPage_' + articleId + '_' + attachmentId, page)
   }
 
   static getReaderZoomScale(): number {
@@ -1079,6 +1218,20 @@ export class PreferencesUtil {
     PreferencesUtil.persist('readerViewMode', mode)
   }
 
+  static getPdfSidebar(articleId: number, attachmentId: string): string {
+    try {
+      const key = 'pdfSidebar_' + articleId + '_' + attachmentId
+      const value = PreferencesUtil.prefs?.getSync(key, '') as string
+      return value === 'outline' || value === 'thumbs' || value === 'marks' ? value : ''
+    } catch (_) {
+      return ''
+    }
+  }
+
+  static setPdfSidebar(articleId: number, attachmentId: string, mode: string): void {
+    if (articleId > 0) PreferencesUtil.persist('pdfSidebar_' + articleId + '_' + attachmentId, mode)
+  }
+
   static getReaderSidebarMode(): string {
     try {
       return PreferencesUtil.prefs ?
@@ -1114,14 +1267,15 @@ export class PreferencesUtil {
   static getCloudConnectedFlag(): boolean {
     try {
       return PreferencesUtil.prefs ?
-        PreferencesUtil.prefs.getSync('cloudConnectedFlag', false) as boolean : false
+        PreferencesUtil.prefs.getSync(PreferencesUtil.cloudStateKey('cloudConnectedFlag', 'huaweiCloudConnectedFlag'),
+          PreferencesUtil.getCloudLastSuccessAt() > 0) as boolean : false
     } catch (_e) {
       return false
     }
   }
 
   static setCloudConnectedFlag(connected: boolean): void {
-    PreferencesUtil.persist('cloudConnectedFlag', connected)
+    PreferencesUtil.persist(PreferencesUtil.cloudStateKey('cloudConnectedFlag', 'huaweiCloudConnectedFlag'), connected)
   }
 
   /** Cumulative count of PDFs pulled from the cloud on this device — the
@@ -1129,7 +1283,8 @@ export class PreferencesUtil {
   static getCloudPdfPulledTotal(): number {
     try {
       return PreferencesUtil.prefs ?
-        PreferencesUtil.prefs.getSync('cloudPdfPulledTotal', 0) as number : 0
+        PreferencesUtil.prefs.getSync(PreferencesUtil.cloudStateKey(
+          'cloudPdfPulledTotal', 'huaweiCloudPdfPulledTotal'), 0) as number : 0
     } catch (_e) {
       return 0
     }
@@ -1138,13 +1293,119 @@ export class PreferencesUtil {
   static addCloudPdfPulledTotal(n: number): void {
     try {
       const total: number = PreferencesUtil.getCloudPdfPulledTotal()
-      PreferencesUtil.persist('cloudPdfPulledTotal', total + n)
+      PreferencesUtil.persist(PreferencesUtil.cloudStateKey(
+        'cloudPdfPulledTotal', 'huaweiCloudPdfPulledTotal'), total + n)
     } catch (_e) {
     }
   }
 
+  private static webDavTarget: string = ''
+  private static webDavScope: string = ''
+
+  /** Scope local validators and object records to the remote destination.
+   * No credentials are included in keys. A password change keeps the same
+   * destination. Legacy unscoped WebDAV records cannot prove their origin. */
+  static cloudTargetPrefix(): string {
+    if (PreferencesUtil.getCloudProvider() === 'huawei') return 'huawei|'
+    return PreferencesUtil.webDavPrefix()
+  }
+
+  // This marker covers catalog edits that have no cloud_sync_events row.
+  // Positive means pending. A negative receipt retains the generation so a
+  // later change cannot be cleared by a duplicate or late acknowledgment.
+  private static cloudCatalogMarker(scope: string): number | undefined {
+    if (!scope || !PreferencesUtil.prefs || scope !== PreferencesUtil.cloudTargetPrefix()) return 0
+    try {
+      const value = PreferencesUtil.prefs.getSync(scope + 'catalogRevision.v1', 0) as number
+      return Number.isSafeInteger(value) ? value : undefined
+    } catch (_unavailable) {
+      return undefined
+    }
+  }
+
+  // An unknown revision must bypass the unchanged-catalog shortcut but can never be acknowledged.
+  static getPendingCloudCatalog(scope: string): number {
+    try {
+      const revision = PreferencesUtil.cloudCatalogMarker(scope)
+      return revision === undefined ? -1 : Math.max(0, revision)
+    } catch (_unavailable) {
+      return -1
+    }
+  }
+
+  private static writeCloudCatalogMarker(scope: string, value: number, checkpoint: boolean): boolean {
+    const store = PreferencesUtil.prefs
+    if (!store || !scope || scope !== PreferencesUtil.cloudTargetPrefix()) return false
+    const key = scope + 'catalogRevision.v1'
+    try {
+      store.putSync(key, value)
+      if (checkpoint) store.flushSync()
+      return true
+    } catch (_unavailable) {
+      // Retain the workspace fallback and also request an asynchronous flush.
+      PreferencesUtil.persist(key, value)
+      return false
+    }
+  }
+
+  static markCloudCatalogPending(scope: string): boolean {
+    try {
+      const previous = PreferencesUtil.cloudCatalogMarker(scope)
+      if (previous === undefined) return false
+      const revision = Math.abs(previous) + 1
+      // Persist the first notification before the debounce interval. Further
+      // edits only need a new in-process revision to invalidate older receipts.
+      // After a restart, any positive generation republishes the latest data.
+      return PreferencesUtil.writeCloudCatalogMarker(scope, revision, previous <= 0)
+    } catch (_unavailable) {
+      hilog.warn(DOMAIN, TAG, 'Could not persist the pending catalog change')
+      return false
+    }
+  }
+
+  static confirmCloudCatalog(scope: string, revision: number): void {
+    if (revision > 0 && revision === PreferencesUtil.getPendingCloudCatalog(scope)) {
+      PreferencesUtil.writeCloudCatalogMarker(scope, -revision, true)
+    }
+  }
+
+  private static webDavPrefix(): string {
+    const target: string = JSON.stringify([
+      PreferencesUtil.getCloudServer().trim().replace(/\/+$/, ''),
+      PreferencesUtil.getCloudUser().trim(),
+      PreferencesUtil.getCloudRemoteDir().trim().split('/').filter((v: string): boolean => v.length > 0).join('/')
+    ])
+    if (target !== PreferencesUtil.webDavTarget) {
+      PreferencesUtil.webDavScope = 'webdav|' + Sha256Compat.hashSmallStringSync(target).substring(0, 32) + '|'
+      PreferencesUtil.webDavTarget = target
+    }
+    return PreferencesUtil.webDavScope
+  }
+
   private static cloudStateKey(webDavKey: string, huaweiKey: string): string {
-    return PreferencesUtil.getCloudProvider() === 'huawei' ? huaweiKey : webDavKey
+    if (PreferencesUtil.getCloudProvider() === 'huawei') return huaweiKey
+    if (webDavKey === 'cloudAppPassword' || webDavKey === 'cloudProbeIntervalMin') return webDavKey
+    return PreferencesUtil.cloudTargetPrefix() + webDavKey
+  }
+
+  // Migrate provider-wide preferences once, before a destination can be edited.
+  // A legacy global connection flag does not prove that this target was verified.
+  private static scopeWebDavPreferences(): void {
+    try {
+      const store = PreferencesUtil.prefs
+      if (!store || store.getSync('webDavPreferencesScoped', false) === true) return
+      const prefix = PreferencesUtil.webDavPrefix()
+      for (const key of ['cloudAutoSyncEnabled', 'cloudConflictStrategy', 'cloudActivityLog']) {
+        if (store.hasSync(key) && !store.hasSync(prefix + key)) {
+          store.putSync(prefix + key, store.getSync(key, key === 'cloudAutoSyncEnabled' ? true : ''))
+        }
+      }
+      store.putSync('webDavPreferencesScoped', true)
+    } catch (_) {
+      // A failed migration must not prevent local startup. Keep the legacy
+      // records intact so a later initialization can safely retry.
+      hilog.warn(DOMAIN, TAG, 'Could not migrate WebDAV sync preferences')
+    }
   }
 
   static getCloudServer(): string {
@@ -1370,11 +1631,13 @@ export class PreferencesUtil {
       PreferencesUtil.cloudStateKey('cloudPushedSha', 'huaweiCloudPushedSha'), sha)
   }
 
-  /** ETag of the canonical archive at last sync (remote-change probe). */
+  /** Only trust validators recorded after a successful merge and guarded PUT.
+   * Older releases cached the GET validator before import, so the first pass
+   * after upgrading must re-read the archive even when HEAD is unchanged. */
   static getCloudRemoteEtag(): string {
     try {
       const key: string = PreferencesUtil.cloudStateKey(
-        'cloudRemoteEtag', 'huaweiCloudRemoteEtag')
+        'cloudRemoteEtagV2', 'huaweiCloudRemoteEtagV2')
       return PreferencesUtil.prefs ? PreferencesUtil.prefs.getSync(key, '') as string : ''
     } catch (_e) {
       return ''
@@ -1383,7 +1646,7 @@ export class PreferencesUtil {
 
   static setCloudRemoteEtag(etag: string): void {
     PreferencesUtil.persist(
-      PreferencesUtil.cloudStateKey('cloudRemoteEtag', 'huaweiCloudRemoteEtag'), etag)
+      PreferencesUtil.cloudStateKey('cloudRemoteEtagV2', 'huaweiCloudRemoteEtagV2'), etag)
   }
 
   /** Last successful weekly full backup (with PDFs). */
@@ -1423,6 +1686,8 @@ export class PreferencesUtil {
       PreferencesUtil.cloudStateKey('cloudConflictStrategy', 'huaweiCloudConflictStrategy'), safe)
   }
 
+  private static readonly CLOUD_ACTIVITY_LIMIT: number = 5
+
   /** Recent sync activity entries, newest first, stored as 'millis|text'. */
   static getCloudActivityLog(): Array<string> {
     try {
@@ -1430,7 +1695,18 @@ export class PreferencesUtil {
         'cloudActivityLog', 'huaweiCloudActivityLog')
       const raw: string = PreferencesUtil.prefs ?
         PreferencesUtil.prefs.getSync(key, '') as string : ''
-      return raw.length > 0 ? raw.split('\n') : []
+      if (!raw) return []
+      // Older clients also appended standalone timer notices. These aren't
+      // transfers and must not evict actual sync results from the five slots.
+      const lines = raw.split('\n')
+      const records = lines.filter((line: string): boolean => line.length > 0 &&
+        !/^\d+\|(自动重试已耗尽，等待下次同步触发|云盘数据未送达，\d+分钟后自动重试 \(\d+\/\d+\))$/.test(line))
+      const recent = records.slice(0, PreferencesUtil.CLOUD_ACTIVITY_LIMIT)
+      if (lines.length > recent.length) {
+        // Migrate this target on first display, even if auto-sync is off.
+        PreferencesUtil.persist(key, recent.join('\n'))
+      }
+      return recent
     } catch (_e) {
       return []
     }
@@ -1438,10 +1714,10 @@ export class PreferencesUtil {
 
   static appendCloudActivityLog(text: string): void {
     try {
-      const entry: string = Date.now().toString() + '|' + text
+      const entry: string = Date.now().toString() + '|' + text.replace(/[\r\n]+/g, ' ')
       const entries: Array<string> = PreferencesUtil.getCloudActivityLog()
       entries.unshift(entry)
-      const trimmed: Array<string> = entries.slice(0, 20)
+      const trimmed: Array<string> = entries.slice(0, PreferencesUtil.CLOUD_ACTIVITY_LIMIT)
       PreferencesUtil.persist(
         PreferencesUtil.cloudStateKey('cloudActivityLog', 'huaweiCloudActivityLog'),
         trimmed.join('\n'))
@@ -1465,9 +1741,12 @@ export class PreferencesUtil {
   static setCloudAutoSyncEnabled(enabled: boolean): void {
     PreferencesUtil.persist(
       PreferencesUtil.cloudStateKey('cloudAutoSyncEnabled', 'huaweiCloudAutoSyncEnabled'), enabled)
+    const version: number = AppStorage.get<number>('cloudAutoPolicyVersion') ?? 0
+    AppStorage.setOrCreate<number>('cloudAutoPolicyVersion', version + 1)
   }
 
-  static isCloudSyncConfigured(): boolean {
+  static isCloudSyncConfigured(automatic: boolean = false): boolean {
+    if (automatic && !PreferencesUtil.getCloudAutoSyncEnabled()) return false
     if (PreferencesUtil.getCloudProvider() === 'huawei') return true
     return PreferencesUtil.getCloudServer().trim().length > 0 &&
       PreferencesUtil.getCloudUser().trim().length > 0 &&
@@ -1569,6 +1848,84 @@ export class PreferencesUtil {
     AppStorage.setOrCreate<boolean>(KEY_AI_ENABLED, v)
   }
 
+  // Existing installations that enabled translation used automatic selection.
+  // New installations opt in to automatic requests explicitly.
+  static getPdfTranslationMode(): string {
+    const legacy: string = PreferencesUtil.getTranslateEnabled() ? 'auto' : 'manual'
+    const value = PreferencesUtil.translationPreference('pdfTranslationMode', legacy)
+    return value === 'auto' || value === 'off' || value === 'manual' ? value : 'manual'
+  }
+
+  static getPdfTranslationDisplay(): string {
+    const value = PreferencesUtil.translationPreference('pdfTranslationDisplay', 'auto')
+    return value === 'float' || value === 'bottom' || value === 'side' ? value : 'auto'
+  }
+
+  static getPdfTranslationDelay(): number {
+    const value = PreferencesUtil.translationPreference('pdfTranslationDelay', 800)
+    return value === 500 || value === 1200 ? value : 800
+  }
+
+  static getPdfTranslationMinLength(): number {
+    const value = PreferencesUtil.translationPreference('pdfTranslationMinLength', 8)
+    return value === 1 || value === 4 || value === 16 ? value : 8
+  }
+
+  static getPdfTranslationWords(): boolean {
+    return PreferencesUtil.translationPreference('pdfTranslationWords', false) === true
+  }
+
+  private static translationPreference(key: string, fallback: preferences.ValueType): preferences.ValueType {
+    try {
+      return PreferencesUtil.prefs?.getSync(key, fallback) ?? fallback
+    } catch (_) {
+      return fallback
+    }
+  }
+
+  // Apply the whole draft in a single flush. Restore the in-memory values too
+  // on failure, otherwise a later unrelated flush could persist a partial edit.
+  static async saveTranslationPreferences(draft: Record<string, preferences.ValueType>): Promise<void> {
+    const store = PreferencesUtil.prefs
+    if (!store) throw new Error('Translation settings unavailable')
+    const before = new Map<string, preferences.ValueType>()
+    const keys = Object.keys(draft)
+    try {
+      for (const key of keys) {
+        if (store.hasSync(key)) before.set(key, store.getSync(key, draft[key]))
+      }
+    } catch (_) {
+      throw new Error('Translation settings could not be read')
+    }
+    try {
+      for (const key of keys) store.putSync(key, draft[key])
+      await store.flush()
+      for (const key of keys) {
+        if (!store.hasSync(key) || store.getSync(key, draft[key]) !== draft[key]) {
+          throw new Error('Translation settings could not be verified')
+        }
+      }
+    } catch (e) {
+      let failed = false
+      for (const key of keys) {
+        const old = before.get(key)
+        try {
+          if (old === undefined) store.deleteSync(key)
+          else store.putSync(key, old)
+        } catch (_) {
+          failed = true
+        }
+      }
+      try {
+        await store.flush()
+      } catch (_) {
+        failed = true
+      }
+      if (failed) throw new Error('Translation settings rollback failed')
+      throw new Error('Translation settings could not be saved')
+    }
+  }
+
   static getTranslateService(): string {
     if (!PreferencesUtil.prefs) return 'google'
     try {
@@ -1650,7 +2007,13 @@ export class PreferencesUtil {
   /** Parsed fallback service ids (invalid JSON degrades to []). */
   static getTranslateFallbackServiceIds(): Array<string> {
     try {
-      return JSON.parse(PreferencesUtil.getTranslateFallbackServices()) as Array<string>
+      const raw = JSON.parse(PreferencesUtil.getTranslateFallbackServices()) as Array<string>
+      if (!Array.isArray(raw)) return []
+      const ids: string[] = []
+      for (const id of raw) {
+        if (typeof id === 'string' && id.trim() && !ids.includes(id.trim())) ids.push(id.trim())
+      }
+      return ids
     } catch (_e) {
       return []
     }

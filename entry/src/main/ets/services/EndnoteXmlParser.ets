@@ -94,6 +94,16 @@ export class EndnoteXmlParser {
     const refTypeName: string = refType === null ? '' : this.attributeValue(refType, 'name')
     const refTypeNumber: string = refType === null ? '' : this.nodeText(refType)
     item.itemType = this.mapReferenceType(refTypeName, refTypeNumber)
+    // A generic EndNote section can also be a preface or appendix. Preserve
+    // the original type unless the record explicitly identifies a chapter.
+    if (item.itemType === 'bookSection' && /^(?:book chapter|chapter|图书章节)$/i.test(this.directText(record, 'type-of-work').trim())) {
+      item.itemType = 'bookChapter'
+    }
+    if (item.itemType === 'thesis') {
+      const degree = this.directText(record, 'type-of-work') || this.directText(record, 'degree')
+      item.itemType = /master|硕士/i.test(degree) ? 'mastersthesis' :
+        /ph\.?\s?d|doctor|博士/i.test(degree) ? 'thesis' : 'unclassifiedThesis'
+    }
     item.title = this.pathText(record, 'titles', 'title')
     if (item.title.length === 0) item.title = this.directText(record, 'title')
     item.author = this.parseAuthors(record)
@@ -101,12 +111,16 @@ export class EndnoteXmlParser {
     if (item.year === 0) item.year = this.parseYear(this.directText(record, 'year'))
     if (item.year === 0) item.year = this.parseYear(this.pathText(record, 'dates', 'pub-dates'))
     item.publication = this.pathText(record, 'periodical', 'full-title')
-    const secondaryTitle: string = this.pathText(record, 'titles', 'secondary-title')
+    const secondaryTitle: string = this.pathText(record, 'titles', 'secondary-title') ||
+      this.directText(record, 'secondary-title')
     if (item.publication.length === 0) item.publication = secondaryTitle
     item.volume = this.directText(record, 'volume')
     item.issue = this.directText(record, 'number')
     item.pages = this.directText(record, 'pages')
     item.publisher = this.directText(record, 'publisher')
+    item.place = this.directText(record, 'pub-location')
+    item.edition = this.directText(record, 'edition')
+    item.accessDate = this.directText(record, 'access-date')
     item.conference = this.directText(record, 'conference-name')
     if (item.itemType === 'conferencePaper' && item.conference.length === 0) {
       item.conference = secondaryTitle
@@ -144,8 +158,7 @@ export class EndnoteXmlParser {
 
   private parseKeywords(record: EndnoteXmlNode, imported: EndnoteXmlItem): void {
     const keywords: EndnoteXmlNode | null = this.directChild(record, 'keywords')
-    if (keywords === null) return
-    const keywordNodes: Array<EndnoteXmlNode> = this.directChildren(keywords, 'keyword')
+    const keywordNodes: Array<EndnoteXmlNode> = this.directChildren(keywords ?? record, 'keyword')
     const names: Array<string> = []
     for (let i: number = 0; i < keywordNodes.length; i++) {
       const name: string = this.nodeText(keywordNodes[i])
@@ -173,10 +186,8 @@ export class EndnoteXmlParser {
 
   private parseWebLink(record: EndnoteXmlNode): string {
     const urls: EndnoteXmlNode | null = this.directChild(record, 'urls')
-    if (urls === null) return ''
-    const webUrls: EndnoteXmlNode | null = this.directChild(urls, 'web-urls')
-    if (webUrls === null) return ''
-    const urlNodes: Array<EndnoteXmlNode> = this.directChildren(webUrls, 'url')
+    const webUrls: EndnoteXmlNode | null = urls ? this.directChild(urls, 'web-urls') : null
+    const urlNodes: Array<EndnoteXmlNode> = this.directChildren(webUrls ?? urls ?? record, 'url')
     for (let i: number = 0; i < urlNodes.length; i++) {
       const link: string = this.nodeText(urlNodes[i])
       const lower: string = link.toLowerCase()
@@ -334,9 +345,14 @@ export class EndnoteXmlParser {
     const normalized: string = name.trim().toLowerCase()
     if (normalized === 'book' || normalized === 'edited book' || normalized === 'electronic book') return 'book'
     if (normalized === 'book section' || normalized === 'electronic book section') return 'bookSection'
+    if (normalized === 'book chapter') return 'bookChapter'
     if (normalized === 'conference paper' || normalized === 'conference proceedings') return 'conferencePaper'
     if (normalized === 'thesis') return 'thesis'
     if (normalized === 'report' || normalized === 'government document') return 'report'
+    if (normalized === 'generic') return 'misc'
+    if (normalized === 'dataset') return 'dataset'
+    if (normalized === 'computer program') return 'software'
+    if (normalized === 'preprint') return 'preprint'
     if (normalized === 'standard') return 'standard'
     if (normalized === 'patent') return 'patent'
     if (normalized === 'web page' || normalized === 'blog' || normalized === 'online database') return 'webpage'
@@ -350,6 +366,7 @@ export class EndnoteXmlParser {
     if (code === '16') return 'webpage'
     if (code === '26') return 'patent'
     if (code === '32') return 'thesis'
+    if (code === '13') return 'misc'
     if (code === '39') return 'standard'
     return 'journalArticle'
   }

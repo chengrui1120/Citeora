@@ -1,4 +1,5 @@
 import { asset } from '@kit.AssetStoreKit'
+import { preferences } from '@kit.ArkData'
 import { common } from '@kit.AbilityKit'
 import { util } from '@kit.ArkTS'
 import { hilog } from '@kit.PerformanceAnalysisKit'
@@ -104,32 +105,28 @@ export class TranslateSecretStore {
     }
   }
 
-  private static serialize(): string {
+  private static serialize(values: Map<string, string>): string {
     const services: Record<string, string> = {}
-    TranslateSecretStore.serviceSecrets.forEach((value: string, key: string): void => {
+    values.forEach((value: string, key: string): void => {
       services[key] = value
     })
     const payload: Record<string, Object> = { 'services': services }
     return JSON.stringify(payload)
   }
 
-  private static async writeAsset(): Promise<void> {
-    const json: string = TranslateSecretStore.serialize()
-    // Preferences fallback is always refreshed so the data survives even
-    // when the asset store later becomes unavailable.
-    PreferencesUtil.setTranslateSecretFallback(json)
+  private static async writeAsset(json: string): Promise<void> {
     const query: asset.AssetMap = new Map<asset.Tag, number | Uint8Array | boolean>()
     query.set(asset.Tag.ALIAS, TranslateSecretStore.strToU8(SECRET_ALIAS))
     const attrs: asset.AssetMap = new Map<asset.Tag, number | Uint8Array | boolean>()
-    attrs.set(asset.Tag.ALIAS, TranslateSecretStore.strToU8(SECRET_ALIAS))
     attrs.set(asset.Tag.SECRET, TranslateSecretStore.strToU8(json))
     try {
       await asset.update(query, attrs)
     } catch (_updateError) {
+      attrs.set(asset.Tag.ALIAS, TranslateSecretStore.strToU8(SECRET_ALIAS))
       try {
         await asset.add(attrs)
-      } catch (addError) {
-        hilog.error(DOMAIN, TAG, `asset write failed: ${(addError as Error).message}`)
+      } catch (_) {
+        throw new Error('Unable to store translation keys')
       }
     }
   }
@@ -139,9 +136,45 @@ export class TranslateSecretStore {
     return TranslateSecretStore.serviceSecrets.get(serviceId) ?? ''
   }
 
+  private static saving: boolean = false
+
+  // All services share ONE record. Serialize it once, preserve unedited entries,
+  // and publish the new map only after both storage operations have succeeded.
+  static async saveDraft(changes: Record<string, string>,
+    preferencesDraft: Record<string, preferences.ValueType>): Promise<void> {
+    if (TranslateSecretStore.saving) throw new Error('Translation settings are being saved')
+    TranslateSecretStore.saving = true
+    try {
+      const ids = Object.keys(changes)
+      if (ids.length === 0) {
+        await PreferencesUtil.saveTranslationPreferences(preferencesDraft)
+        return
+      }
+      if (!TranslateSecretStore.loaded) throw new Error('Translation keys are not loaded')
+      const next = new Map<string, string>()
+      TranslateSecretStore.serviceSecrets.forEach((value: string, key: string): void => {
+        next.set(key, value)
+      })
+      for (const id of ids) next.set(id, changes[id])
+      const payload = TranslateSecretStore.serialize(next)
+      await TranslateSecretStore.writeAsset(payload)
+      try {
+        preferencesDraft['translateSecretFallback'] = payload
+        await PreferencesUtil.saveTranslationPreferences(preferencesDraft)
+      } catch (_e) {
+        await TranslateSecretStore.writeAsset(TranslateSecretStore.serialize(TranslateSecretStore.serviceSecrets))
+        throw new Error('Failed to store translation settings')
+      }
+      TranslateSecretStore.serviceSecrets = next
+    } finally {
+      TranslateSecretStore.saving = false
+    }
+  }
+
   static async setSecret(serviceId: string, secret: string): Promise<void> {
     if (serviceId.length === 0) return
-    TranslateSecretStore.serviceSecrets.set(serviceId, secret)
-    await TranslateSecretStore.writeAsset()
+    const changes: Record<string, string> = {}
+    changes[serviceId] = secret
+    await TranslateSecretStore.saveDraft(changes, {})
   }
 }

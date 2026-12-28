@@ -27,8 +27,39 @@ export class RssFeedParseResult {
   lastModified: string = ''
 }
 
+interface RssSyncTask {
+  feed: RssFeed
+  result: Promise<number>
+}
+
+// Article inserts commit independently. A failed response must not advance
+// validators, but observers still need to publish the rows already stored.
+class RssWriteFailure extends Error {
+  readonly inserted: number
+
+  constructor(message: string, inserted: number) {
+    super(message)
+    this.inserted = inserted
+  }
+}
+
 export class RssParser {
-  private static inFlightSyncs: Map<number, Promise<number>> = new Map<number, Promise<number>>()
+  private static inFlightSyncs: Map<string, RssSyncTask> = new Map<string, RssSyncTask>()
+
+  static insertedBeforeFailure(error: Error): number | undefined {
+    return error instanceof RssWriteFailure ? error.inserted : undefined
+  }
+
+  static downloadKey(feed: RssFeed): string {
+    return (feed.subscriptionResetAt ?? 0).toString() + ':' + feed.url
+  }
+
+  // The numeric row ID survives URL changes. Joining a retired task would
+  // skip the download even though its writes are correctly rejected.
+  private static requestKey(feed: RssFeed): string {
+    return feed.id.toString() + ':' + RssParser.downloadKey(feed)
+  }
+
   /** Consecutive-304 fallback: some CDN edges answer 304 from a stale edge
    * object even after the origin changed. The counter lives on the feed row
    * (rss_feeds.notModifiedStreak) so it survives restarts; after this many
@@ -46,6 +77,8 @@ export class RssParser {
   private feedLink: string = ''
   private articles: Array<RssArticle> = []
   private currentArticle: RssArticle = new RssArticle()
+  private itemAbout: string = ''
+  private linkText: string = ''
   private feedFormat: string = ''
   private pendingAttrs: Array<AttrPair> = []
 
@@ -57,7 +90,7 @@ export class RssParser {
       // unchanged feed — zero body traffic on the common path.
       const headers: Record<string, string> = {
         'Accept': 'application/rss+xml, application/atom+xml, application/xml, text/xml, text/html, */*',
-        'User-Agent': 'Mozilla/5.0 (Linux; HarmonyOS) Citeora/1.0 RSS Reader',
+        'User-Agent': 'Mozilla/5.0 (Linux; HarmonyOS) Citeora/2.5.1 RSS Reader',
         'Accept-Encoding': 'identity'
       }
       if (etag.length > 0) {
@@ -109,8 +142,9 @@ export class RssParser {
   }
 
   async syncFeed(feed: RssFeed, forceFull: boolean = false): Promise<number> {
+    const key: string = RssParser.requestKey(feed)
     if (feed.id > 0) {
-      const existing: Promise<number> | undefined = RssParser.inFlightSyncs.get(feed.id)
+      const existing: Promise<number> | undefined = RssParser.inFlightSyncs.get(key)?.result
       if (existing !== undefined) {
         if (!forceFull) {
           return existing
@@ -128,7 +162,7 @@ export class RssParser {
         } catch (e) {
           // The in-flight task's failure must not cancel the manual pass.
         }
-        const retryExisting: Promise<number> | undefined = RssParser.inFlightSyncs.get(feed.id)
+        const retryExisting: Promise<number> | undefined = RssParser.inFlightSyncs.get(key)?.result
         if (retryExisting !== undefined) {
           return retryExisting
         }
@@ -137,13 +171,13 @@ export class RssParser {
     }
     const task: Promise<number> = this.syncFeedOnce(feed, forceFull)
     if (feed.id > 0) {
-      RssParser.inFlightSyncs.set(feed.id, task)
+      RssParser.inFlightSyncs.set(key, { feed: feed, result: task })
     }
     try {
       return await task
     } finally {
-      if (feed.id > 0 && RssParser.inFlightSyncs.get(feed.id) === task) {
-        RssParser.inFlightSyncs.delete(feed.id)
+      if (feed.id > 0 && RssParser.inFlightSyncs.get(key)?.result === task) {
+        RssParser.inFlightSyncs.delete(key)
       }
     }
   }
@@ -160,9 +194,10 @@ export class RssParser {
         `syncFeed: ${feed.notModifiedStreak} consecutive 304s for "${feed.title}", forcing full fetch`)
       feed.notModifiedStreak = 0
     }
+    const requestedUrl: string = feed.url
     const parseResult: RssFeedParseResult = sendValidators ?
-      await this.fetchFeed(feed.url, feed.etag, feed.lastModified) :
-      await this.fetchFeed(feed.url)
+      await this.fetchFeed(requestedUrl, feed.etag, feed.lastModified) :
+      await this.fetchFeed(requestedUrl)
     if (parseResult.notModified) {
       // Nothing changed since the last fetch: bump the check time so the
       // interval gate schedules the next attempt a full interval away. The
@@ -170,13 +205,15 @@ export class RssParser {
       // survives restarts and accumulates toward the full-fetch fallback.
       feed.notModifiedStreak = Math.min(RssParser.NOT_MODIFIED_STREAK_CAP, feed.notModifiedStreak + 1)
       feed.lastSyncTime = Date.now()
-      await DBHelper.updateFeed(feed)
+      await DBHelper.updateFeedRefreshState(feed, requestedUrl)
       hilog.info(DOMAIN, TAG,
         `syncFeed: 304 not modified for "${feed.title}" (streak=${feed.notModifiedStreak})`)
       return 0
     }
     feed.notModifiedStreak = 0
     let newCount: number = 0
+    let writeError: string = ''
+    const failed: RssArticle[] = []
     let skippedFrontMatter: number = 0
     // Insert in REVERSE feed order (Zotero's toSave trick): feeds list the
     // newest entry first, so reversing makes the newest item get the largest
@@ -195,32 +232,64 @@ export class RssParser {
         continue
       }
       try {
-        const inserted: boolean = await DBHelper.insertArticleIfAbsent(article)
+        const inserted: boolean = await DBHelper.insertArticleIfAbsent(article, requestedUrl, feed.subscriptionResetAt)
         if (inserted) {
           newCount++
         }
       } catch (articleError) {
-        // One malformed entry (oversized fields, constraint edge) must not
-        // abort the rest of the feed or block lastSyncTime from advancing.
+        // Keep processing the rest of the response, but never acknowledge
+        // a validator whose corresponding articles were not all stored.
+        writeError = (articleError as Error).message || 'RSS article write failed'
+        failed.push(article)
         hilog.error(DOMAIN, TAG,
           `syncFeed: article insert failed for "${article.title.substring(0, 40)}": ${(articleError as Error).message}`)
       }
+    }
+    if (failed.length > 0) {
+      if (newCount === 0) throw new RssWriteFailure(writeError, newCount)
+      // Partial success leaves a non-empty cache, which will not trigger
+      // the page's empty-feed retry. Retry only the failed writes once.
+      writeError = ''
+      for (let i: number = 0; i < failed.length; i++) {
+        try {
+          if (await DBHelper.insertArticleIfAbsent(failed[i], requestedUrl, feed.subscriptionResetAt)) newCount++
+        } catch (e) {
+          writeError = (e as Error).message || 'RSS article write failed'
+        }
+      }
+      if (writeError) throw new RssWriteFailure(writeError, newCount)
     }
     // Persist fresh validators (keep old ones when this response sent none).
     if (parseResult.etag.length > 0) feed.etag = parseResult.etag
     if (parseResult.lastModified.length > 0) feed.lastModified = parseResult.lastModified
     feed.lastSyncTime = Date.now()
-    await DBHelper.updateFeed(feed)
+    try {
+      await DBHelper.updateFeedRefreshState(feed, requestedUrl)
+    } catch (e) {
+      throw new RssWriteFailure((e as Error).message, newCount)
+    }
     hilog.info(DOMAIN, TAG, `syncFeed: ${newCount} new articles for "${feed.title}"` +
       (skippedFrontMatter > 0 ? `, ${skippedFrontMatter} front-matter skipped` : ''))
     return newCount
   }
 
-  async syncAllFeeds(): Promise<void> {
+  async syncAllFeeds(downloaded?: Map<number, string>, forceFull: boolean = false,
+    onSuccess?: (feed: RssFeed) => void): Promise<void> {
     const feeds: Array<RssFeed> = await DBHelper.queryAllFeeds()
     for (let i = 0; i < feeds.length; i++) {
       try {
-        await this.syncFeed(feeds[i])
+        if (!forceFull || downloaded?.get(feeds[i].id) !== RssParser.downloadKey(feeds[i])) {
+          // A joined background task updates its own feed object, not this snapshot.
+          const current: RssSyncTask | undefined = RssParser.inFlightSyncs.get(RssParser.requestKey(feeds[i]))
+          const source: RssFeed = forceFull ? feeds[i] : (current?.feed ?? feeds[i])
+          await this.syncFeed(feeds[i], forceFull)
+          onSuccess?.(feeds[i])
+          // A 304 still needs a full retry when the selected feed has no cache.
+          if (!source.notModifiedStreak) downloaded?.set(feeds[i].id, RssParser.downloadKey(source))
+        }
+        if (forceFull) {
+          await DBHelper.cleanupExpiredArticles(feeds[i].id, feeds[i].unreadRetentionDays, feeds[i].readRetentionDays)
+        }
       } catch (e) {
         const err = e as BusinessError
         hilog.error(DOMAIN, TAG, `Failed to sync feed ${feeds[i].title}: ${err.message}`)
@@ -295,6 +364,8 @@ export class RssParser {
 
   private resetState(): void {
     this.isInItem = false
+    this.itemAbout = ''
+    this.linkText = ''
     this.currentTag = ''
     this.currentHref = ''
     this.feedTitle = ''
@@ -330,10 +401,19 @@ export class RssParser {
       throw new Error('XML parse error: ' + (e as Error).message)
     }
 
-    if (this.isInItem && this.currentArticle.title.length > 0) {
-      this.articles.push(this.currentArticle)
-      this.isInItem = false
+    this.finishItem()
+  }
+
+  private finishItem(): void {
+    if (!this.isInItem) return
+    // Explicit GUIDs take precedence over the RSS 1.0 resource identity.
+    if (!this.currentArticle.guid && this.itemAbout) {
+      this.currentArticle.guid = this.itemAbout
+      this.currentArticle.guidFromRdf = true
     }
+    if (this.currentArticle.title.length > 0) this.articles.push(this.currentArticle)
+    this.itemAbout = ''
+    this.isInItem = false
   }
 
   private handleToken(eventType: xml.EventType, parseInfo: xml.ParseInfo): void {
@@ -341,18 +421,17 @@ export class RssParser {
       const tagName: string = parseInfo.getName()
       this.currentTag = tagName
       this.currentHref = ''
-
-      this.flushPendingAttrs(tagName)
+      this.linkText = ''
 
       if (tagName === 'item' || tagName === 'entry') {
-        if (this.isInItem && this.currentArticle.title.length > 0) {
-          this.articles.push(this.currentArticle)
-        }
+        this.finishItem()
         this.isInItem = true
         this.currentArticle = new RssArticle()
+        this.flushPendingAttrs(tagName)
         return
       }
 
+      this.flushPendingAttrs(tagName)
       if (tagName === 'RDF' || tagName === 'rss') {
         if (tagName === 'RDF') {
           this.feedFormat = 'RSS 1.0/RDF'
@@ -365,11 +444,7 @@ export class RssParser {
     } else if (eventType === xml.EventType.END_TAG) {
       const tagName: string = parseInfo.getName()
       if (tagName === 'item' || tagName === 'entry') {
-        if (this.currentArticle.title.length > 0) {
-          hilog.info(DOMAIN, TAG, `END_ITEM: title="${this.currentArticle.title}"`)
-          this.articles.push(this.currentArticle)
-        }
-        this.isInItem = false
+        this.finishItem()
         this.currentArticle = new RssArticle()
       }
       this.currentTag = ''
@@ -445,10 +520,8 @@ export class RssParser {
         this.currentArticle.pdfLink = this.currentHref
       }
     }
-    if (attrName === 'about' && tagName === 'item') {
-      if (this.currentArticle.guid.length === 0) {
-        this.currentArticle.guid = attrValue
-      }
+    if ((attrName === 'about' || attrName === 'rdf:about') && tagName === 'item') {
+      this.itemAbout = attrValue.trim()
     }
     if (attrName === 'version' && tagName === 'rss') {
       this.feedFormat = 'RSS ' + attrValue
@@ -462,7 +535,8 @@ export class RssParser {
       this.feedDescription = value
     } else if (tagName === 'link') {
       if (value.length > 0) {
-        this.feedLink = value
+        this.linkText += value
+        this.feedLink = this.linkText
       } else if (this.currentHref.length > 0) {
         this.feedLink = this.currentHref
       }
@@ -493,7 +567,10 @@ export class RssParser {
         this.currentArticle.guid.length > 0 ? this.currentArticle.guid + value : value
     } else if (tagName === 'link') {
       if (value.length > 0) {
-        this.currentArticle.link = value
+        // TEXT, CDSECT and entity callbacks belong to one link element.
+        // Reset on the next start tag so separate Atom hrefs stay separate.
+        this.linkText += value
+        this.currentArticle.link = this.linkText
       } else if (this.currentHref.length > 0) {
         this.currentArticle.link = this.currentHref
       }

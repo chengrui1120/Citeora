@@ -1,7 +1,10 @@
 import { AbilityConstant, Configuration, ConfigurationConstant, UIAbility, Want } from '@kit.AbilityKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { window } from '@kit.ArkUI';
+import { FoldMonitor } from '../utils/FoldMonitor';
 import { DBHelper } from '../model/DBHelper';
+import { LiteratureItem } from '../model/LiteratureItem';
+import { BibKeyService } from '../services/BibKeyService';
 import { PreferencesUtil } from '../utils/PreferencesUtil';
 import { WorkspaceSessionManager as TabManager } from '../services/WorkspaceSessionManager';
 import { BrowserTabManager } from '../services/BrowserTabManager';
@@ -24,6 +27,8 @@ export default class EntryAbility extends UIAbility {
   private workspaceInitStarted: boolean = false
 
   onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {
+    DBHelper.configureBibKeys(BibKeyService.assign, BibKeyService.suffix, LiteratureItem.validBibKey,
+      BibKeyService.alternative)
     try {
       this.context.getApplicationContext().setColorMode(ConfigurationConstant.ColorMode.COLOR_MODE_NOT_SET);
     } catch (err) {
@@ -31,6 +36,8 @@ export default class EntryAbility extends UIAbility {
     }
     hilog.info(DOMAIN, 'testTag', '%{public}s', 'Ability onCreate');
     this.pendingShareData = this.extractShareData(want)
+    // Only a cold launch starts the signature. Reopening an existing workspace never replays it.
+    AppStorage.setOrCreate<boolean>('playLaunchSignature', true)
   }
 
   onDestroy(): void {
@@ -87,22 +94,22 @@ export default class EntryAbility extends UIAbility {
     // Load page immediately for fast startup. Preferences and DB init run in parallel;
     // the page uses @Watch on 'prefsReady' to re-read persisted sidebar/expanded state
     // once PreferencesUtil has initialized.
-    // Note: 2in1/PC devices use the ohos.ability.window.isMaximize metadata in
-    // module.json5 to start maximized — no runtime maximize() call needed.
     windowStage.loadContent('pages/Index', (err) => {
       if (err.code) {
         hilog.error(DOMAIN, 'testTag', 'Failed to load the content. Cause: %{public}s', JSON.stringify(err));
         return;
       }
       hilog.info(DOMAIN, 'testTag', 'Succeeded in loading the content.');
+      FoldMonitor.start(windowStage)
       if (this.pendingShareData.length > 0) {
         AppStorage.setOrCreate('pendingSmartImport', this.pendingShareData)
         this.pendingShareData = ''
       }
     });
 
-    // Preferences init must complete before sidebar/expanded state can be read
-    PreferencesUtil.init(this.context).then((): void => {
+    // Both stores must agree on the active library before publishing
+    // readiness, activating a grant, restoring tabs or running cleanup.
+    const prefs: Promise<void> = PreferencesUtil.init(this.context).then((): void => {
       hilog.info(DOMAIN, 'testTag', 'PreferencesUtil initialized');
       // Load API keys from the asset store (migrating plaintext prefs once).
       SecretStore.init(this.context).then((): void => {
@@ -118,25 +125,19 @@ export default class EntryAbility extends UIAbility {
       });
       // Apply saved color mode preference
       this.applySavedColorMode()
+    })
+    Promise.all([prefs, DBHelper.init(this.context)]).then(async (): Promise<void> => {
+      await StorageService.recoverInterruptedSwitch()
       this.preferencesReady = true
       const v: number = AppStorage.get<number>('prefsReady') ?? 0
       AppStorage.setOrCreate<number>('prefsReady', v + 1)
       // Activate persisted permissions, TabManager, etc.
-      StorageService.activatePersistedPermission().then(() => {
+      await StorageService.activatePersistedPermission().then(() => {
         hilog.info(DOMAIN, 'testTag', 'Persisted permissions activated');
       }).catch((err: Error): void => {
         hilog.warn(DOMAIN, 'testTag', 'activatePersistedPermission failed: %{public}s', err.message);
         AppStorage.setOrCreate<string>('storageInitError', err.message)
       });
-      this.startWorkspaceSessionWhenReady()
-    }).catch((err: Error): void => {
-      hilog.error(DOMAIN, 'testTag', 'PreferencesUtil init failed: %{public}s', err.message);
-      // Never initialize and persist the fallback workspace when preferences
-      // could not be opened: doing so could overwrite the user's saved tabs.
-      AppStorage.setOrCreate<string>('dbInitError', 'Preferences initialization failed: ' + err.message)
-    });
-
-    DBHelper.init(this.context).then((): void => {
       hilog.info(DOMAIN, 'testTag', 'DBHelper initialized');
       this.dbHelperReady = true
       const readyVersion: number = AppStorage.get<number>('dbReady') ?? 0
@@ -147,7 +148,7 @@ export default class EntryAbility extends UIAbility {
       // Load journal abbreviation database (non-blocking, lazy-loads from rawfile)
       JournalAbbrevService.init()
     }).catch((err: Error): void => {
-      hilog.error(DOMAIN, 'testTag', 'DBHelper init failed: %{public}s', err.message);
+      hilog.error(DOMAIN, 'testTag', 'Library initialization failed: %{public}s', err.message);
       AppStorage.setOrCreate<string>('dbInitError', err.message)
     });
   }
@@ -175,10 +176,12 @@ export default class EntryAbility extends UIAbility {
   }
 
   onWindowStageDestroy(): void {
+    FoldMonitor.stop()
     hilog.info(DOMAIN, 'testTag', '%{public}s', 'Ability onWindowStageDestroy');
   }
 
   onForeground(): void {
+    AppStorage.setOrCreate<boolean>('rssInBackground', false)
     hilog.info(DOMAIN, 'testTag', '%{public}s', 'Ability onForeground');
     // Only run cleanup after DBHelper has fully initialized.
     // Previously this could fire before DB init, causing
@@ -190,6 +193,7 @@ export default class EntryAbility extends UIAbility {
   }
 
   onBackground(): void {
+    AppStorage.setOrCreate<boolean>('rssInBackground', true)
     hilog.info(DOMAIN, 'testTag', '%{public}s', 'Ability onBackground');
   }
 

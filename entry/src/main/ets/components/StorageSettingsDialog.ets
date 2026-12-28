@@ -1,51 +1,85 @@
-﻿import { PreferencesUtil } from '../utils/PreferencesUtil'
+import { HelpGuideDialog } from './HelpGuideDialog'
+import { BackupCenter } from './BackupCenter'
+import { FoldInsets, LayoutMetrics } from '../utils/LayoutMetrics'
+import { PreferencesUtil } from '../utils/PreferencesUtil'
 import { StorageMigrationResult, StorageService } from '../services/StorageService'
-import { LlmService } from '../services/llm/LlmService'
+import { CloudSyncDialog } from './CloudSyncDialog'
+import { SidebarOrderSettings } from './SidebarOrderSettings'
+import { SettingsChoiceRow } from './SettingsChoiceRow'
 import { AiConfigDialog } from './AiConfigDialog'
 import { TranslateConfigDialog } from './TranslateConfigDialog'
-import { LibraryTransferResult, LibraryTransferService } from '../services/LibraryTransferService'
+import { AppearanceOptions } from './AppearanceOptions'
+import { UIContext } from '@kit.ArkUI'
+import { LibraryTransferTask, TransferSnapshot } from '../services/LibraryTransferTask'
+import { LibraryTransferProgress, LibraryTransferResult, LibraryTransferService } from '../services/LibraryTransferService'
 import { common, ConfigurationConstant, Want, bundleManager } from '@kit.AbilityKit'
 import { deviceInfo } from '@kit.BasicServicesKit'
 import { Environment, fileIo as fs, picker } from '@kit.CoreFileKit'
 import { hilog } from '@kit.PerformanceAnalysisKit'
 import { I18nUtil } from '../utils/I18nUtil'
+import { ServiceMsg } from '../utils/ServiceMsg'
 import { FolderPickerHelper } from '../utils/FolderPickerHelper'
 import { i18n } from '@kit.LocalizationKit'
-import { applyThemeToAppStorage, SCHEME_IDS, SCHEME_LABELS, SCHEME_BRAND_COLORS, SCHEME_BRAND_COLORS_DARK, SCHEME_ICON_BG_LIGHT, SCHEME_ICON_BG_DARK, DEFAULT_SCHEME_ID, resolveIsDark } from '../utils/ThemePalette'
+import { applyThemeToAppStorage, SCHEME_IDS, SCHEME_LABELS, SCHEME_BRAND_COLORS, SCHEME_BRAND_COLORS_DARK, DEFAULT_SCHEME_ID, resolveIsDark } from '../utils/ThemePalette'
+
+async function decideLegacyType(ui: UIContext, title: string, local: string, incoming: string): Promise<boolean> {
+  try {
+    const choice = await ui.getPromptAction().showDialog({
+      title: ServiceMsg.format('lt_type_title'),
+      message: ServiceMsg.format('lt_type_detail', [title.substring(0, 100), local, incoming]),
+      buttons: [
+        { text: ServiceMsg.format('lt_type_separate'), color: '#4279C1' },
+        { text: ServiceMsg.format('lt_type_merge'), color: '#4279C1' }
+      ]
+    })
+    return choice.index === 1
+  } catch (_dismissed) {
+    return false
+  }
+}
+
+async function decideLegacyOwner(ui: UIContext, citation: string, candidates: string[]): Promise<boolean> {
+  try {
+    const choice = await ui.getPromptAction().showDialog({
+      title: ServiceMsg.format('lt_owner_title'),
+      message: ServiceMsg.format('lt_owner_detail',
+        [citation, String(candidates.length), candidates.slice(0, 3).join('\n')]),
+      buttons: [
+        { text: ServiceMsg.format('lt_owner_skip'), color: '#4279C1' },
+        { text: ServiceMsg.format('lt_owner_confirm'), color: '#4279C1' }
+      ]
+    })
+    return choice.index === 1
+  } catch (_dismissed) {
+    return false
+  }
+}
+
+type SectionLeave = (back: boolean, proceed: () => void) => void
+type SettingsNavigation = (destination: number | null) => void
 
 @Component
 export struct StorageSettingsDialog {
+  @StorageProp('layoutMetrics') ui: LayoutMetrics = new LayoutMetrics()
   @Prop requireSelection: boolean = false
   @Prop currentColorMode: number = 1
   @State storageFolderName: string = ''
   @State storageExternalMode: boolean = StorageService.isExternalStorage()
-  @State aiFormat: string = 'openai'
-  aiConfigController: CustomDialogController = new CustomDialogController({
-    builder: AiConfigDialog(),
-    alignment: DialogAlignment.Center,
-    customStyle: true,
-    autoCancel: true
-  })
-  translateConfigController: CustomDialogController = new CustomDialogController({
-    builder: TranslateConfigDialog(),
-    alignment: DialogAlignment.Center,
-    customStyle: true,
-    autoCancel: true
-  })
-  @State migrating: boolean = false
+  private leaveSection: SectionLeave | null = null
+  @StorageProp('storageMigrating') migrating: boolean = false
   @State migrateResult: string = ''
   @State migrateSucceeded: boolean = true
-  @State transferBusy: boolean = false
-  @State transferResult: string = ''
-  @State transferSucceeded: boolean = true
-  /** Live import progress published by LibraryTransferService via AppStorage. */
-  @StorageProp('importProgressText') importProgressText: string = ''
-  @StorageProp('importProgressPercent') importProgressPercent: number = -1
-  @State missingZoteroAttachments: number = 0
-  @State missingZoteroReferences: number = 0
-  @State missingLinkedAttachments: number = 0
-  @State missingStoredAttachments: number = 0
-  @State missingExternalAttachments: number = 0
+  @StorageProp('transferBusy') transferBusy: boolean = false
+  @StorageProp('transferSnapshot') transfer: TransferSnapshot = new TransferSnapshot()
+  @State pickerError: string = ''
+  @State backupOpen: boolean = false
+  @State backupBack: number = 0
+  private pickBackup: boolean = false
+  @StorageProp('transferMissingPdf') missingZoteroAttachments: number = 0
+  @StorageProp('transferPdfRefs') missingZoteroReferences: number = 0
+  @StorageProp('transferLinked') missingLinkedAttachments: number = 0
+  @StorageProp('transferStored') missingStoredAttachments: number = 0
+  @StorageProp('transferExternal') missingExternalAttachments: number = 0
   @State showAttachmentHelp: boolean = false
   @State selectedThemeMode: number = 1
   @State selectedSchemeId: string = 'A'
@@ -91,9 +125,19 @@ export struct StorageSettingsDialog {
   onConfigured: () => void = () => {}
   onThemeModeChange: (mode: number) => void = (_mode: number) => {}
   onRequestClose: () => void = () => {}
-  onOpenCloudSync: () => void = () => {}
+  onSectionChange: (section: number) => void = () => {}
+  registerNavigation: (action: SettingsNavigation | null) => void = () => {}
+  onRestored: () => void = () => {}
+  onBibRules: () => void = () => {}
 
   aboutToAppear(): void {
+    if (this.requireSelection || this.openStorage) this.sectionIndex = 1
+    else if (this.openCloud) this.sectionIndex = 5
+    this.retainSection()
+    this.registerNavigation((destination: number | null): void => {
+      if (destination === null) this.requestExit()
+      else this.navigate(destination)
+    })
     this.updateStorageFolderName()
     this.selectedThemeMode = this.currentColorMode
     this.selectedSchemeId = AppStorage.get<string>('currentColorScheme') ?? DEFAULT_SCHEME_ID
@@ -106,6 +150,11 @@ export struct StorageSettingsDialog {
         })
     } catch (_e) {
     }
+  }
+
+  aboutToDisappear(): void {
+    this.leaveSection = null
+    this.registerNavigation(null)
   }
 
   private updateStorageFolderName(): void {
@@ -124,72 +173,342 @@ export struct StorageSettingsDialog {
     }
   }
 
-   build() {
-     Column() {
-       Row() {
-         Row().width(28).height(28)
-         Text($r('app.string.dialog_storage_settings_title'))
-           .fontSize(18)
-           .fontWeight(FontWeight.Medium)
-           .fontColor($r('app.color.settings_title_text'))
-           .layoutWeight(1)
-           .textAlign(TextAlign.Center)
-         Row() {
-           Text('✕')
-             .fontSize(13)
-             .fontColor($r('app.color.settings_desc_text'))
-         }
-         .width(28)
-         .height(28)
-         .borderRadius(14)
-         .backgroundColor($r('app.color.settings_close_bg'))
-         .justifyContent(FlexAlign.Center)
-         .alignItems(VerticalAlign.Center)
-         .onClick(() => {
-           this.onRequestClose()
-         })
-        }
-         .width('100%')
-         .height(48)
-          .padding({ left: 16, right: 16, top: 4, bottom: 4 })
-          .alignItems(VerticalAlign.Center)
-          .backgroundColor($r('app.color.settings_card_bg'))
-          .border({ width: { bottom: 0.5 }, color: $r('app.color.settings_header_line') })
+  @Prop @Watch('retainSection') windowWidth: number = 0
+  @Prop windowHeight: number = 0
+  @StorageProp('foldInsets') fold: FoldInsets = new FoldInsets()
+  @StorageProp('settingsBackRequest') @Watch('handleSettingsBack') backRequest: number = 0
+  @Prop openStorage: boolean = false
+  @Prop openCloud: boolean = false
+  @State sectionIndex: number = -1
+  @State readerStyle: string = PreferencesUtil.getReaderThemeId()
+  @State readerFit: string = PreferencesUtil.getReaderFitMode()
+  @State readerView: string = PreferencesUtil.getReaderViewMode()
+  private sectionScroll: Scroller = new Scroller()
+  private lastBack: number = 0
 
-        Scroll() {
-           Column() {
-             this.AppearanceSection()
-             this.ColorSchemeSection()
-             this.LanguageSection()
-            this.StorageSection()
-            this.CloudSyncSection()
-            this.HelpSection()
-            this.FooterSection()
-          }
-          .width('100%')
-        }
-         .layoutWeight(1)
-         .scrollBar(BarState.Auto)
-         .backgroundColor($r('app.color.settings_bg'))
-         .padding({ left: 12, right: 12, top: 8, bottom: 16 })
-       }
-        .width('100%')
-        .backgroundColor($r('app.color.settings_bg'))
-         .padding({ left: 0, right: 0, bottom: 0 })
-   }
+  private t(zh: string, en: string): string {
+    return PreferencesUtil.isAppLanguageZh() ? zh : en
+  }
 
+  private retainSection(): void {
+    // Once the default detail becomes visible it is a real selection, even
+    // if the user never tapped Appearance before rotating or resizing.
+    if (this.dualPane() && this.sectionIndex < 0) this.sectionIndex = 0
+  }
+
+  private dualPane(): boolean {
+    return this.windowWidth >= 680
+  }
+
+  private currentSection(): number {
+    return this.dualPane() && this.sectionIndex < 0 ? 0 : this.sectionIndex
+  }
+
+  private handleSettingsBack(): void {
+    if (this.lastBack === this.backRequest) return
+    this.lastBack = this.backRequest
+    this.back()
+  }
+
+  private back(): void {
+    if (this.backupOpen) {
+      this.backupBack++
+      return
+    }
+    const finish = (): void => {
+      if (!this.dualPane() && this.sectionIndex >= 0) this.selectSection(-1)
+      else this.onRequestClose()
+    }
+    if (this.leaveSection) this.checkLeave(true, finish)
+    else finish()
+  }
+
+  private selectSection(index: number): void {
+    if (this.sectionIndex < 3 || this.sectionIndex > 5) this.sectionScroll.scrollEdge(Edge.Top)
+    this.leaveSection = null
+    this.sectionIndex = index
+    this.onSectionChange?.(index)
+  }
+
+  // A delayed discard confirmation belongs to exactly one mounted editor.
+  private checkLeave(back: boolean, proceed: () => void): void {
+    const editor = this.leaveSection
+    if (!editor) {
+      proceed()
+      return
+    }
+    editor(back, (): void => {
+      if (editor === this.leaveSection) proceed()
+    })
+  }
+
+  private bindEditor(section: number, editor: SectionLeave | null): void {
+    if (this.sectionIndex === section) this.leaveSection = editor
+  }
+
+  private navigate(index: number): void {
+    if (index === this.currentSection()) return
+    this.checkLeave(false, (): void => {
+      this.backupOpen = false
+      this.selectSection(index)
+    })
+  }
+
+  private requestExit(): void {
+    this.checkLeave(false, (): void => this.onRequestClose())
+  }
+
+  private serviceFinished(section: number): void {
+    if (this.sectionIndex !== section) return
+    if (!this.dualPane()) this.selectSection(-1)
+    else if (section === 5) this.onRequestClose()
+  }
+
+  private directoryWidth(): number {
+    return this.windowWidth >= 900 ? 220 : 192
+  }
+
+  private sectionTitle(index: number): string {
+    return [this.t('外观与显示', 'Appearance'), this.t('文献与存储', 'Library & storage'),
+      this.t('阅读与批注', 'Reading & annotations'), this.t('翻译服务', 'Translation'),
+      this.t('AI 助手', 'AI assistant'), this.t('云同步', 'Cloud sync'),
+      this.t('导入与导出', 'Import & export'), this.t('帮助与关于', 'Help & about')][index]
+  }
+
+  private sectionIcon(index: number): Resource {
+    const icons: Resource[] = [$r('sys.symbol.sun_max'), $r('sys.symbol.folder'), $r('sys.symbol.book'),
+      $r('sys.symbol.translate'), $r('sys.symbol.doc_text'), $r('sys.symbol.icloud'),
+      $r('sys.symbol.share'), $r('sys.symbol.info_circle')]
+    return icons[index]
+  }
 
   @Builder
-  aiFormatChip(key: string, label: string) {
-    Text(label)
-      .fontSize(10)
-      .fontColor(this.aiFormat === key ? Color.White : this.fontSecondary)
-      .padding({ left: 10, right: 10, top: 4, bottom: 4 })
-      .borderRadius(10)
-      .backgroundColor(this.aiFormat === key ? this.brandPrimary : this.buttonSecondaryBg)
-      .onClick(() => {
-        this.aiFormat = key
+  private SectionGroup(label: string, indexes: number[]) {
+    Text(label).fontSize(this.ui.caption).fontColor(this.fontSecondary)
+      .margin({ top: 14, left: 9, bottom: 8 })
+    Column({ space: 3 }) {
+      ForEach(indexes, (index: number) => {
+        Row({ space: 10 }) {
+          SymbolGlyph(this.sectionIcon(index)).fontSize(19)
+            .fontColor([this.currentSection() === index || !this.dualPane() ? this.fontAccent : this.fontSecondary])
+          Text(this.sectionTitle(index)).fontSize(this.ui.body).layoutWeight(1)
+            .fontColor(this.currentSection() === index ? this.fontAccent : this.fontPrimary)
+            .fontWeight(this.currentSection() === index ? FontWeight.Medium : FontWeight.Regular)
+          if (!this.dualPane()) {
+            if (index === 1) {
+              Text(this.storageExternalMode ? this.t('外部', 'External') : this.t('本地', 'Local'))
+                .fontSize(this.ui.caption).fontColor(this.fontSecondary)
+            }
+            if (index === 6 && this.transferBusy) {
+              LoadingProgress().width(18).height(18).color(this.brandPrimary)
+            }
+            SymbolGlyph($r('sys.symbol.chevron_right')).fontSize(14).fontColor([this.fontSecondary])
+          }
+        }.width('100%').constraintSize({ minHeight: this.dualPane() ? this.ui.control : 50 })
+        .padding({ top: 8, bottom: 8, left: 12, right: 12 }).borderRadius(10)
+        .backgroundColor(this.currentSection() === index ? this.rowSelected : this.transparent)
+        .accessibilityGroup(true).accessibilitySelected(this.currentSection() === index)
+        .focusable(true).onClick(() => this.navigate(index))
+      }, (index: number) => index.toString())
+    }.width('100%').backgroundColor(this.componentBackground).borderRadius(13)
+  }
+
+  @Builder
+  private Sections() {
+    Column() {
+      this.SectionGroup(this.t('常用设置', 'General'), [0, 1, 2])
+      this.SectionGroup(this.t('服务与数据', 'Services & data'), [3, 4, 5, 6])
+      this.SectionGroup(this.t('支持', 'Support'), [7])
+    }.alignItems(HorizontalAlign.Start).width('100%')
+    .padding({ left: 12, right: 12, bottom: 16, top: 2 })
+  }
+
+  private readerThemes(): string[] {
+    const names = [this.t('原始', 'Original'), this.t('雪白', 'Snow'), this.t('护眼', 'Sepia')]
+    if (PreferencesUtil.hasReaderCustomTheme() || this.readerStyle === 'custom') {
+      names.push(PreferencesUtil.getReaderThemeName() || this.t('自定义', 'Custom'))
+    }
+    return names
+  }
+
+  private applyReaderChoice(kind: number, index: number): void {
+    if (kind === 0) {
+      this.readerStyle = ['original', 'snow', 'sepia', 'custom'][index]
+      PreferencesUtil.setReaderTheme(this.readerStyle, PreferencesUtil.getReaderThemeName(),
+        PreferencesUtil.getReaderThemeBackground(), PreferencesUtil.getReaderThemeForeground())
+    } else if (kind === 1) {
+      this.readerFit = index === 0 ? 'width' : 'custom'
+      PreferencesUtil.setReaderFitMode(this.readerFit)
+    } else {
+      this.readerView = index === 0 ? 'continuous' : 'spread'
+      PreferencesUtil.setReaderViewMode(this.readerView)
+    }
+  }
+
+  private readerIndex(kind: number): number {
+    if (kind === 0) return Math.max(0, ['original', 'snow', 'sepia', 'custom'].indexOf(this.readerStyle))
+    if (kind === 1) return this.readerFit === 'custom' ? 1 : 0
+    return this.readerView === 'spread' ? 1 : 0
+  }
+
+  @Builder
+  private ReaderChoice(kind: number, label: string, labels: string[]) {
+    SettingsChoiceRow({
+      label: label, choices: labels, current: this.readerIndex(kind),
+      onChoose: (index: number) => this.applyReaderChoice(kind, index)
+    })
+  }
+
+  @Builder
+  private ReadingSection() {
+    Column() {
+      this.ReaderChoice(0, this.t('阅读背景', 'Page theme'), this.readerThemes())
+      this.ReaderChoice(1, this.t('页面缩放', 'Page zoom'),
+        [this.t('适合宽度', 'Fit width'), this.t('上次缩放比例', 'Last scale')])
+      this.ReaderChoice(2, this.t('页面布局', 'Page layout'),
+        [this.t('连续滚动', 'Continuous'), this.t('双页', 'Spread')])
+    }.width('100%').padding(12).backgroundColor(this.cardBackground).borderRadius(14)
+    Text(this.t('下次打开 PDF 时生效。阅读位置与批注会自动保存。', 'Applies when opening a PDF. Progress and annotations are saved automatically.'))
+      .fontSize(this.ui.caption).fontColor(this.fontSecondary).margin({ top: 10, bottom: 18 })
+    Column() {
+      this.IconRow($r('sys.symbol.book'), $r('app.color.icon_bg_teal'),
+        $r('app.string.help_pdf_reading'), $r('app.string.settings_user_guide'), true, () => {
+          this.readerHelp.open()
+        })
+    }.width('100%').borderRadius(14).backgroundColor(this.cardBackground)
+  }
+
+  private readerHelp: CustomDialogController = new CustomDialogController({
+    builder: HelpGuideDialog({ initialPage: 4 }),
+    customStyle: true,
+    alignment: DialogAlignment.Center
+  })
+
+  @Builder
+  private Details() {
+    Column() {
+      if (this.currentSection() === 0) {
+        Row({ space: 14 }) {
+          Image($r('app.media.startIcon'))
+            .width(48).height(48).objectFit(ImageFit.Contain).borderRadius(12).clip(true)
+            .draggable(false).accessibilityLevel('no')
+          Column({ space: 4 }) {
+            Text(this.t('阅读让知识彼此关联', 'Connecting ideas through reading')).fontSize(this.ui.body)
+              .fontWeight(FontWeight.Medium).fontColor(this.fontPrimary)
+            Text('Citeora').fontSize(this.ui.caption)
+              .fontColor(this.fontSecondary)
+          }.alignItems(HorizontalAlign.Start).layoutWeight(1)
+        }.width('100%').padding({ left: 16, right: 16, top: this.ui.rowPadding + 7, bottom: this.ui.rowPadding + 7 })
+        .backgroundColor(this.componentBackground).borderRadius(14).margin({ bottom: 14 })
+        this.AppearanceSection()
+        AppearanceOptions()
+        SidebarOrderSettings()
+        this.ColorSchemeSection()
+        this.LanguageSection()
+      } else if (this.currentSection() === 1) {
+        this.StorageSection()
+      } else if (this.currentSection() === 2) {
+        this.ReadingSection()
+      } else if (this.currentSection() === 6) {
+        this.TransferSection()
+        Column() {
+          this.IconRow($r('sys.symbol.doc_text'), $r('app.color.icon_bg_blue'),
+            $r('app.string.bibkey_rule_title'), $r('app.string.bibkey_settings_desc'),
+            !this.migrating && !this.transferBusy, () => this.onBibRules())
+        }.width('100%').backgroundColor(this.cardBackground).borderRadius(14)
+      } else {
+        this.HelpSection()
+        this.FooterSection()
+      }
+    }.width('100%').padding(this.ui.gutter).alignItems(HorizontalAlign.Start)
+  }
+
+  build() {
+    if (this.backupOpen) {
+      BackupCenter({
+        openPicker: this.pickBackup, backSignal: this.backupBack,
+        onReturn: () => { this.backupOpen = false },
+        onRestore: (uri: string, digest: string, policy: string): Promise<void> =>
+          this.restoreBackup(uri, digest, policy)
       })
+    } else {
+      this.settingsBody()
+    }
+  }
+
+  @Builder
+  private SettingsContent() {
+    // Editors own their scroll areas and fixed actions. Keep each at the
+    // same position in the component tree when the directory appears.
+    if (this.currentSection() === 3) {
+      TranslateConfigDialog({
+        parentBack: !this.dualPane(),
+        registerLeave: (handler: SectionLeave | null): void => this.bindEditor(3, handler),
+        onRequestClose: (): void => this.serviceFinished(3)
+      })
+    } else if (this.currentSection() === 4) {
+      AiConfigDialog({
+        parentBack: !this.dualPane(),
+        registerLeave: (handler: SectionLeave | null): void => this.bindEditor(4, handler),
+        onRequestClose: (): void => this.serviceFinished(4)
+      })
+    } else if (this.currentSection() === 5) {
+      CloudSyncDialog({
+        embedded: true, parentBack: !this.dualPane(),
+        registerLeave: (handler: SectionLeave | null): void => this.bindEditor(5, handler),
+        onRequestClose: (): void => this.serviceFinished(5),
+        onRestored: (): void => this.onRestored()
+      })
+    } else {
+      Scroll(this.sectionScroll) {
+        if (this.currentSection() < 0) {
+          this.Sections()
+        } else {
+          this.Details()
+        }
+      }.width('100%').height('100%').align(Alignment.Top).scrollBar(BarState.Auto)
+    }
+  }
+
+  @Builder
+  private settingsBody() {
+    Column() {
+      Row() {
+        if (this.dualPane()) {
+          Text(this.t('设置', 'Settings')).fontSize(this.ui.heading).fontColor(this.fontPrimary)
+            .fontWeight(FontWeight.Medium).width(this.fold.expanded ? '50%' : this.directoryWidth())
+            .padding({ left: this.ui.gutter })
+          Divider().vertical(true).color(this.dividerColor).height(this.ui.toolbar)
+        } else if (this.sectionIndex >= 0) {
+          Button('‹').fontSize(this.ui.heading + 2).width(this.ui.control).height(this.ui.control)
+            .padding(0).fontColor(this.fontPrimary).backgroundColor(this.transparent)
+            .accessibilityText(this.t('返回', 'Back')).onClick(() => this.back())
+        }
+        Text(this.currentSection() >= 0 ? this.sectionTitle(this.currentSection()) :
+          this.t('设置', 'Settings')).fontSize(this.ui.heading).fontWeight(FontWeight.Medium)
+          .fontColor(this.fontPrimary).layoutWeight(1).padding({ left: this.dualPane() || this.sectionIndex < 0 ?
+            this.ui.gutter : 4 })
+        Button('×').width(this.ui.control).height(this.ui.control).fontSize(this.ui.heading)
+          .margin({ right: 6 })
+          .backgroundColor(this.transparent).padding(0).fontColor(this.fontSecondary)
+          .accessibilityText($r('app.string.btn_close')).onClick(() => this.requestExit())
+      }.width('100%').constraintSize({ minHeight: this.ui.toolbar })
+      .backgroundColor(this.componentBackground)
+      Divider().color(this.dividerColor)
+      Row() {
+        if (this.dualPane()) {
+          Scroll() {
+            this.Sections()
+          }.width(this.fold.expanded ? '50%' : this.directoryWidth())
+          .height('100%').align(Alignment.Top)
+          .backgroundColor(this.componentBackground).scrollBar(BarState.Auto)
+          Divider().vertical(true).height('100%').color(this.dividerColor)
+        }
+        Column() {
+          this.SettingsContent()
+        }.layoutWeight(1).height('100%').clip(true)
+      }.width('100%').layoutWeight(1)
+    }.width('100%').height('100%').backgroundColor($r('app.color.settings_bg'))
   }
 
   private confirmSwitchToInternal(): void {
@@ -208,10 +527,11 @@ export struct StorageSettingsDialog {
   }
 
   private async switchToInternal(): Promise<void> {
+    if (this.transferBusy || this.migrating) return
     const context: common.UIAbilityContext =
       AppStorage.get<common.UIAbilityContext>('abilityContext') as common.UIAbilityContext
-    this.migrating = true
     this.migrateResult = ''
+    AppStorage.setOrCreate<boolean>('storageMigrating', true)
     try {
       const result: StorageMigrationResult = await StorageService.migrateToSandbox(context)
       this.migrateSucceeded = result.success
@@ -225,17 +545,19 @@ export struct StorageSettingsDialog {
       this.migrateSucceeded = false
       this.migrateResult = (e as Error).message
       hilog.error(0xA000, 'StorageSettings', `switchToInternal failed: ${(e as Error).message}`)
+    } finally {
+      AppStorage.setOrCreate<boolean>('storageMigrating', false)
     }
-    this.migrating = false
   }
 
   private async pickStorageFolder(): Promise<void> {
+    if (this.transferBusy || this.migrating) return
     const context: common.UIAbilityContext = AppStorage.get<common.UIAbilityContext>('abilityContext') as common.UIAbilityContext
     try {
       const uri: string = await StorageService.pickStorageFolder(context)
-      if (uri.length > 0) {
-        this.migrating = true
+      if (uri.length > 0 && !AppStorage.get<boolean>('transferBusy') && !AppStorage.get<boolean>('storageMigrating')) {
         this.migrateResult = ''
+        AppStorage.setOrCreate<boolean>('storageMigrating', true)
         try {
           const result: StorageMigrationResult = await StorageService.migrateStorageLocation(uri, context)
           this.migrateSucceeded = result.success && result.oldDataRemoved
@@ -260,13 +582,13 @@ export struct StorageSettingsDialog {
         } catch (e) {
           this.migrateSucceeded = false
           this.migrateResult = I18nUtil.format(this.getUIContext().getHostContext() as Context, $r('app.string.err_switch_failed').id, (e as Error).message)
+        } finally {
+          AppStorage.setOrCreate<boolean>('storageMigrating', false)
         }
-        this.migrating = false
       }
     } catch (e) {
       this.migrateSucceeded = false
       this.migrateResult = (e as Error).message
-      this.migrating = false
     }
   }
 
@@ -286,68 +608,24 @@ export struct StorageSettingsDialog {
     }
   }
 
-  private async exportLibrary(): Promise<void> {
-    const context: common.UIAbilityContext = AppStorage.get<common.UIAbilityContext>('abilityContext') as common.UIAbilityContext
-    let selectedUri: string = ''
-    try {
-      const options: picker.DocumentSaveOptions = new picker.DocumentSaveOptions()
-      options.newFileNames = ['Citeora-Library-' + Date.now().toString() + '.citeora']
-      options.fileSuffixChoices = ['Citeora 文库备份 (*.citeora)|.citeora']
-      const documentPicker: picker.DocumentViewPicker = new picker.DocumentViewPicker(context)
-      const uris: Array<string> = await documentPicker.save(options)
-      selectedUri = uris.length > 0 ? uris[0] : ''
-    } catch (e) {
-      this.transferSucceeded = false
-      this.transferResult = (e as Error).message
-      return
-    }
-    if (selectedUri.length === 0) return
-    this.transferBusy = true
-    this.transferResult = ''
-    try {
-      const result: LibraryTransferResult = await LibraryTransferService.exportLibraryFile(selectedUri, context)
-      this.transferSucceeded = result.success
-      this.transferResult = result.message
-      if (result.success && result.archivePath.length > 0) {
-        const locationLabel: string = I18nUtil.getString(
-          this.getUIContext().getHostContext() as Context,
-          $r('app.string.storage_save_location').id)
-        this.transferResult += '\n' + locationLabel + result.archivePath
-      }
-    } catch (e) {
-      this.transferSucceeded = false
-       this.transferResult = I18nUtil.format(this.getUIContext().getHostContext() as Context, $r('app.string.err_export_failed').id, (e as Error).message)
-    }
-    LibraryTransferService.clearImportProgress()
-    this.transferBusy = false
-  }
-
-  private async importLibrary(): Promise<void> {
-    const context: common.UIAbilityContext = AppStorage.get<common.UIAbilityContext>('abilityContext') as common.UIAbilityContext
-    let selectedUri: string = ''
-    try {
-      selectedUri = await this.pickSingleDocument(context,
-        'Citeora 文库备份 (*.citeora, *.zip)|.citeora,.zip')
-    } catch (e) {
-      this.transferSucceeded = false
-      this.transferResult = (e as Error).message
-      return
-    }
-    if (selectedUri.length === 0) return
-    this.transferBusy = true
-    this.transferResult = ''
-    try {
-      const result: LibraryTransferResult = await LibraryTransferService.importLibraryFile(selectedUri, context)
-      this.finishTransfer(result)
-    } catch (e) {
-      this.transferSucceeded = false
-       this.transferResult = I18nUtil.format(this.getUIContext().getHostContext() as Context, $r('app.string.err_import_failed').id, (e as Error).message)
-    }
-    LibraryTransferService.clearImportProgress()
-    this.transferBusy = false
+  private async restoreBackup(selectedUri: string, digest: string, policy: string): Promise<void> {
+    if (this.transferBusy || this.migrating || !digest || !selectedUri) return
+    const ui = this.getUIContext()
+    const context = ui.getHostContext() as common.UIAbilityContext
+    await LibraryTransferTask.run('citeora', selectedUri, context,
+      (progress: LibraryTransferProgress): Promise<LibraryTransferResult> =>
+        LibraryTransferService.importLibraryFile(
+          selectedUri, context, false, '', undefined, true,
+          (title: string, local: string, incoming: string): Promise<boolean> => decideLegacyType(ui, title, local, incoming),
+          (citation: string, candidates: string[]): Promise<boolean> => decideLegacyOwner(ui, citation, candidates),
+          progress, undefined, digest, '', policy))
   }
 
   private async importZoteroLibrary(): Promise<void> {
+    if (this.transferBusy || this.migrating) return
+    this.pickerError = ''
+    this.showAttachmentHelp = false
+    const pcLike: boolean = this.isPcDevice
     const context: common.UIAbilityContext = AppStorage.get<common.UIAbilityContext>('abilityContext') as common.UIAbilityContext
     let selectedUri: string = ''
     try {
@@ -355,41 +633,25 @@ export struct StorageSettingsDialog {
       // Folder selection authorizes the whole tree on PC/2-in-1; phones keep
       // the simpler file-level tap, where a docs-URI fallback still reaches
       // the sibling files/ directory of the picked .rdf.
-      const pcLike: boolean = this.isPcDevice
       if (pcLike) {
-        this.zoteroPickedFolder = true
         selectedUri = await this.pickZoteroExportFolder(context)
       } else {
-        this.zoteroPickedFolder = false
         selectedUri = await this.pickSingleDocument(context, 'Zotero RDF (*.rdf)|.rdf')
       }
     } catch (e) {
-      this.transferSucceeded = false
-      this.transferResult = (e as Error).message
+      this.pickerError = (e as Error).message
       return
     }
     if (selectedUri.length === 0) return
-    this.transferBusy = true
-    this.transferResult = ''
-    this.resetZoteroMissingState()
-    try {
-      const result: LibraryTransferResult = await LibraryTransferService.importZoteroRdfFolder(
-        selectedUri, context, !this.zoteroPickedFolder)
-      this.missingZoteroAttachments = result.missingAttachments
-      this.missingZoteroReferences = result.pdfAttachmentReferences
-      this.missingLinkedAttachments = result.missingLinkedAttachments
-      this.missingStoredAttachments = result.missingStoredAttachments
-      this.missingExternalAttachments = result.missingExternalAttachments
-      this.finishTransfer(result)
-    } catch (e) {
-      this.transferSucceeded = false
-       this.transferResult = I18nUtil.format(this.getUIContext().getHostContext() as Context, $r('app.string.transfer_zotero_failed').id, (e as Error).message)
-    }
-    LibraryTransferService.clearImportProgress()
-    this.transferBusy = false
+    await LibraryTransferTask.run('zotero', selectedUri, context,
+      (progress: LibraryTransferProgress): Promise<LibraryTransferResult> =>
+        LibraryTransferService.importZoteroRdfFolder(
+          selectedUri, context, !pcLike, progress))
   }
 
   private async importEndnoteLibrary(): Promise<void> {
+    if (this.transferBusy || this.migrating) return
+    this.pickerError = ''
     const context: common.UIAbilityContext = AppStorage.get<common.UIAbilityContext>('abilityContext') as common.UIAbilityContext
     let selectedUri: string = ''
     // An EndNote export travels with its attachment files (internal-pdf://
@@ -413,25 +675,14 @@ export struct StorageSettingsDialog {
         selectedUri = uris.length > 0 ? uris[0] : ''
       }
     } catch (e) {
-      this.transferSucceeded = false
-      this.transferResult = (e as Error).message
+      this.pickerError = (e as Error).message
       return
     }
     if (selectedUri.length === 0) return
-    this.transferBusy = true
-    this.transferResult = ''
-    this.resetZoteroMissingState()
-    try {
-      const result: LibraryTransferResult = await LibraryTransferService.importEndnoteXmlFolder(
-        selectedUri, context, !endnotePickedFolder)
-      this.finishTransfer(result)
-    } catch (e) {
-      this.transferSucceeded = false
-      this.transferResult = I18nUtil.format(this.getUIContext().getHostContext() as Context,
-        $r('app.string.transfer_endnote_failed').id, (e as Error).message)
-    }
-    LibraryTransferService.clearImportProgress()
-    this.transferBusy = false
+    await LibraryTransferTask.run('endnote', selectedUri, context,
+      (progress: LibraryTransferProgress): Promise<LibraryTransferResult> =>
+        LibraryTransferService.importEndnoteXmlFolder(
+          selectedUri, context, !endnotePickedFolder, progress))
   }
 
   private async pickSingleDocument(
@@ -448,8 +699,6 @@ export struct StorageSettingsDialog {
 
   /** Zotero exports are folders (.rdf + files/). Folder selection authorizes
    * the whole tree so attachment PDFs can actually be read and copied. */
-  private zoteroPickedFolder: boolean = false
-
   private async pickZoteroExportFolder(
     context: common.UIAbilityContext
   ): Promise<string> {
@@ -459,29 +708,6 @@ export struct StorageSettingsDialog {
     const documentPicker: picker.DocumentViewPicker = new picker.DocumentViewPicker(context)
     const uris: Array<string> = await documentPicker.select(options)
     return uris.length > 0 ? uris[0] : ''
-  }
-
-  private resetZoteroMissingState(): void {
-    this.missingZoteroAttachments = 0
-    this.missingZoteroReferences = 0
-    this.missingLinkedAttachments = 0
-    this.missingStoredAttachments = 0
-    this.missingExternalAttachments = 0
-    this.showAttachmentHelp = false
-  }
-
-  private finishTransfer(result: LibraryTransferResult): void {
-    this.transferSucceeded = result.success
-    this.transferResult = result.message
-    // Always bump version counters after a transfer attempt, because even a
-    // rolled-back import may have partially mutated the database, and the
-    // sidebar needs to refresh to reflect current state.
-    const currentLocalVersion: number = AppStorage.get<number>('localDataVersion') ?? 0
-    AppStorage.setOrCreate<number>('localDataVersion', currentLocalVersion + 1)
-    const currentFeedVersion: number = AppStorage.get<number>('feedDataVersion') ?? 0
-    AppStorage.setOrCreate<number>('feedDataVersion', currentFeedVersion + 1)
-    const currentWebsiteVersion: number = AppStorage.get<number>('websiteDataVersion') ?? 0
-    AppStorage.setOrCreate<number>('websiteDataVersion', currentWebsiteVersion + 1)
   }
 
   private applyThemeMode(mode: number): void {
@@ -513,157 +739,91 @@ export struct StorageSettingsDialog {
   }
 
   @Builder
-  AppearanceSection() {
-    Column() {
-      Text($r('app.string.settings_section_appearance'))
-        .fontSize(13)
-        .fontColor($r('app.color.settings_group_title'))
-        .width('100%')
-        .margin({ bottom: 8 })
+  private modeSample(dark: boolean) {
+    Column({ space: 5 }) {
+      Row().width('42%').height(4).borderRadius(2).backgroundColor(this.brandFill)
+      Column({ space: 5 }) {
+        Row().width('82%').height(4).borderRadius(2).backgroundColor(dark ? '#65718A' : '#CED7E6')
+        Row().width('55%').height(4).borderRadius(2).backgroundColor(dark ? '#65718A' : '#CED7E6')
+      }.width('100%').layoutWeight(1).alignItems(HorizontalAlign.Start).padding(5)
+      .borderRadius({ topLeft: 5, topRight: 5 }).backgroundColor(dark ? '#343E4F' : '#FFFFFF')
+    }.layoutWeight(1).height('100%').alignItems(HorizontalAlign.Start)
+    .padding({ top: 9, left: 6, right: 6 }).backgroundColor(dark ? '#1B2230' : '#E8EDF5')
+  }
 
-      Column() {
+  @Builder
+  private modeChoice(mode: number, label: Resource) {
+    Column({ space: 6 }) {
+      Stack({ alignContent: Alignment.BottomEnd }) {
         Row() {
-          Text($r('app.string.title_appearance_mode'))
-            .fontSize(15)
-            .fontColor($r('app.color.settings_body_text'))
-
-          Row() {
-            Text($r('app.string.theme_light'))
-              .fontSize(11)
-              .fontWeight(this.selectedThemeMode === 1 ? FontWeight.Medium : FontWeight.Normal)
-              .fontColor(this.selectedThemeMode === 1 ? $r('app.color.settings_title_text') : $r('app.color.settings_desc_text'))
-              .padding({ left: 10, right: 10, top: 3, bottom: 3 })
-              .borderRadius(6)
-              .backgroundColor(this.selectedThemeMode === 1 ? this.rowSelected : $r('app.color.transparent'))
-              .onClick(() => {
-                this.applyThemeMode(1)
-              })
-
-            Text($r('app.string.theme_dark'))
-              .fontSize(11)
-              .fontWeight(this.selectedThemeMode === 0 ? FontWeight.Medium : FontWeight.Normal)
-              .fontColor(this.selectedThemeMode === 0 ? $r('app.color.settings_title_text') : $r('app.color.settings_desc_text'))
-              .padding({ left: 10, right: 10, top: 3, bottom: 3 })
-              .borderRadius(6)
-              .backgroundColor(this.selectedThemeMode === 0 ? this.rowSelected : $r('app.color.transparent'))
-              .onClick(() => {
-                this.applyThemeMode(0)
-              })
-
-            Text($r('app.string.theme_follow_system'))
-              .fontSize(11)
-              .fontWeight(this.selectedThemeMode === 2 ? FontWeight.Medium : FontWeight.Normal)
-              .fontColor(this.selectedThemeMode === 2 ? $r('app.color.settings_title_text') : $r('app.color.settings_desc_text'))
-              .padding({ left: 10, right: 10, top: 3, bottom: 3 })
-              .borderRadius(6)
-              .backgroundColor(this.selectedThemeMode === 2 ? this.rowSelected : $r('app.color.transparent'))
-              .onClick(() => {
-                this.applyThemeMode(2)
-              })
+          if (mode !== 0) {
+            this.modeSample(false)
           }
-          .backgroundColor($r('app.color.settings_seg_bg'))
-          .borderRadius(8)
-          .padding(2)
+          if (mode !== 1) {
+            this.modeSample(true)
+          }
+        }.width('100%').height('100%').borderRadius(8).clip(true)
+        if (this.selectedThemeMode === mode) {
+          SymbolGlyph($r('sys.symbol.checkmark')).fontSize(13).fontColor([this.fontOnBrand])
+            .padding(3).borderRadius(10).backgroundColor(this.brandFill).margin(4)
         }
-        .width('100%')
-        .justifyContent(FlexAlign.SpaceBetween)
-        .alignItems(VerticalAlign.Center)
-      }
-      .width('100%')
-      .padding(12)
-      .backgroundColor($r('app.color.settings_card_bg'))
-      .borderRadius(16)
-      .margin({ left: 12, right: 12 })
-    }
-    .width('100%')
-    .margin({ bottom: 20 })
+      }.width('100%').height(58).borderRadius(10).padding(2)
+      .border({ width: 2, color: this.selectedThemeMode === mode ? this.fontAccent : this.transparent })
+      Text(label).fontSize(this.ui.secondary).fontWeight(this.selectedThemeMode === mode ?
+        FontWeight.Medium : FontWeight.Regular).fontColor(this.selectedThemeMode === mode ?
+        this.fontAccent : this.fontPrimary).textAlign(TextAlign.Center).width('100%')
+    }.layoutWeight(1).focusable(true).accessibilityGroup(true).accessibilityText(label)
+    .accessibilitySelected(this.selectedThemeMode === mode).onClick(() => this.applyThemeMode(mode))
+  }
+
+  @Builder
+  AppearanceSection() {
+    Column({ space: 10 }) {
+      Text(this.t('主题模式', 'Theme mode')).fontSize(this.ui.body).fontWeight(FontWeight.Medium)
+        .fontColor(this.fontPrimary)
+      Row({ space: 7 }) {
+        this.modeChoice(2, $r('app.string.theme_follow_system'))
+        this.modeChoice(1, $r('app.string.theme_light'))
+        this.modeChoice(0, $r('app.string.theme_dark'))
+      }.width('100%').alignItems(VerticalAlign.Top)
+    }.width('100%').alignItems(HorizontalAlign.Start).padding(13)
+    .backgroundColor(this.componentBackground).borderRadius({ topLeft: 16, topRight: 16 })
   }
 
   @Builder
   ColorSchemeSection() {
-    Column() {
-      Text($r('app.string.title_color_scheme'))
-        .fontSize(13)
-        .fontColor($r('app.color.settings_group_title'))
-        .width('100%')
-        .margin({ bottom: 8 })
+    Column({ space: 6 }) {
+      Row({ space: 8 }) {
+        Text(this.t('主题色', 'Accent color')).fontSize(this.ui.body).fontColor(this.fontPrimary)
+          .fontWeight(FontWeight.Medium).layoutWeight(1)
+        Text(this.schemeName(this.selectedSchemeId)).fontSize(this.ui.caption).fontColor(this.fontSecondary)
+      }.width('100%').padding({ left: 6, right: 6 })
+      Row() {
+        ForEach(SCHEME_IDS, (id: string) => {
+          this.SchemeItem(id)
+        }, (id: string) => id)
+      }.width('100%')
+    }.width('100%').padding({ left: 8, right: 8, top: 12, bottom: 8 })
+    .backgroundColor(this.componentBackground).borderRadius(16).margin({ bottom: 16 })
+  }
 
-      Row({ space: 12 }) {
-        this.SchemeItem('A')
-        this.SchemeItem('B')
-        this.SchemeItem('C')
-        this.SchemeItem('D')
-      }
-      .width('100%')
-      .padding(12)
-      .backgroundColor($r('app.color.settings_card_bg'))
-      .borderRadius(16)
-      .margin({ left: 12, right: 12 })
-    }
-    .width('100%')
-    .margin({ bottom: 20 })
+  private languageIndex(): number {
+    if (this.selectedLanguage === 'zh-Hans') return 0
+    if (this.selectedLanguage === 'en-Latn-US') return 1
+    return 2
   }
 
   @Builder
   LanguageSection() {
-    Column() {
-      Text($r('app.string.settings_section_language'))
-        .fontSize(13)
-        .fontColor($r('app.color.settings_group_title'))
-        .width('100%')
-        .margin({ bottom: 8, left: 12, right: 12 })
-
-      Row({ space: 8 }) {
-        Column() {
-          Text($r('app.string.settings_lang_chinese'))
-            .fontSize(13)
-            .fontColor(this.selectedLanguage === 'zh-Hans' ? $r('app.color.settings_title_text') : $r('app.color.settings_desc_text'))
-        }
-        .layoutWeight(1)
-        .alignItems(HorizontalAlign.Center)
-        .padding({ top: 8, bottom: 8 })
-        .borderRadius(8)
-        .backgroundColor(this.selectedLanguage === 'zh-Hans' ? this.rowSelected : $r('app.color.settings_seg_bg'))
-        .onClick(() => {
-          this.applyLanguage('zh-Hans')
-        })
-
-        Column() {
-          Text($r('app.string.settings_lang_english'))
-            .fontSize(13)
-            .fontColor(this.selectedLanguage === 'en-Latn-US' ? $r('app.color.settings_title_text') : $r('app.color.settings_desc_text'))
-        }
-        .layoutWeight(1)
-        .alignItems(HorizontalAlign.Center)
-        .padding({ top: 8, bottom: 8 })
-        .borderRadius(8)
-        .backgroundColor(this.selectedLanguage === 'en-Latn-US' ? this.rowSelected : $r('app.color.settings_seg_bg'))
-        .onClick(() => {
-          this.applyLanguage('en-Latn-US')
-        })
-
-        Column() {
-          Text($r('app.string.settings_lang_follow_system'))
-            .fontSize(13)
-            .fontColor(this.selectedLanguage === 'auto' ? $r('app.color.settings_title_text') : $r('app.color.settings_desc_text'))
-        }
-        .layoutWeight(1)
-        .alignItems(HorizontalAlign.Center)
-        .padding({ top: 8, bottom: 8 })
-        .borderRadius(8)
-        .backgroundColor(this.selectedLanguage === 'auto' ? this.rowSelected : $r('app.color.settings_seg_bg'))
-        .onClick(() => {
-          this.applyLanguage('auto')
-        })
-      }
-      .width('100%')
-      .padding(12)
-      .backgroundColor($r('app.color.settings_card_bg'))
-      .borderRadius(16)
-      .margin({ left: 12, right: 12 })
-    }
-    .width('100%')
-    .margin({ bottom: 20 })
+    Row() {
+      SettingsChoiceRow({
+        leadingIcon: $r('sys.symbol.translate'), label: $r('app.string.settings_section_language'),
+        choices: [$r('app.string.settings_lang_chinese'), $r('app.string.settings_lang_english'),
+          $r('app.string.settings_lang_follow_system')], current: this.languageIndex(),
+        onChoose: (index: number) => this.applyLanguage(['zh-Hans', 'en-Latn-US', 'auto'][index])
+      })
+    }.width('100%').padding({ left: 14, right: 8, top: 4, bottom: 4 })
+    .backgroundColor(this.componentBackground).borderRadius(16).margin({ bottom: 16 })
   }
 
   @Builder
@@ -671,7 +831,7 @@ export struct StorageSettingsDialog {
     Column() {
       Row({ space: 8 }) {
         Text($r('app.string.settings_section_storage'))
-          .fontSize(13)
+          .fontSize(this.ui.secondary)
           .fontColor($r('app.color.settings_group_title'))
         if (!this.isPcDevice) {
           Row({ space: 4 }) {
@@ -679,7 +839,7 @@ export struct StorageSettingsDialog {
               .fontSize(12)
               .fontColor([this.fontTertiary])
             Text($r('app.string.storage_non_pc_notice'))
-              .fontSize(10)
+              .fontSize(this.ui.caption)
               .fontColor(this.fontTertiary)
               .maxLines(1)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -707,20 +867,20 @@ export struct StorageSettingsDialog {
           Row() {
             Column() {
               Text($r('app.string.settings_storage_internal'))
-                .fontSize(13)
+                .fontSize(this.ui.secondary)
                 .fontColor(!this.storageExternalMode ?
                   $r('app.color.settings_title_text') : $r('app.color.settings_desc_text'))
             }
             .layoutWeight(1)
             .alignItems(HorizontalAlign.Center)
             .onClick(() => {
-              if (!this.storageExternalMode || this.migrating) return
+              if (!this.storageExternalMode || this.migrating || this.transferBusy) return
               this.confirmSwitchToInternal()
             })
 
             Column() {
               Text($r('app.string.settings_storage_external'))
-                .fontSize(13)
+                .fontSize(this.ui.secondary)
                 .fontColor(!this.isPcDevice ? this.fontDisabled : this.storageExternalMode ?
                   $r('app.color.settings_title_text') : $r('app.color.settings_desc_text'))
             }
@@ -736,7 +896,7 @@ export struct StorageSettingsDialog {
                 }
                 return
               }
-              if (this.migrating) return
+              if (this.migrating || this.transferBusy) return
               if (!this.storageExternalMode) {
                 this.pickStorageFolder()
               }
@@ -746,7 +906,7 @@ export struct StorageSettingsDialog {
           .height('100%')
         }
         .width('100%')
-        .height(40)
+        .height(this.ui.toolbar)
         .padding(4)
         .margin({ bottom: 8 })
         .backgroundColor($r('app.color.settings_seg_bg'))
@@ -754,14 +914,14 @@ export struct StorageSettingsDialog {
 
         if (this.storageExternalMode) {
           Text($r('app.string.welcome_mode_external_desc'))
-            .fontSize(11)
+            .fontSize(this.ui.caption)
             .fontColor($r('app.color.settings_desc_text'))
             .width('100%')
             .padding({ left: 16, right: 16, bottom: 6 })
             .transition(TransitionEffect.OPACITY.animation({ duration: 200 }))
         } else {
           Text($r('app.string.settings_storage_internal_desc'))
-            .fontSize(11)
+            .fontSize(this.ui.caption)
             .fontColor($r('app.color.settings_desc_text'))
             .width('100%')
             .padding({ left: 16, right: 16, bottom: 6 })
@@ -790,7 +950,7 @@ export struct StorageSettingsDialog {
               .fontColor([this.fontTertiary])
               .margin({ right: 6 })
             Text($r('app.string.storage_no_persist_notice'))
-              .fontSize(11)
+              .fontSize(this.ui.caption)
               .fontColor(this.fontTertiary)
               .layoutWeight(1)
           }
@@ -806,12 +966,12 @@ export struct StorageSettingsDialog {
               .fontColor([this.fontWarning])
               .margin({ right: 6 })
             Text($r('app.string.storage_permission_lost'))
-              .fontSize(11)
+              .fontSize(this.ui.caption)
               .fontColor(this.fontWarning)
               .layoutWeight(1)
             Button($r('app.string.storage_reauthorize'))
-              .fontSize(11)
-              .height(24)
+              .fontSize(this.ui.caption)
+              .height(this.ui.control)
               .padding({ left: 10, right: 10 })
               .fontColor(Color.White)
               .backgroundColor(this.brandPrimary)
@@ -835,7 +995,7 @@ export struct StorageSettingsDialog {
               .height(14)
               .color($r('app.color.settings_group_title'))
             Text($r('app.string.msg_migrating'))
-              .fontSize(11)
+              .fontSize(this.ui.caption)
               .fontColor($r('app.color.settings_desc_text'))
               .margin({ left: 6 })
           }
@@ -845,47 +1005,46 @@ export struct StorageSettingsDialog {
 
         if (this.migrateResult.length > 0) {
           Text(this.migrateResult)
-            .fontSize(11)
+            .fontSize(this.ui.caption)
             .fontColor(this.migrateSucceeded ? $r('app.color.settings_desc_text') : $r('app.color.settings_desc_text'))
             .width('100%')
             .padding({ left: 60, right: 16, bottom: 6 })
         }
 
-        Divider().color($r('app.color.settings_divider')).margin({ left: 60, right: 16 })
+      }
+      .width('100%')
+      .backgroundColor($r('app.color.settings_card_bg'))
+      .borderRadius(16)
 
-        Divider().color($r('app.color.settings_divider')).margin({ left: 60, right: 16 })
+      if (this.requireSelection && this.storageFolderName.length === 0) {
+        Text($r('app.string.msg_first_select_storage'))
+          .fontSize(this.ui.caption)
+          .fontColor($r('app.color.settings_desc_text'))
+          .width('100%')
+          .textAlign(TextAlign.Center)
+          .margin({ top: 8 })
+      }
+    }
+    .width('100%')
+    .margin({ bottom: 20 })
+  }
 
-        Divider().color($r('app.color.settings_divider')).margin({ left: 60, right: 16 })
-
-        this.IconRow($r('sys.symbol.doc_text'), $r('app.color.icon_bg_indigo'),
-          $r('app.string.settings_ai_title'),
-          $r('app.string.settings_ai_subtitle'),
-          true, () => {
-            this.aiConfigController.open()
-          })
-
-        Divider().color($r('app.color.settings_divider')).margin({ left: 60, right: 16 })
-
-        this.IconRow($r('sys.symbol.translate'), $r('app.color.icon_bg_blue'),
-          $r('app.string.settings_translate_title'),
-          $r('app.string.settings_translate_subtitle'),
-          true, () => {
-            this.translateConfigController.open()
-          })
-
-        Divider().color($r('app.color.settings_divider')).margin({ left: 60, right: 16 })
-
+  @Builder
+  private TransferSection() {
+    Column() {
         this.IconRow($r('sys.symbol.share'), $r('app.color.icon_bg_teal'),
-          $r('app.string.settings_export_library'), $r('app.string.settings_export_subtitle'),
+          this.t('备份与恢复中心', 'Backup & restore'), this.t('创建完整备份、校验文件、预览恢复', 'Create, verify or preview a backup'),
           !this.transferBusy, () => {
-            this.exportLibrary()
+            this.pickBackup = false
+            this.backupOpen = true
           })
         Divider().color($r('app.color.settings_divider')).margin({ left: 60, right: 16 })
 
         this.IconRow($r('sys.symbol.square_and_arrow_down'), $r('app.color.icon_bg_indigo'),
           $r('app.string.settings_import_library'), $r('app.string.settings_import_subtitle'),
           !this.transferBusy, () => {
-            this.importLibrary()
+            this.pickBackup = true
+            this.backupOpen = true
           })
         Divider().color($r('app.color.settings_divider')).margin({ left: 60, right: 16 })
 
@@ -902,59 +1061,57 @@ export struct StorageSettingsDialog {
             this.importEndnoteLibrary()
           })
 
-        if (this.transferBusy) {
-          Column({ space: 4 }) {
-            Row() {
-              LoadingProgress()
-                .width(14)
-                .height(14)
-                .color($r('app.color.settings_group_title'))
-              Text(this.importProgressText.length > 0 ? this.importProgressText :
-                $r('app.string.msg_processing_library'))
-                .fontSize(11)
-                .fontColor($r('app.color.settings_desc_text'))
-                .margin({ left: 6 })
-                .maxLines(1)
-                .textOverflow({ overflow: TextOverflow.Ellipsis })
+        if (this.pickerError.length > 0) {
+          Text(this.pickerError).fontSize(this.ui.secondary).fontColor(this.fontError)
+            .width('100%').padding({ left: 16, right: 16, bottom: 12 })
+        }
+        if (this.transfer.started > 0) {
+          Row({ space: 10 }) {
+            if (this.transferBusy) {
+              if (LibraryTransferTask.percent(this.transfer) >= 0) {
+                Text(String(LibraryTransferTask.percent(this.transfer)) + '%')
+                  .fontSize(this.ui.secondary).fontColor(this.brandPrimary)
+              } else {
+                LoadingProgress().width(18).height(18).color(this.brandPrimary)
+              }
+              Column({ space: 3 }) {
+                Text(LibraryTransferTask.stage(this.transfer))
+                  .fontSize(this.ui.secondary).fontColor(this.fontSecondary)
+                if (LibraryTransferTask.counts(this.transfer, this.getUIContext().getHostContext() as Context)) {
+                  Text(LibraryTransferTask.counts(this.transfer, this.getUIContext().getHostContext() as Context))
+                    .fontSize(this.ui.caption).fontColor(this.fontSecondary)
+                }
+                if (this.transfer.directory && this.transfer.current) {
+                  Text(this.transfer.current).fontSize(this.ui.caption).fontColor(this.fontSecondary)
+                    .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
+                }
+              }.layoutWeight(1).alignItems(HorizontalAlign.Start)
+            } else {
+              Text(this.transfer.result)
+                .fontSize(this.ui.secondary).layoutWeight(1).maxLines(2).textOverflow({ overflow: TextOverflow.Ellipsis })
+                .fontColor(!this.transfer.success ? this.fontError :
+                  this.transfer.failed > 0 ? this.fontWarning : this.fontSuccess)
             }
-            .width('100%')
-            .alignItems(VerticalAlign.Center)
-
-            if (this.importProgressPercent >= 0) {
-              Progress({ value: this.importProgressPercent, total: 100, type: ProgressType.Linear })
-                .width('100%')
-                .height(4)
-                .color(this.brandPrimary)
-                .backgroundColor($r('app.color.settings_divider'))
-                .borderRadius(2)
-            }
+            Text($r('app.string.transfer_ui_details')).fontSize(this.ui.secondary).fontColor(this.brandPrimary)
           }
-          .width('100%')
-          .padding({ left: 60, right: 16, top: 4, bottom: 6 })
-          .alignItems(HorizontalAlign.Start)
+          .width('100%').padding({ left: 16, right: 16, bottom: 12, top: 8 })
+          .constraintSize({ minHeight: 44 })
+          .onClick(() => { LibraryTransferTask.show() })
         }
 
-        if (this.transferResult.length > 0) {
-          Text(this.transferResult)
-            .fontSize(11)
-            .fontColor(this.transferSucceeded ? $r('app.color.settings_desc_text') : $r('app.color.settings_desc_text'))
-            .width('100%')
-            .padding({ left: 60, right: 16, bottom: 6 })
-        }
-
-        if (this.missingZoteroAttachments > 0) {
+        if (this.transfer.kind === 'zotero' && !this.transferBusy && this.transfer.missing > 0) {
           Column() {
             Row() {
               Column() {
                 Text(I18nUtil.format(this.getUIContext().getHostContext() as Context,
                   $r('app.string.storage_rdf_ref_pdfs').id,
                   this.missingZoteroReferences.toString(), this.missingZoteroAttachments.toString()))
-                  .fontSize(11)
+                  .fontSize(this.ui.caption)
                   .fontWeight(FontWeight.Medium)
                   .fontColor($r('app.color.settings_desc_text'))
                   .width('100%')
                 Text($r('app.string.storage_items_preserved'))
-                  .fontSize(10)
+                  .fontSize(this.ui.caption)
                   .fontColor($r('app.color.settings_desc_text'))
                   .width('100%')
                   .margin({ top: 2 })
@@ -966,7 +1123,7 @@ export struct StorageSettingsDialog {
 
             Button(this.showAttachmentHelp ? $r('app.string.storage_collapse_steps') :
               $r('app.string.storage_how_to_fix_pdfs'))
-              .fontSize(10)
+              .fontSize(this.ui.caption)
               .height(26)
               .padding({ left: 10, right: 10 })
               .fontColor($r('app.color.settings_group_title'))
@@ -980,22 +1137,22 @@ export struct StorageSettingsDialog {
             if (this.showAttachmentHelp) {
               Column() {
                 Text($r('app.string.storage_step1'))
-                  .fontSize(10).fontColor($r('app.color.settings_desc_text')).lineHeight(16).width('100%')
+                  .fontSize(this.ui.caption).fontColor($r('app.color.settings_desc_text')).width('100%')
                 if (this.missingLinkedAttachments > 0 || this.missingExternalAttachments > 0) {
                   Text($r('app.string.storage_step2_linked'))
-                    .fontSize(10).fontColor($r('app.color.settings_desc_text')).lineHeight(16).width('100%').margin({ top: 3 })
+                    .fontSize(this.ui.caption).fontColor($r('app.color.settings_desc_text')).width('100%').margin({ top: 3 })
                 } else {
                   Text($r('app.string.storage_step2_zotero_broken'))
-                    .fontSize(10).fontColor($r('app.color.settings_desc_text')).lineHeight(16).width('100%').margin({ top: 3 })
+                    .fontSize(this.ui.caption).fontColor($r('app.color.settings_desc_text')).width('100%').margin({ top: 3 })
                 }
                 if (this.missingStoredAttachments > 0) {
                   Text($r('app.string.storage_step3_stored'))
-                    .fontSize(10).fontColor($r('app.color.settings_desc_text')).lineHeight(16).width('100%').margin({ top: 3 })
+                    .fontSize(this.ui.caption).fontColor($r('app.color.settings_desc_text')).width('100%').margin({ top: 3 })
                 }
                 Text($r('app.string.storage_step4_reexport'))
-                  .fontSize(10).fontColor($r('app.color.settings_desc_text')).lineHeight(16).width('100%').margin({ top: 3 })
+                  .fontSize(this.ui.caption).fontColor($r('app.color.settings_desc_text')).width('100%').margin({ top: 3 })
                 Text($r('app.string.storage_step5_copy'))
-                  .fontSize(10).fontColor($r('app.color.settings_desc_text')).lineHeight(16).width('100%').margin({ top: 3 })
+                  .fontSize(this.ui.caption).fontColor($r('app.color.settings_desc_text')).width('100%').margin({ top: 3 })
               }
               .width('100%')
               .alignItems(HorizontalAlign.Start)
@@ -1013,78 +1170,14 @@ export struct StorageSettingsDialog {
       .width('100%')
       .backgroundColor($r('app.color.settings_card_bg'))
       .borderRadius(16)
-      .margin({ left: 12, right: 12 })
-
-      if (this.requireSelection && this.storageFolderName.length === 0) {
-        Text($r('app.string.msg_first_select_storage'))
-          .fontSize(11)
-          .fontColor($r('app.color.settings_desc_text'))
-          .width('100%')
-          .textAlign(TextAlign.Center)
-          .margin({ top: 8 })
-      }
-    }
-    .width('100%')
-    .margin({ bottom: 20 })
-  }
-
-  @Builder
-  CloudSyncSection() {
-    Column() {
-      Row({ space: 8 }) {
-        Text($r('app.string.settings_section_cloud'))
-          .fontSize(13)
-          .fontColor($r('app.color.settings_group_title'))
-      }
-      .width('100%')
-      .margin({ bottom: 8 })
-      .alignItems(VerticalAlign.Center)
-
-      Column() {
-        Row({ space: 10 }) {
-          SymbolGlyph($r('sys.symbol.icloud'))
-            .fontSize(20)
-            .fontColor([this.brandPrimary])
-            .margin({ left: 4 })
-          Column({ space: 2 }) {
-            Text($r('app.string.cloud_sync_entry'))
-              .fontSize(13)
-              .fontColor($r('app.color.settings_title_text'))
-            Text($r('app.string.cloud_sync_entry_desc'))
-              .fontSize(10)
-              .fontColor($r('app.color.settings_desc_text'))
-              .maxLines(2)
-              .textOverflow({ overflow: TextOverflow.Ellipsis })
-          }
-          .layoutWeight(1)
-          .alignItems(HorizontalAlign.Start)
-
-          SymbolGlyph($r('sys.symbol.chevron_right'))
-            .width(12)
-            .fontSize(13)
-            .fontColor([this.fontTertiary])
-        }
-        .width('100%')
-        .padding(10)
-        .borderRadius(8)
-        .onClick(() => {
-          this.onOpenCloudSync()
-        })
-      }
-      .width('100%')
-      .backgroundColor($r('app.color.settings_card_bg'))
-      .borderRadius(16)
-      .margin({ left: 12, right: 12 })
-    }
-    .width('100%')
-    .margin({ bottom: 20 })
+      .margin({ bottom: 16 })
   }
 
   @Builder
   HelpSection() {
     Column() {
       Text($r('app.string.settings_section_help'))
-        .fontSize(13)
+        .fontSize(this.ui.secondary)
         .fontColor($r('app.color.settings_group_title'))
         .width('100%')
         .margin({ bottom: 8 })
@@ -1118,7 +1211,7 @@ export struct StorageSettingsDialog {
 
           Column() {
             Text($r('app.string.settings_about'))
-              .fontSize(15)
+              .fontSize(this.ui.title)
               .fontColor($r('app.color.settings_body_text'))
           }
           .layoutWeight(1)
@@ -1127,11 +1220,11 @@ export struct StorageSettingsDialog {
 
           Row() {
             Text($r('app.string.settings_version'))
-              .fontSize(12)
+              .fontSize(this.ui.caption)
               .fontColor($r('app.color.settings_value_text'))
               .margin({ right: 4 })
             Text(this.appVersionName.length > 0 ? this.appVersionName : '…')
-              .fontSize(12)
+              .fontSize(this.ui.caption)
               .fontColor($r('app.color.settings_value_text'))
           }
         }
@@ -1142,7 +1235,6 @@ export struct StorageSettingsDialog {
       .width('100%')
       .backgroundColor($r('app.color.settings_card_bg'))
       .borderRadius(16)
-      .margin({ left: 12, right: 12 })
     }
     .width('100%')
     .margin({ bottom: 20 })
@@ -1152,7 +1244,7 @@ export struct StorageSettingsDialog {
   FooterSection() {
     Column() {
       Text($r('app.string.help_icp_label'))
-        .fontSize(10)
+        .fontSize(this.ui.caption)
         .fontColor(this.fontAccent)
         .decoration({ type: TextDecorationType.Underline, color: this.fontAccent })
         .onClick(() => {
@@ -1165,7 +1257,7 @@ export struct StorageSettingsDialog {
           context.startAbility(wantInfo)
         })
       Text($r('app.string.settings_copyright'))
-        .fontSize(10)
+        .fontSize(this.ui.caption)
         .fontColor($r('app.color.settings_icp'))
         .margin({ top: 4 })
     }
@@ -1192,12 +1284,12 @@ export struct StorageSettingsDialog {
 
       Column() {
         Text(title)
-          .fontSize(15)
+          .fontSize(this.ui.title)
           .fontColor(enabled ? $r('app.color.settings_body_text') : $r('app.color.settings_desc_text'))
         Text(subtitle)
-          .fontSize(11)
+          .fontSize(this.ui.caption)
           .fontColor($r('app.color.settings_desc_text'))
-          .maxLines(1)
+          .maxLines(2)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
           .margin({ top: 2 })
       }
@@ -1221,35 +1313,28 @@ export struct StorageSettingsDialog {
 
   @Builder
   SchemeItem(schemeId: string) {
-    Column() {
-      Row() {
-        Column()
-          .width(30)
-          .height(30)
-          .borderRadius(15)
-          .backgroundColor(this.isDarkMode ?
-            (SCHEME_BRAND_COLORS_DARK[schemeId] ?? '#999999') :
-            (SCHEME_BRAND_COLORS[schemeId] ?? '#999999'))
-      }
-      .justifyContent(FlexAlign.Center)
-      .borderWidth(this.selectedSchemeId === schemeId ? 2.5 : 0)
-      .borderColor($r('app.color.settings_title_text'))
-      .borderRadius(16)
-      .width(32)
-      .height(32)
+    Button({ type: ButtonType.Normal }) {
+      Stack() {
+        Row().width(27).height(27).borderRadius(14).backgroundColor(this.isDarkMode ?
+          SCHEME_BRAND_COLORS_DARK[schemeId] : SCHEME_BRAND_COLORS[schemeId])
+        if (this.selectedSchemeId === schemeId) {
+          SymbolGlyph($r('sys.symbol.checkmark')).fontSize(17)
+            .fontColor([this.isDarkMode ? '#101820' : '#FFFFFF'])
+        }
+      }.width(35).height(35).borderRadius(18)
+      .border({ width: 2, color: this.selectedSchemeId === schemeId ? this.fontAccent : this.transparent })
+    }.layoutWeight(1).height(Math.max(44, this.ui.control)).padding(0).borderRadius(12)
+    .backgroundColor(this.transparent).accessibilityText(this.schemeName(schemeId))
+    .accessibilitySelected(this.selectedSchemeId === schemeId)
+    .onClick(() => this.applyColorScheme(schemeId))
+  }
 
-      Text(SCHEME_LABELS[schemeId] ?? schemeId)
-        .fontSize(10)
-        .fontWeight(this.selectedSchemeId === schemeId ? FontWeight.Medium : FontWeight.Normal)
-        .fontColor(this.selectedSchemeId === schemeId ? $r('app.color.settings_body_text') : $r('app.color.settings_desc_text'))
-        .margin({ top: 6 })
+  private schemeName(id: string): string {
+    if (PreferencesUtil.isAppLanguageZh()) return SCHEME_LABELS[id] ?? id
+    const names: Record<string, string> = {
+      'A': 'Academic blue', 'B': 'Teal', 'C': 'Violet', 'D': 'Burgundy', 'ocean': 'Ocean', 'amber': 'Amber'
     }
-    .layoutWeight(1)
-    .alignItems(HorizontalAlign.Center)
-    .padding({ top: 10, bottom: 10 })
-    .onClick(() => {
-      this.applyColorScheme(schemeId)
-    })
+    return names[id] ?? id
   }
 
   private applyLanguage(lang: string): void {
@@ -1290,6 +1375,7 @@ export struct StorageSettingsDialog {
 
 @Component
 export struct WelcomeStorageDialog {
+  @StorageProp('layoutMetrics') ui: LayoutMetrics = new LayoutMetrics()
   @StorageLink('themeBrandPrimary') brandPrimary: string = ''
   @StorageLink('themeFontPrimary') fontPrimary: string = ''
   @StorageLink('themeFontSecondary') fontSecondary: string = ''
@@ -1307,136 +1393,141 @@ export struct WelcomeStorageDialog {
 
   build() {
     Column() {
-      Text($r('app.string.welcome_title'))
-        .fontSize(22)
-        .fontWeight(FontWeight.Bold)
-        .fontColor(this.fontPrimary)
-        .margin({ bottom: 4 })
-
-      SymbolGlyph($r('sys.symbol.folder_badge_plus'))
-        .fontSize(44)
-        .fontColor([this.brandPrimary])
-        .margin({ top: 16, bottom: 16 })
-
-      Text($r('app.string.welcome_storage_hint'))
-        .fontSize(16)
-        .fontWeight(FontWeight.Medium)
-        .fontColor(this.fontPrimary)
-        .margin({ bottom: 6 })
-
-      Text($r('app.string.welcome_storage_desc'))
-        .fontSize(13)
-        .fontColor(this.fontSecondary)
-        .margin({ bottom: 12 })
-
-      if (!this.isPcDevice) {
-        Row({ space: 7 }) {
-          SymbolGlyph($r('sys.symbol.info_circle'))
-            .fontSize(14)
-            .fontColor([this.brandPrimary])
-          Text($r('app.string.storage_non_pc_notice_detail'))
-            .fontSize(12)
-            .fontColor(this.fontSecondary)
-            .layoutWeight(1)
-        }
-        .width('100%')
-        .padding(10)
-        .backgroundColor(this.accentBackground)
-        .borderRadius(8)
-        .alignItems(VerticalAlign.Center)
-        .margin({ bottom: 14 })
-      }
-
-      // Sliding segmented mode selector: internal sandbox vs custom folder
-      if (this.isPcDevice) {
-        Stack({ alignContent: Alignment.TopStart }) {
-        Row()
-          .width('50%')
-          .height('100%')
-          .borderRadius(10)
-          .backgroundColor(this.rowSelected)
-          .translate({ x: this.selectedMode === 'external' ? '100%' : '0' })
-          .animation({ duration: 250, curve: Curve.EaseInOut })
-
-        Row() {
-          Column() {
-            SymbolGlyph($r('sys.symbol.doc_text'))
-              .fontSize(14)
-              .fontColor([this.fontPrimary])
-              .margin({ bottom: 2 })
-            Text($r('app.string.settings_storage_internal'))
-              .fontSize(13)
-              .fontWeight(FontWeight.Medium)
-              .fontColor(this.fontPrimary)
-              .maxLines(1)
-          }
-          .layoutWeight(1)
-          .justifyContent(FlexAlign.Center)
-          .alignItems(HorizontalAlign.Center)
-          .onClick(() => {
-            this.selectMode('internal')
-          })
-
-          Column() {
-            SymbolGlyph($r('sys.symbol.folder'))
-              .fontSize(14)
-              .fontColor([this.fontPrimary])
-              .margin({ bottom: 2 })
-            Text($r('app.string.settings_storage_external'))
-              .fontSize(13)
-              .fontWeight(FontWeight.Medium)
-              .fontColor(this.fontPrimary)
-              .maxLines(1)
-          }
-          .layoutWeight(1)
-          .justifyContent(FlexAlign.Center)
-          .alignItems(HorizontalAlign.Center)
-          .onClick(() => {
-            this.selectMode('external')
-          })
-        }
-        .width('100%')
-        .height('100%')
-        }
-        .width('100%')
-        .height(56)
-        .backgroundColor($r('app.color.settings_seg_bg'))
-        .borderRadius(12)
-        .padding(4)
-        .margin({ bottom: 12 })
-      }
-
-      if (this.selectedMode === 'internal') {
-        Text($r('app.string.settings_storage_internal_desc'))
-          .fontSize(12)
-          .fontColor(this.fontSecondary)
-          .transition(TransitionEffect.OPACITY.animation({ duration: 200 }))
-      } else {
-        Text($r('app.string.welcome_mode_external_desc'))
-          .fontSize(12)
-          .fontColor(this.fontSecondary)
-          .transition(TransitionEffect.OPACITY.animation({ duration: 200 }))
-      }
-
-      if (this.chosenFolderName.length > 0) {
-        Row({ space: 6 }) {
-          SymbolGlyph($r('sys.symbol.checkmark_circle'))
-            .fontSize(14)
-            .fontColor([this.brandPrimary])
-          Text(this.chosenFolderName)
-            .fontSize(12)
+      Scroll() {
+        Column() {
+          Text($r('app.string.welcome_title'))
+            .fontSize(22)
+            .fontWeight(FontWeight.Bold)
             .fontColor(this.fontPrimary)
-            .maxLines(1)
-            .textOverflow({ overflow: TextOverflow.Ellipsis })
-        }
-        .margin({ top: 10 })
-      }
+            .margin({ bottom: 4 })
+
+          SymbolGlyph($r('sys.symbol.folder_badge_plus'))
+            .fontSize(44)
+            .fontColor([this.brandPrimary])
+            .margin({ top: 16, bottom: 16 })
+
+          Text($r('app.string.welcome_storage_hint'))
+            .fontSize(this.ui.title)
+            .fontWeight(FontWeight.Medium)
+            .fontColor(this.fontPrimary)
+            .margin({ bottom: 6 })
+
+          Text($r('app.string.welcome_storage_desc'))
+            .fontSize(this.ui.secondary)
+            .fontColor(this.fontSecondary)
+            .margin({ bottom: 12 })
+
+          if (!this.isPcDevice) {
+            Row({ space: 7 }) {
+              SymbolGlyph($r('sys.symbol.info_circle'))
+                .fontSize(14)
+                .fontColor([this.brandPrimary])
+              Text($r('app.string.storage_non_pc_notice_detail'))
+                .fontSize(this.ui.caption)
+                .fontColor(this.fontSecondary)
+                .layoutWeight(1)
+            }
+            .width('100%')
+            .padding(10)
+            .backgroundColor(this.accentBackground)
+            .borderRadius(8)
+            .alignItems(VerticalAlign.Center)
+            .margin({ bottom: 14 })
+          }
+
+          // Sliding segmented mode selector: internal sandbox vs custom folder
+          if (this.isPcDevice) {
+            Stack({ alignContent: Alignment.TopStart }) {
+            Row()
+              .width('50%')
+              .height('100%')
+              .borderRadius(10)
+              .backgroundColor(this.rowSelected)
+              .translate({ x: this.selectedMode === 'external' ? '100%' : '0' })
+              .animation({ duration: 250, curve: Curve.EaseInOut })
+
+            Row() {
+              Column() {
+                SymbolGlyph($r('sys.symbol.doc_text'))
+                  .fontSize(14)
+                  .fontColor([this.fontPrimary])
+                  .margin({ bottom: 2 })
+                Text($r('app.string.settings_storage_internal'))
+                  .fontSize(this.ui.secondary)
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor(this.fontPrimary)
+                  .maxLines(1)
+              }
+              .layoutWeight(1)
+              .justifyContent(FlexAlign.Center)
+              .alignItems(HorizontalAlign.Center)
+              .onClick(() => {
+                this.selectMode('internal')
+              })
+
+              Column() {
+                SymbolGlyph($r('sys.symbol.folder'))
+                  .fontSize(14)
+                  .fontColor([this.fontPrimary])
+                  .margin({ bottom: 2 })
+                Text($r('app.string.settings_storage_external'))
+                  .fontSize(this.ui.secondary)
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor(this.fontPrimary)
+                  .maxLines(1)
+              }
+              .layoutWeight(1)
+              .justifyContent(FlexAlign.Center)
+              .alignItems(HorizontalAlign.Center)
+              .onClick(() => {
+                this.selectMode('external')
+              })
+            }
+            .width('100%')
+            .height('100%')
+            }
+            .width('100%')
+            .height(56)
+            .backgroundColor($r('app.color.settings_seg_bg'))
+            .borderRadius(12)
+            .padding(4)
+            .margin({ bottom: 12 })
+          }
+
+          if (this.selectedMode === 'internal') {
+            Text($r('app.string.settings_storage_internal_desc'))
+              .fontSize(this.ui.caption)
+              .fontColor(this.fontSecondary)
+              .transition(TransitionEffect.OPACITY.animation({ duration: 200 }))
+          } else {
+            Text($r('app.string.welcome_mode_external_desc'))
+              .fontSize(this.ui.caption)
+              .fontColor(this.fontSecondary)
+              .transition(TransitionEffect.OPACITY.animation({ duration: 200 }))
+          }
+
+          if (this.chosenFolderName.length > 0) {
+            Row({ space: 6 }) {
+              SymbolGlyph($r('sys.symbol.checkmark_circle'))
+                .fontSize(14)
+                .fontColor([this.brandPrimary])
+              Text(this.chosenFolderName)
+                .fontSize(this.ui.caption)
+                .fontColor(this.fontPrimary)
+                .maxLines(1)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
+            }
+            .margin({ top: 10 })
+          }
+
+        }.width('100%').alignItems(HorizontalAlign.Center).padding({ top: 14, bottom: 4 })
+      }.width('100%').layoutWeight(1).align(Alignment.Top).scrollBar(BarState.Auto)
 
       if (this.selectedMode === 'external') {
         Button($r('app.string.welcome_btn_choose'))
           .width('100%')
           .height(44)
-          .fontSize(16)
+          .fontSize(this.ui.title)
           .fontWeight(FontWeight.Medium)
           .fontColor(Color.White)
           .backgroundColor(this.brandPrimary)
@@ -1450,7 +1541,7 @@ export struct WelcomeStorageDialog {
         Button($r('app.string.welcome_btn_start'))
           .width('100%')
           .height(44)
-          .fontSize(16)
+          .fontSize(this.ui.title)
           .fontWeight(FontWeight.Medium)
           .fontColor(Color.White)
           .backgroundColor(this.brandPrimary)
@@ -1465,7 +1556,7 @@ export struct WelcomeStorageDialog {
       Button($r('app.string.welcome_btn_later'))
         .width('100%')
         .height(44)
-        .fontSize(14)
+        .fontSize(this.ui.body)
         .fontWeight(FontWeight.Normal)
         .fontColor(this.fontSecondary)
         .backgroundColor(Color.Transparent)
@@ -1476,7 +1567,8 @@ export struct WelcomeStorageDialog {
         })
     }
     .width('100%')
-    .padding({ left: 28, right: 28, top: 32, bottom: 28 })
+    .constraintSize({ maxHeight: 574 }).height('100%')
+    .padding({ left: this.ui.gutter, right: this.ui.gutter, top: 6, bottom: 10 })
     .alignItems(HorizontalAlign.Center)
   }
 

@@ -1,7 +1,10 @@
+import { FoldInsets, LayoutMetrics } from '../utils/LayoutMetrics'
 import { ConfigurationConstant } from '@kit.AbilityKit'
 
 @CustomDialog
 export struct ThemeSelectorDialog {
+  @StorageProp('foldInsets') fold: FoldInsets = new FoldInsets()
+  @StorageProp('layoutMetrics') ui: LayoutMetrics = new LayoutMetrics()
   controller: CustomDialogController = new CustomDialogController({
     builder: ThemeSelectorDialog()
   })
@@ -48,12 +51,12 @@ export struct ThemeSelectorDialog {
 
         Column() {
           Text(label)
-            .fontSize(16)
+            .fontSize(this.ui.title)
             .fontColor(this.fontPrimary)
             .fontWeight(FontWeight.Medium)
             .margin({ bottom: 4 })
           Text(description)
-            .fontSize(14)
+            .fontSize(this.ui.body)
             .fontColor(this.fontSecondary)
             .maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -89,11 +92,12 @@ export struct ThemeSelectorDialog {
     })
   }
 
-  build() {
+  @Builder
+  private panel() {
     Column() {
       Column() {
         Text($r('app.string.title_theme_selector'))
-          .fontSize(20)
+          .fontSize(this.ui.heading)
           .fontColor(this.fontPrimary)
           .fontWeight(FontWeight.Medium)
           .margin({ bottom: 24 })
@@ -121,8 +125,8 @@ export struct ThemeSelectorDialog {
           )
         }
       }
-      .width('90%')
-      .constraintSize({ minWidth: 300, maxWidth: 440 })
+      .width(this.ui.compactWindow ? '94%' : '90%')
+      .constraintSize({ maxWidth: 440 })
       .backgroundColor(this.componentBackground)
       .borderRadius(16)
       .padding({ top: 24, bottom: 24, left: 20, right: 20 })
@@ -131,5 +135,15 @@ export struct ThemeSelectorDialog {
     .borderRadius(16)
     .padding(16)
     .shadow({ radius: 20, color: this.shadowColor, offsetY: 4 })
+  }
+
+  build() {
+    Stack() {
+      Column().width('100%').height('100%').onClick(() => { this.controller.close() })
+      Scroll() {
+        this.panel()
+      }.constraintSize({ maxHeight: '96%' }).scrollBar(BarState.Auto)
+    }.width('100%').height('100%')
+    .padding({ left: this.fold.left, right: this.fold.right, top: this.fold.top, bottom: this.fold.bottom })
   }
 }

@@ -17,6 +17,28 @@ const DIR_NAME: string = 'citeora-pdf-text'
  * migrate it into a file, so upgrades lose no already-extracted text.
  */
 export class PdfTextCache {
+  private static epochs: Map<number, number> = new Map<number, number>()
+
+  static epoch(articleId: number): number {
+    return PdfTextCache.epochs.get(articleId) ?? 0
+  }
+
+  /** Invoked inside the primary-switch transaction. A failed switch can
+   * cause a cache miss, but a successful one must never serve the old text. */
+  static invalidateVersion(context: common.UIAbilityContext, articleId: number): void {
+    PdfTextCache.epochs.set(articleId, PdfTextCache.epoch(articleId) + 1)
+    const path = PdfTextCache.filePath(context, articleId)
+    try {
+      if (fs.accessSync(path)) fs.unlinkSync(path)
+      PreferencesUtil.removePdfTextCache(articleId)
+      PreferencesUtil.setPdfReadPage(articleId, 1)
+      if (!fs.accessSync(path) && !PreferencesUtil.getPdfTextCache(articleId)) return
+    } catch (_) {
+      throw new Error('无法访问旧版全文缓存，已取消切换')
+    }
+    throw new Error('旧版全文缓存清理失败')
+  }
+
   private static filePath(context: common.UIAbilityContext, articleId: number): string {
     return `${context.cacheDir}/${DIR_NAME}/${articleId}.txt`
   }
@@ -72,21 +94,78 @@ export class PdfTextCache {
     return PreferencesUtil.getPdfTextCache(articleId)
   }
 
-  static async write(context: common.UIAbilityContext, articleId: number, text: string): Promise<void> {
-    if (articleId <= 0 || text.length === 0) return
+  private static stamp(stat: fs.Stat): string {
+    if (!stat.ino || !stat.mtimeNs || !stat.ctimeNs || !stat.size) return ''
+    return [String(stat.ino), String(stat.size), String(stat.mtimeNs), String(stat.ctimeNs)].join(':')
+  }
+
+  // Pair a reader's exact PDF version with the text file that it wrote.
+  // A cache purge or overwrite is a miss, even at the same article path.
+  static async matches(context: common.UIAbilityContext, articleId: number, epoch: number, stamp: string): Promise<boolean> {
+    if (!stamp || epoch !== PdfTextCache.epoch(articleId)) return false
+    try {
+      const current = await fs.stat(PdfTextCache.filePath(context, articleId))
+      return epoch === PdfTextCache.epoch(articleId) && PdfTextCache.stamp(current) === stamp
+    } catch (_missing) {
+      return false
+    }
+  }
+
+  static async write(context: common.UIAbilityContext, articleId: number, text: string, epoch?: number): Promise<void> {
+    PdfTextCache.writeStamped(context, articleId, text, epoch)
+  }
+
+  // writeSync counts UTF-8 bytes, while string.length counts UTF-16 units.
+  private static utf8Length(text: string): number {
+    let bytes = 0
+    for (let i = 0; i < text.length; i++) {
+      const code = text.charCodeAt(i)
+      if (code < 0x80) bytes++
+      else if (code < 0x800) bytes += 2
+      else if (code >= 0xd800 && code <= 0xdbff &&
+        text.charCodeAt(i + 1) >= 0xdc00 && text.charCodeAt(i + 1) <= 0xdfff) {
+        bytes += 4
+        i++
+      } else bytes += 3
+    }
+    return bytes
+  }
+
+  static writeStamped(context: common.UIAbilityContext, articleId: number, text: string, epoch?: number): string {
+    if (epoch !== undefined && epoch !== PdfTextCache.epoch(articleId)) return ''
+    if (articleId <= 0 || text.length === 0) return ''
+    let stamp = ''
+    let pending = ''
     try {
       PdfTextCache.ensureDir(context)
       const path: string = PdfTextCache.filePath(context, articleId)
-      const file: fs.File = fs.openSync(path,
-        fs.OpenMode.READ_WRITE | fs.OpenMode.CREATE | fs.OpenMode.TRUNC)
+      // Preserve the previous complete text until a replacement has closed.
+      const target = fs.accessSync(path) ? path + '.pending-' + Math.random().toString(36).slice(2) : path
+      const file: fs.File = fs.openSync(target,
+        fs.OpenMode.WRITE_ONLY | fs.OpenMode.CREATE | fs.OpenMode.TRUNC | fs.OpenMode.NOFOLLOW)
+      pending = target
       try {
-        fs.writeSync(file.fd, text)
+        const written = fs.writeSync(file.fd, text)
+        if (written < PdfTextCache.utf8Length(text)) throw new Error('Incomplete PDF text cache write')
       } finally {
         fs.closeSync(file.fd)
       }
+      if (target !== path) fs.renameSync(target, path)
+      pending = ''
+      try {
+        // Rename can change ctime. Stamp the published file, not the temporary one.
+        stamp = PdfTextCache.stamp(fs.statSync(path))
+      } catch (_noStamp) {
+      }
       PreferencesUtil.removePdfTextCache(articleId)
+      return stamp
     } catch (e) {
       hilog.error(DOMAIN, TAG, `write failed for ${articleId}: ${(e as Error).message}`)
+      return ''
+    } finally {
+      if (pending) {
+        try { fs.unlinkSync(pending) } catch (_missing) {}
+      }
     }
   }
 

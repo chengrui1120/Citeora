@@ -9,6 +9,12 @@ export class RssFeed {
   unreadRetentionDays: number = 30
   readRetentionDays: number = 3
   refreshIntervalMinutes: number = 60
+  // Only explicit settings edits advance this clock. Reads and network
+  // refreshes do not supersede settings from another device.
+  settingsAt: number = 0
+  // Local snapshot of the subscription generation. A URL may be edited
+  // away and back while a refresh is in flight.
+  subscriptionResetAt?: number
   // HTTP conditional-request validators (If-None-Match / If-Modified-Since).
   // Empty = never fetched or the server sent none; a 304 then skips the
   // whole download+parse for unchanged feeds.

@@ -142,7 +142,7 @@ export class CitationTestRunner {
   /**
    * Validate a single citation output string.
    */
-  private static validate(output: string, formatIndex: number, item: LiteratureItem): string[] {
+  static validate(output: string, formatIndex: number, item: LiteratureItem): string[] {
     const errors: string[] = []
 
     // Check for null/undefined/NaN in output
@@ -200,18 +200,18 @@ export class CitationTestRunner {
       }
     }
 
-    // GB/T type marker checks
+    // A URL changes the carrier marker. A DOI by itself does not.
     if (formatIndex === 8) {
-      const typeMarkers: string[] = ['[J]', '[M]', '[C]', '[D]', '[R]', '[S]', '[P]', '[EB/OL]']
-      let hasMarker: boolean = false
-      for (let i: number = 0; i < typeMarkers.length; i++) {
-        if (output.indexOf(typeMarkers[i]) >= 0) {
-          hasMarker = true
-          break
-        }
+      const codes: Record<string, string> = {
+        'journalArticle': 'J', 'book': 'M', 'bookChapter': 'M', 'bookSection': 'M', 'conferencePaper': 'C',
+        'thesis': 'D', 'report': 'R', 'standard': 'S', 'patent': 'P', 'webpage': 'EB'
       }
-      if (!hasMarker) {
-        errors.push('GB/T: missing type marker')
+      const online: boolean = item.itemType === 'webpage' || item.link.length > 0
+      const marker: string = '[' + codes[item.itemType] + (online ? '/OL]' : ']')
+      const patentNumber: string = item.itemType === 'patent' && item.publication.length > 0 ?
+        ': ' + item.publication : ''
+      if (!output.includes(item.title + patentNumber + marker)) {
+        errors.push('GB/T: expected ' + marker + ' after title or patent number')
       }
     }
 
@@ -328,23 +328,32 @@ export class CitationTestRunner {
       }
     }
 
-    // Nature checks
-    if (formatIndex === 17) {
-      if (item.year > 0 && output.indexOf('(' + item.year.toString() + ')') < 0) {
-        errors.push('Nature: missing year in parentheses')
+    // Books and chapters include the publisher in the year parentheses.
+    // Nature also puts the degree-granting institution there for theses.
+    if ((formatIndex === 17 || formatIndex === 18) && item.year > 0) {
+      let institution: string = ''
+      if (item.itemType === 'book' || item.itemType === 'bookChapter' || item.itemType === 'bookSection') {
+        institution = item.publisher
+      } else if (formatIndex === 17 && item.itemType === 'thesis') {
+        institution = item.publisher.length > 0 ? item.publisher : item.publication
       }
-      if (item.author.length > 0 && output.indexOf('undefined') >= 0) {
-        errors.push('Nature: contains undefined in author')
+      const suffix: string = '(' + (institution.length > 0 ? institution + ', ' : '') +
+        item.year.toString() + ').'
+      if (!output.endsWith(suffix)) {
+        errors.push((formatIndex === 17 ? 'Nature' : 'AIP') + ': expected ending ' + suffix)
       }
     }
 
-    // AIP checks
-    if (formatIndex === 18) {
-      if (item.title.length > 0 && output.indexOf('"') < 0) {
-        errors.push('AIP: title not in quotes')
-      }
-      if (item.year > 0 && output.indexOf('(' + item.year.toString() + ')') < 0) {
-        errors.push('AIP: missing year in parentheses')
+    // Check the entire title so that an embedded quote cannot mask missing delimiters.
+    if ((formatIndex === 18 || formatIndex === 20) && item.title.length > 0) {
+      const style: string = formatIndex === 18 ? 'AIP' : 'ChicagoNotes'
+      if (item.itemType === 'book') {
+        if (!output.includes(item.title) || output.includes('"' + item.title)) {
+          errors.push(style + ': expected unquoted book title')
+        }
+      } else {
+        const quoted: string = '"' + item.title + (formatIndex === 18 ? '"' : ',"')
+        if (!output.includes(quoted)) errors.push(style + ': missing quoted title')
       }
     }
 
@@ -356,16 +365,14 @@ export class CitationTestRunner {
       }
     }
 
-    // Chicago Notes checks
-    if (formatIndex === 20) {
-      if (item.title.length > 0 && output.indexOf('"') < 0) {
-        errors.push('ChicagoNotes: title not in quotes')
-      }
-    }
-
     // GB/T Author-Date checks
     if (formatIndex === 21) {
-      const typeMarkers: string[] = ['[J]', '[M]', '[C]', '[D]', '[R]', '[S]', '[P]', '[EB/OL]']
+      const typeMarkers: string[] = ['[J]', '[M]', '[C]', '[D]', '[R]', '[S]', '[P]', '[EB/OL]',
+        '[J/OL]', '[P/OL]', '[S/OL]']
+      if (item.itemType === 'journalArticle' && item.link.length > 0 &&
+        (!output.includes('[J/OL]') || !output.includes(item.link))) {
+        errors.push('GB/T Author-Date: missing online marker or URL')
+      }
       let hasMarker: boolean = false
       for (let i: number = 0; i < typeMarkers.length; i++) {
         if (output.indexOf(typeMarkers[i]) >= 0) {

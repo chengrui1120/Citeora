@@ -1,3 +1,4 @@
+import { LayoutMetrics } from '../utils/LayoutMetrics'
 import { fileIo as fs } from '@kit.CoreFileKit'
 import { webview } from '@kit.ArkWeb'
 import { util } from '@kit.ArkTS'
@@ -15,6 +16,7 @@ const PDF_TRANSFER_CHUNK_SIZE: number = 384 * 1024
 
 @Component
 struct PdfReaderPage {
+  @StorageProp('layoutMetrics') ui: LayoutMetrics = new LayoutMetrics()
   @State currentPage: number = 1
   @State totalPages: number = 0
   @State isLoading: boolean = true
@@ -105,7 +107,7 @@ struct PdfReaderPage {
           await this.openPdf(pdfPath)
         } else {
           // Fallback: try legacy filePath
-          const legacyPath: string = StorageService.resolveLegacyFilePath(item.filePath, context)
+          const legacyPath: string = StorageService.resolveLegacyFilePath(item.filePath, context, '', false, item.id)
           if (legacyPath.length > 0) {
             await this.openPdf(legacyPath)
           } else {
@@ -267,7 +269,7 @@ struct PdfReaderPage {
             })
 
            Text(this.articleTitle)
-             .fontSize(12)
+             .fontSize(this.ui.caption)
 .fontColor(this.fontPrimary)
             .layoutWeight(1)
             .maxLines(1)
@@ -287,7 +289,7 @@ struct PdfReaderPage {
              .height(48)
               .color(this.brandPrimary)
             Text($r('app.string.pdf_loading'))
-              .fontSize(14)
+              .fontSize(this.ui.body)
               .fontColor(this.fontTertiary)
              .margin({ top: 12 })
          }
@@ -316,7 +318,7 @@ struct PdfReaderPage {
        // Large navigation buttons at the bottom for easy page navigation
        Row() {
           Button($r('app.string.pdf_prev_page'))
-           .fontSize(16)
+           .fontSize(this.ui.title)
             .fontColor(this.fontOnBrand)
             .backgroundColor(this.currentPage > 1 ? this.brandPrimary : this.fontDisabled)
            .height(44)
@@ -330,13 +332,13 @@ struct PdfReaderPage {
            })
 
            Text(`${this.currentPage} / ${this.totalPages}`)
-             .fontSize(16)
+             .fontSize(this.ui.title)
              .fontColor(this.fontPrimary)
            .fontWeight(FontWeight.Medium)
            .margin({ left: 8, right: 8 })
 
           Button($r('app.string.pdf_next_page'))
-           .fontSize(16)
+           .fontSize(this.ui.title)
             .fontColor(this.fontOnBrand)
             .backgroundColor(this.currentPage < this.totalPages ? this.brandPrimary : this.fontDisabled)
            .height(44)

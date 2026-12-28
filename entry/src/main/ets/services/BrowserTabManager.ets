@@ -10,11 +10,141 @@ const KEEP_ALIVE_WINDOW: number = 3
 /** Hard cap on open browser tabs; further opens are rejected with a toast. */
 const MAX_BROWSER_TABS: number = 12
 
+export class BrowserPdfRequest {
+  tabId: string = ''
+  pageUrl: string = ''
+  articleId: number = 0
+  pdfUrl: string = ''
+  hexId: string = ''
+  expectedDoi?: string
+  trigger: number = 0
+}
+
 /** Browser-style tab session inside the websites workspace context.
  * Static class mirroring the WorkspaceSessionManager service pattern. */
 export class BrowserTabManager {
   private static tabs: Array<BrowserTab> = []
   private static activeTabId: string = ''
+  private static backHandlers: Map<string, () => boolean> = new Map<string, () => boolean>()
+
+  static attachBack(id: string, handler: () => boolean): void {
+    if (id) BrowserTabManager.backHandlers.set(id, handler)
+  }
+
+  static detachBack(id: string, handler: () => boolean): void {
+    if (BrowserTabManager.backHandlers.get(id) === handler) BrowserTabManager.backHandlers.delete(id)
+  }
+
+  static goBack(): boolean {
+    const handler = BrowserTabManager.backHandlers.get(BrowserTabManager.activeTabId)
+    return handler ? handler() : false
+  }
+  // One-shot association, never persisted across a navigation or restart.
+  private static downloadSources: Map<string, BrowserPdfRequest> = new Map<string, BrowserPdfRequest>()
+  // Redirect targets may contain temporary access tokens. Track the live URL
+  // for ownership and tab lookup without persisting it in the saved session.
+  private static currentUrls: Map<string, string> = new Map<string, string>()
+  private static pageVersions: Map<string, number> = new Map<string, number>()
+  private static pageSequence: number = 0
+
+  static currentUrl(tab: BrowserTab): string {
+    return BrowserTabManager.currentUrls.get(tab.id) ?? tab.url
+  }
+
+  // ArkWeb and location.href may serialize the same address differently.
+  // Never decode reserved characters, reorder a query or discard a SPA route.
+  private static documentKey(url: string): string {
+    const parts = url.match(/^(https?):\/\/([a-z0-9.-]+)(:\d+)?(\/[^?#]*)?(\?[^#]*)?(#.*)?$/i)
+    if (!parts) return url
+    const scheme = parts[1].toLowerCase()
+    const port = parts[3] ?? ''
+    const standard = scheme === 'https' ? ':443' : ':80'
+    const values: string[] = (parts[5] ? parts[5].substring(1).split('&') : [])
+      .filter((part: string): boolean => !/^utm_[a-z0-9_]+=/i.test(part))
+    const route = parts[6] && parts[6] !== '#' ? parts[6] : ''
+    const path = (parts[4] || '/') + (values.length > 0 ? '?' + values.join('&') : '') + route
+    return scheme + '://' + parts[2].toLowerCase() + (port === standard ? '' : port) +
+      path.replace(/%[0-9a-f]{2}/gi, (escape: string): string => escape.toUpperCase())
+  }
+
+  static sameDocument(left: string, right: string): boolean {
+    return left === right || (Boolean(left) && Boolean(right) &&
+      BrowserTabManager.documentKey(left) === BrowserTabManager.documentKey(right))
+  }
+
+  // A -> B -> A during an async lookup must not import B's PDF into A.
+  static pageVersion(id: string): number {
+    return BrowserTabManager.pageVersions.get(id) ?? 0
+  }
+
+  static pageChanged(id: string, url: string): void {
+    const idx: number = BrowserTabManager.findTabIndex(id)
+    if (idx < 0) return
+    const previous: string = BrowserTabManager.currentUrl(BrowserTabManager.tabs[idx])
+    if (!BrowserTabManager.sameDocument(previous, url)) {
+      BrowserTabManager.releasePage(id)
+      BrowserTabManager.pageVersions.set(id, ++BrowserTabManager.pageSequence)
+    }
+    BrowserTabManager.currentUrls.set(id, url)
+  }
+
+  static releasePage(id: string): void {
+    BrowserTabManager.currentUrls.delete(id)
+    BrowserTabManager.pageVersions.delete(id)
+    BrowserTabManager.downloadSources.delete(id)
+    if (BrowserTabManager.pendingPdf?.tabId === id) BrowserTabManager.pendingPdf = null
+  }
+
+  private static pendingPdf: BrowserPdfRequest | null = null
+  private static pdfSequence: number = 0
+
+  static queuePdf(tabId: string, pageUrl: string, articleId: number, pdfUrl: string, hexId: string,
+    expectedDoi?: string): number {
+    const request: BrowserPdfRequest = new BrowserPdfRequest()
+    request.tabId = tabId
+    request.pageUrl = pageUrl
+    request.articleId = articleId
+    request.expectedDoi = expectedDoi
+    request.pdfUrl = pdfUrl
+    request.hexId = hexId
+    request.trigger = ++BrowserTabManager.pdfSequence
+    BrowserTabManager.pendingPdf = request
+    return request.trigger
+  }
+
+  static takePdf(tabId: string, pageUrl: string, trigger: number): BrowserPdfRequest | null {
+    const request: BrowserPdfRequest | null = BrowserTabManager.pendingPdf
+    if (!request || request.tabId !== tabId || request.trigger !== trigger) return null
+    BrowserTabManager.pendingPdf = null
+    return BrowserTabManager.sameDocument(request.pageUrl, pageUrl) ? request : null
+  }
+
+  static setDownloadSource(tabId: string, articleId: number, expectedDoi?: string): void {
+    if (tabId.length === 0) return
+    if (articleId <= 0) {
+      BrowserTabManager.downloadSources.delete(tabId)
+      return
+    }
+    const binding: BrowserPdfRequest = new BrowserPdfRequest()
+    binding.tabId = tabId
+    binding.articleId = articleId
+    binding.expectedDoi = expectedDoi
+    BrowserTabManager.downloadSources.set(tabId, binding)
+  }
+
+  static takeDownloadBinding(tabId: string): BrowserPdfRequest | null {
+    const source: BrowserPdfRequest | null = BrowserTabManager.downloadSources.get(tabId) ?? null
+    BrowserTabManager.downloadSources.delete(tabId)
+    return source
+  }
+
+  static takeDownloadSource(tabId: string): number {
+    return BrowserTabManager.takeDownloadBinding(tabId)?.articleId ?? 0
+  }
+
+  static clearDownloadSource(tabId: string, articleId: number): void {
+    if (BrowserTabManager.downloadSources.get(tabId)?.articleId === articleId) BrowserTabManager.downloadSources.delete(tabId)
+  }
   private static onTabsChangedCallback: (() => void) | null = null
   private static onActiveTabChangedCallback: (() => void) | null = null
   private static idSeq: number = 0
@@ -145,6 +275,7 @@ export class BrowserTabManager {
     if (idx < 0) {
       return
     }
+    BrowserTabManager.releasePage(id)
     BrowserTabManager.tabs.splice(idx, 1)
     if (BrowserTabManager.tabs.length === 0) {
       // Last tab closed → always keep at least one (start-page tab).
@@ -190,6 +321,7 @@ export class BrowserTabManager {
     const tab: BrowserTab = BrowserTabManager.tabs[idx]
     let changed: boolean = false
     if (url.length > 0 && tab.url !== url) {
+      BrowserTabManager.releasePage(id)
       tab.url = url
       // First navigation from the start page — this tab now owns a WebView.
       BrowserTabManager.touchTab(id)
@@ -272,7 +404,7 @@ export class BrowserTabManager {
 
   private static findTabIndexByUrl(url: string): number {
     for (let i = 0; i < BrowserTabManager.tabs.length; i++) {
-      if (BrowserTabManager.tabs[i].url === url && url.length > 0) {
+      if (BrowserTabManager.currentUrl(BrowserTabManager.tabs[i]) === url && url.length > 0) {
         return i
       }
     }

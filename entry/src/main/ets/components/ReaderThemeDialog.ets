@@ -1,7 +1,10 @@
+import { FoldInsets, LayoutMetrics } from '../utils/LayoutMetrics'
 import { I18nUtil } from '../utils/I18nUtil'
 
 @CustomDialog
 export struct ReaderThemeDialog {
+  @StorageProp('foldInsets') fold: FoldInsets = new FoldInsets()
+  @StorageProp('layoutMetrics') ui: LayoutMetrics = new LayoutMetrics()
   controller: CustomDialogController = new CustomDialogController({
     builder: ReaderThemeDialog()
   })
@@ -50,7 +53,7 @@ export struct ReaderThemeDialog {
   colorInputRow(label: ResourceStr, value: string, onChange: (value: string) => void) {
     Row({ space: 10 }) {
       Text(label)
-        .fontSize(14)
+        .fontSize(this.ui.body)
         .fontColor(this.fontPrimary)
         .width(62)
         .textAlign(TextAlign.End)
@@ -60,7 +63,7 @@ export struct ReaderThemeDialog {
         .backgroundColor(this.isHexColor(value) ? value : this.componentBackground)
         .border({ width: 1, color: this.dividerColor })
       TextInput({ text: value })
-        .fontSize(13)
+        .fontSize(this.ui.secondary)
         .height(34)
         .layoutWeight(1)
         .backgroundColor(this.componentBackground)
@@ -72,22 +75,23 @@ export struct ReaderThemeDialog {
     .alignItems(VerticalAlign.Center)
   }
 
-  build() {
+  @Builder
+  private panel() {
     Column({ space: 14 }) {
       Text($r('app.string.dialog_custom_reader_theme_title'))
-        .fontSize(18)
+        .fontSize(this.ui.heading)
         .fontWeight(FontWeight.Medium)
         .fontColor(this.fontPrimary)
         .width('100%')
 
       Row({ space: 10 }) {
         Text($r('app.string.label_theme_name'))
-          .fontSize(14)
+          .fontSize(this.ui.body)
           .fontColor(this.fontPrimary)
           .width(62)
           .textAlign(TextAlign.End)
         TextInput({ text: this.themeName })
-          .fontSize(13)
+          .fontSize(this.ui.secondary)
           .height(34)
           .layoutWeight(1)
           .backgroundColor(this.componentBackground)
@@ -108,7 +112,7 @@ export struct ReaderThemeDialog {
 
       Column() {
         Text($r('app.string.pdf_preview_text'))
-          .fontSize(16)
+          .fontSize(this.ui.title)
           .fontColor(this.isHexColor(this.themeFg) ? this.themeFg : '#3B4252')
       }
       .width('100%')
@@ -121,7 +125,7 @@ export struct ReaderThemeDialog {
 
       if (this.errorText.length > 0) {
         Text(this.errorText)
-          .fontSize(12)
+          .fontSize(this.ui.caption)
           .fontColor(this.fontError)
           .width('100%')
       }
@@ -129,7 +133,7 @@ export struct ReaderThemeDialog {
       Row({ space: 10 }) {
         Blank()
         Button($r('app.string.btn_cancel'))
-          .fontSize(13)
+          .fontSize(this.ui.secondary)
           .height(32)
           .fontColor(this.fontPrimary)
           .backgroundColor(this.buttonSecondaryBg)
@@ -137,7 +141,7 @@ export struct ReaderThemeDialog {
             this.controller.close()
           })
         Button($r('app.string.btn_save'))
-          .fontSize(13)
+          .fontSize(this.ui.secondary)
           .height(32)
           .fontColor(this.fontOnBrand)
           .backgroundColor(this.brandPrimary)
@@ -147,10 +151,20 @@ export struct ReaderThemeDialog {
       }
       .width('100%')
     }
-    .width('90%')
-    .constraintSize({ minWidth: 300, maxWidth: 390 })
+    .width(this.ui.compactWindow ? '94%' : '90%')
+    .constraintSize({ maxWidth: 390 })
     .padding(22)
     .backgroundColor(this.dialogBackground)
     .borderRadius(12)
+  }
+
+  build() {
+    Stack() {
+      Column().width('100%').height('100%').onClick(() => { this.controller.close() })
+      Scroll() {
+        this.panel()
+      }.constraintSize({ maxHeight: '96%' }).scrollBar(BarState.Auto)
+    }.width('100%').height('100%')
+    .padding({ left: this.fold.left, right: this.fold.right, top: this.fold.top, bottom: this.fold.bottom })
   }
 }

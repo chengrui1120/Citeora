@@ -1,13 +1,19 @@
+import { LayoutMetrics } from '../utils/LayoutMetrics'
+import { KeyCode } from '@kit.InputKit'
 import { LiteratureItem } from '../model/LiteratureItem'
 import { Attachment } from '../model/Attachment'
 import { Tag } from '../model/Tag'
 import { Note } from '../model/Note'
+import { PublicationPicker } from './PublicationPicker'
+import { PublicationTypes } from '../model/PublicationTypes'
+import { MetadataDraft } from '../model/MetadataDraft'
 import { DBHelper } from '../model/DBHelper'
 import { LocalArticleEditDialog } from './LocalArticleEditDialog'
-import { CitationExportDialog } from './CitationExportDialog'
+import { BibKeyField } from './BibKeyField'
 import { TagSelectorDialog } from './TagSelectorDialog'
 import { AddNoteDialog } from './AddNoteDialog'
-import { TranslateResultDialog } from './TranslateResultDialog'
+import { DetailTranslationAction, DetailTranslationPanel, FieldTranslation } from './DetailTranslation'
+import { PreferencesUtil } from '../utils/PreferencesUtil'
 import { hilog } from '@kit.PerformanceAnalysisKit'
 import { I18nUtil } from '../utils/I18nUtil'
 
@@ -16,25 +22,63 @@ const TAG: string = 'LocalArticleDetail'
 
 @Component
 export struct LocalArticleDetail {
-  @Prop article: LiteratureItem = new LiteratureItem()
+  @StorageProp('layoutMetrics') ui: LayoutMetrics = new LayoutMetrics()
+  @Prop @Watch('onArticleSnapshot') article: LiteratureItem = new LiteratureItem()
   @StorageLink('localDataVersion') @Watch('onDataChanged') localDataVersion: number = 0
   @Prop @Watch('onArticleChanged') selectedArticleId: number = 0
+  @StorageLink('pdfStoreReadyVersion') @Watch('onDataChanged') pdfStoreReadyVersion: number = 0
   @State articleTags: Array<Tag> = []
   @State articleNotes: Array<Note> = []
-  @State showEditDialog: boolean = false
-  @State showCitationDialog: boolean = false
-  @State showTagDialog: boolean = false
-  @State showNoteDialog: boolean = false
+  @State @Watch('publishEditor') showEditDialog: boolean = false
+  onExport: (item: LiteratureItem) => void = () => {}
+  onAttachVersion: (id: number) => void = () => {}
+  onRestoreVersion: (current: Attachment, history: Attachment) => void = () => {}
+  @State pdfVersions: string[] = []
+  @State pendingVersions: string[] = []
+  onDownloadVersion: (id: number, digest: string) => void = () => {}
+  @State @Watch('publishEditor') showTagDialog: boolean = false
+  private requestTagClose?: () => void
+  private tagsController: CustomDialogController = new CustomDialogController({
+    builder: TagSelectorDialog({
+      articleId: this.article.id,
+      dateAdded: this.article.dateAdded,
+      title: this.article.title,
+      onSaved: (id: number) => {
+        if (this.article.id === id) this.loadTagsAndNotes()
+        this.onArticleUpdated(id)
+      },
+      registerClose: (close: () => void) => { this.requestTagClose = close },
+      onClose: () => {
+        this.requestTagClose = undefined
+        this.showTagDialog = false
+      }
+    }),
+    onWillDismiss: (action: DismissDialogAction): void => {
+      if (this.requestTagClose) this.requestTagClose()
+      else action.dismiss()
+    },
+    customStyle: true,
+    alignment: DialogAlignment.Center
+  })
+  @State @Watch('publishEditor') showNoteDialog: boolean = false
+  @StorageProp('detailBackRequest') @Watch('backEditor') backRequest: number = 0
+  private zh: boolean = PreferencesUtil.isAppLanguageZh()
+  @State @Watch('publishEditor') chooseType: boolean = false
+  @State editorCancel: number = 0
+  @State editorSave: number = 0
   @State editingNote: Note | null = null
   @State notesExpanded: boolean = false
   @State primaryAttachment: Attachment | null = null
-  @State editingField: string = ''
-  @State editingValue: string = ''
-  @State editingIssue: string = ''
-  @State editingPages: string = ''
-  @State hoveredField: string = ''
+  @State attachments: Attachment[] = []
+  @State draft: MetadataDraft = new MetadataDraft(new LiteratureItem())
+  @State activeSection: number = 0
+  @State focused: string = ''
   @State showEmptyFields: boolean = false
-   @State inlineError: string = ''
+  @StorageLink('themeFontSuccess') fontSuccess: string = ''
+  onCollapse: () => void = () => {}
+  onAllNotes: () => void = () => {}
+  @StorageProp('metadataSaveRequest') @Watch('saveInline') saveRequest: number = 0
+  private saveTimer: number = -1
 
   @StorageLink('themeComponentBackground') componentBackground: string = ''
   @StorageLink('themeInputBackground') inputBackground: string = ''
@@ -57,116 +101,175 @@ export struct LocalArticleDetail {
   @StorageLink('translateEnabled') translateEnabled: boolean = false
 
   onOpenLink: (url: string, title: string) => void = () => {}
-  onArticleUpdated: () => void = () => {}
+  onArticleUpdated: (articleId?: number) => void = () => {}
   private detailLoadToken: number = 0
-  private focusTimerId: number = -1
-  // Source text captured for the translation result dialog (set before open()).
-  private translateRawText: string = ''
-  private translateHeadingText: string = ''
-  private translateResultController: CustomDialogController = new CustomDialogController({
-    builder: TranslateResultDialog({
-      getRawText: (): string => this.translateRawText,
-      getHeadingText: (): string => this.translateHeadingText
-    }),
-    alignment: DialogAlignment.Center,
-    customStyle: true,
-    autoCancel: true
-  })
-
-  /** Open the translation result dialog for the title ('title') or abstract ('summary'). */
-  private openTranslate(field: string): void {
-    const raw: string = field === 'title' ? this.article.title : this.article.summary
-    if (raw.length === 0) {
-      return
-    }
-    this.translateRawText = raw
-    this.translateHeadingText = raw
-    this.translateResultController.open()
-  }
-
-  /**
-   * Get a field value from this.article by field name.
-   * Used inside @Builder to read article properties directly (not via params)
-   * so that @Prop updates trigger re-render.
-   */
-  private getArticleField(field: string): string {
-    switch (field) {
-      case 'itemType': return this.article.itemType
-      case 'author': return this.article.author
-      case 'year': return this.article.year > 0 ? this.article.year.toString() : ''
-      case 'publication': return this.article.publication
-      case 'volume': return this.article.volume
-      case 'issue': return this.article.issue
-      case 'pages': return this.article.pages
-      case 'publisher': return this.article.publisher
-      case 'conference': return this.article.conference
-      case 'doi': return this.article.doi
-      case 'link': return this.article.link
-      case 'keywords': return this.article.keywords
-      case 'title': return this.article.title
-      case 'summary': return this.article.summary
-      default: return ''
-    }
-  }
-
-  /**
-   * Get display value for a field, with optional localization.
-   * For itemType, converts "journalArticle" → localized "期刊论文" etc.
-   */
-  private getDisplayValue(field: string, localize: boolean): string {
-    const raw: string = this.getArticleField(field)
-    if (raw.length === 0) {
-      return ''
-    }
-    if (localize && field === 'itemType') {
-      return this.localizeItemType(raw)
-    }
-    return raw
-  }
-
-  /**
-   * Map internal itemType strings to localized display names.
-   * Falls back to the raw value for unknown types.
-   */
-  private localizeItemType(itemType: string): string {
-    switch (itemType) {
-      case 'journalArticle': return I18nUtil.getString(this.getUIContext().getHostContext() as Context, $r('app.string.itemtype_journal').id)
-      case 'book': return I18nUtil.getString(this.getUIContext().getHostContext() as Context, $r('app.string.itemtype_book').id)
-      case 'bookSection': return I18nUtil.getString(this.getUIContext().getHostContext() as Context, $r('app.string.itemtype_book_section').id)
-      case 'conferencePaper': return I18nUtil.getString(this.getUIContext().getHostContext() as Context, $r('app.string.itemtype_conference').id)
-      case 'thesis': return I18nUtil.getString(this.getUIContext().getHostContext() as Context, $r('app.string.itemtype_thesis').id)
-      case 'preprint': return I18nUtil.getString(this.getUIContext().getHostContext() as Context, $r('app.string.itemtype_preprint').id)
-      case 'report': return I18nUtil.getString(this.getUIContext().getHostContext() as Context, $r('app.string.itemtype_report').id)
-      case 'webpage': return I18nUtil.getString(this.getUIContext().getHostContext() as Context, $r('app.string.itemtype_webpage').id)
-      default: return itemType
-    }
-  }
+  private notesRevision: number = 0
+  @State titleTranslation: FieldTranslation = new FieldTranslation()
+  @State summaryTranslation: FieldTranslation = new FieldTranslation()
 
   aboutToAppear(): void {
+    this.bindArticle()
+    this.publishEditor()
     this.loadTagsAndNotes()
   }
 
   aboutToDisappear(): void {
+    if (this.showTagDialog) this.tagsController.close()
+    AppStorage.setOrCreate<boolean>('detailEditorOpen', false)
     this.detailLoadToken++
-    if (this.focusTimerId !== -1) {
-      clearTimeout(this.focusTimerId)
-      this.focusTimerId = -1
+    this.leaveDraft()
+  }
+
+  private publishEditor(): void {
+    AppStorage.setOrCreate<boolean>('detailEditorOpen', this.chooseType || this.showNoteDialog || this.showEditDialog || this.showTagDialog)
+  }
+
+  private backEditor(): void {
+    if (this.chooseType) {
+      this.chooseType = false
+      return
     }
+    if (this.showTagDialog) {
+      if (this.requestTagClose) {
+        this.requestTagClose()
+        return
+      }
+      this.tagsController?.close()
+      this.showTagDialog = false
+    }
+    else if (this.showNoteDialog || this.showEditDialog) this.editorCancel++
+  }
+
+  private editorKey(event: KeyEvent): boolean {
+    if (event.type !== KeyType.Down || !(this.chooseType || this.showNoteDialog || this.showEditDialog || this.showTagDialog)) return false
+    if (event.keyCode === KeyCode.KEYCODE_ESCAPE) {
+      this.backEditor()
+      return true
+    }
+    if (event.keyCode !== KeyCode.KEYCODE_S || !event.getModifierKeyState?.(['Ctrl']) ||
+      event.getModifierKeyState?.(['Shift']) || event.getModifierKeyState?.(['Alt'])) return false
+    if (!this.chooseType && !this.showTagDialog) this.editorSave++
+    return true
+  }
+
+  private stopTimer(): void {
+    if (this.saveTimer !== -1) {
+      clearTimeout(this.saveTimer)
+      this.saveTimer = -1
+    }
+  }
+
+  private leaveDraft(): void {
+    this.stopTimer()
+    const leaving = this.draft
+    if (leaving.dirty && !leaving.manual && !leaving.error && !leaving.saving) {
+      leaving.flush(this.onArticleUpdated)
+    }
+    this.focused = ''
+  }
+
+  private bindArticle(authoritative: boolean = false): void {
+    if (this.article.id !== this.selectedArticleId || this.article.id <= 0) {
+      this.leaveDraft()
+      this.draft = new MetadataDraft(new LiteratureItem())
+      this.showEditDialog = false
+      return
+    }
+    if (this.article.id !== this.draft.base.id || this.article.dateAdded !== this.draft.base.dateAdded) {
+      this.leaveDraft()
+      this.draft = MetadataDraft.open(this.article)
+    } else {
+      this.draft.refresh(this.article, authoritative)
+    }
+    this.showEditDialog = this.draft.manual
+  }
+
+  private onArticleSnapshot(): void {
+    // The parent sequences its reads. A verified cloud replacement can have
+    // an older clock than a local copy, even when it is the latest DB row.
+    this.bindArticle(true)
+    this.loadTagsAndNotes()
   }
 
   private onDataChanged(): void {
     this.loadTagsAndNotes()
   }
 
+  private change(field: string, value: string): void {
+    if (this.draft.base.id !== this.selectedArticleId || this.draft.manual) return
+    this.draft.set(field, value)
+    this.stopTimer()
+    const editor = this.draft
+    this.saveTimer = setTimeout(() => {
+      this.saveTimer = -1
+      if (editor === this.draft) this.saveInline()
+    }, 800)
+  }
+
+  private saveInline(): void {
+    this.stopTimer()
+    if (!this.draft.manual && this.draft.dirty && !this.draft.error) this.draft.flush(this.onArticleUpdated)
+  }
+
+  private async retry(discard: boolean = false): Promise<void> {
+    const editor = this.draft
+    if (editor.saving) return
+    const overwrite = editor.error === 'metadata_conflict'
+    if (discard || overwrite) {
+      try {
+        const result = await this.getUIContext().getPromptAction().showDialog({
+          message: discard ? $r('app.string.metadata_discard') : $r('app.string.metadata_overwrite'),
+          buttons: [{ text: $r('app.string.btn_cancel'), color: this.fontSecondary },
+            { text: discard ? $r('app.string.metadata_discard_action') : $r('app.string.metadata_keep'),
+              color: this.fontError }]
+        })
+        if (result.index !== 1 || this.draft !== editor || editor.saving) return
+      } catch (_) { return }
+    }
+    if (discard) {
+      editor.discard()
+      this.onArticleUpdated(editor.base.id)
+    } else await editor.save(this.onArticleUpdated, overwrite)
+  }
+
+  private async openFullEditor(): Promise<void> {
+    const editor = this.draft
+    this.stopTimer()
+    if (!await editor.flush(this.onArticleUpdated) || editor.dirty) return
+    if (editor !== this.draft || editor.base.id !== this.selectedArticleId) return
+    editor.manual = true
+    this.showEditDialog = true
+  }
+
+  private async exportItem(): Promise<void> {
+    const editor = this.draft
+    this.stopTimer()
+    if (!await editor.flush(this.onArticleUpdated) || editor.dirty) return
+    if (editor === this.draft && editor.base.id === this.selectedArticleId) this.onExport(editor.base)
+  }
+
   private onArticleChanged(): void {
-    this.cancelInlineEdit()
+    this.activeSection = 0
+    this.chooseType = false
+    if (this.draft) this.bindArticle()
+    this.articleNotes = []
+    this.articleTags = []
+    this.primaryAttachment = null
+    this.attachments = []
+    this.pdfVersions = []
+    this.pendingVersions = []
+    this.notesExpanded = false
+    if (this.showTagDialog) this.tagsController?.close()
+    this.showTagDialog = false
+    this.showNoteDialog = false
+    this.editingNote = null
     this.loadTagsAndNotes()
   }
 
   private async loadTagsAndNotes(): Promise<void> {
     const articleId: number = this.article.id
     const token: number = ++this.detailLoadToken
-    if (articleId === 0) {
+    if (articleId <= 0 || articleId !== this.selectedArticleId) {
       this.articleTags = []
       this.articleNotes = []
       this.primaryAttachment = null
@@ -175,11 +278,26 @@ export struct LocalArticleDetail {
     try {
       const tags: Array<Tag> = await DBHelper.queryTagsByArticleId(articleId)
       const notes: Array<Note> = await DBHelper.queryNotesByArticleId(articleId)
-      const attachment: Attachment | null = await DBHelper.queryPrimaryAttachment(articleId)
-      if (token === this.detailLoadToken && this.article.id === articleId) {
+      const files = await DBHelper.queryAttachmentsByItemId(articleId)
+      const versions: string[] = files.some((file: Attachment) => file.isPrimary === false) ?
+        await DBHelper.pdfVersionLabels(articleId) : []
+      const pending: string[] = []
+      try {
+        for (const info of (await DBHelper.pendingPdfVersions?.(articleId)) ?? []) {
+          if (info.digest) pending.push(info.digest)
+        }
+      } catch (e) {
+        hilog.warn(DOMAIN, TAG, 'Pending PDF versions unavailable')
+      }
+      if (token === this.detailLoadToken && this.article.id === articleId && this.selectedArticleId === articleId) {
         this.articleTags = tags
+        // Cloud changes may reuse both the note ID and its timestamp.
+        this.notesRevision = token
         this.articleNotes = notes
-        this.primaryAttachment = attachment
+        this.attachments = files
+        this.pdfVersions = versions
+        this.pendingVersions = pending
+        this.primaryAttachment = files.find((file: Attachment) => file.isPrimary) ?? null
       }
     } catch (e) {
       hilog.error(DOMAIN, TAG, `loadTagsAndNotes failed: ${(e as Error).message}`)
@@ -188,275 +306,197 @@ export struct LocalArticleDetail {
 
   build() {
     Stack({ alignContent: Alignment.TopStart }) {
-      Scroll() {
+      if (this.article.id <= 0 || this.article.id !== this.selectedArticleId ||
+        this.article.id !== this.draft.base.id) {
+        Text($r('app.string.empty_select_literature')).fontSize(this.ui.body).fontColor(this.fontSecondary)
+      } else {
         Column() {
-          if (this.article.id === 0) {
+          this.header()
+          Scroll() {
             Column() {
-              Text($r('app.string.empty_select_literature'))
-                .fontSize(14)
-                .fontColor(this.fontTertiary)
-            }
-            .width('100%')
-            .height('100%')
-            .justifyContent(FlexAlign.Center)
-            .alignItems(HorizontalAlign.Center)
-          } else {
-            this.editableTitle()
+              if (this.activeSection === 0) {
+                this.fields()
+                if (this.article.dateAdded > 0) {
+                  this.readOnlyDetailRow($r('app.string.label_date_added'), this.formatTimestamp(this.article.dateAdded))
+                }
+                if (this.article.dateModified > 0) {
+                  this.readOnlyDetailRow($r('app.string.label_date_modified'), this.formatTimestamp(this.article.dateModified))
+                }
 
-            Row() {
-              Text($r('app.string.label_literature_info'))
-                .fontSize(12)
-                .fontWeight(FontWeight.Medium)
-                .fontColor(this.fontSecondary)
-                .layoutWeight(1)
-            }
-              .width('100%')
-              .margin({ bottom: 10 })
-
-            this.editableDetailRow($r('app.string.label_type'), 'itemType', false, true)
-            this.editableDetailRow($r('app.string.label_author'), 'author')
-            this.editableDetailRow($r('app.string.label_year'), 'year')
-            if (this.article.publication.length > 0) {
-              this.editableDetailRow($r('app.string.label_journal'), 'publication')
-            }
-            if (this.buildVipDisplay().length > 0) {
-              this.vipRow()
-            }
-            if (this.article.publisher.length > 0) {
-              this.editableDetailRow($r('app.string.label_publisher'), 'publisher')
-            }
-            if (this.article.conference.length > 0) {
-              this.editableDetailRow($r('app.string.label_conference'), 'conference')
-            }
-            if (this.article.doi.length > 0) {
-              this.editableDetailRow('DOI', 'doi', true)
-            }
-            if (this.article.link.length > 0) {
-              this.editableDetailRow('URL', 'link', true)
-            }
-            if (this.article.keywords.length > 0) {
-              this.editableDetailRow($r('app.string.label_keywords'), 'keywords')
-            }
-            if (this.article.summary.length > 0) {
-              this.editableSummary()
-            }
-
-            // Show empty conditional fields when toggled
-            if (this.showEmptyFields) {
-              if (this.article.publication.length === 0) {
-                this.editableDetailRow($r('app.string.label_journal'), 'publication')
-              }
-              if (this.buildVipDisplay().length === 0) {
-                this.vipRow()
-              }
-              if (this.article.publisher.length === 0) {
-                this.editableDetailRow($r('app.string.label_publisher'), 'publisher')
-              }
-              if (this.article.conference.length === 0) {
-                this.editableDetailRow($r('app.string.label_conference'), 'conference')
-              }
-              if (this.article.doi.length === 0) {
-                this.editableDetailRow('DOI', 'doi', true)
-              }
-              if (this.article.link.length === 0) {
-                this.editableDetailRow('URL', 'link', true)
-              }
-              if (this.article.keywords.length === 0) {
-                this.editableDetailRow($r('app.string.label_keywords'), 'keywords')
-              }
-              if (this.article.summary.length === 0) {
-                this.editableSummary()
-              }
-            }
-
-            // "Show empty fields" / "Hide empty fields" toggle
-            if (this.hasEmptyConditionalFields()) {
-              Text(this.showEmptyFields ? $r('app.string.hide_empty_fields') : $r('app.string.show_empty_fields'))
-                .fontSize(11)
-                .fontColor(this.fontAccent)
-                .margin({ bottom: 10 })
-                .onClick(() => {
-                  this.showEmptyFields = !this.showEmptyFields
-                })
-            }
-
-            if (this.inlineError.length > 0) {
-              Text(this.inlineError)
-                .fontSize(11)
-                .fontColor(this.fontError)
+                Row() {
+                  Button($r('app.string.ctx_edit_info'))
+                    .fontSize(this.ui.caption)
+                    .height(this.ui.control)
+                    .backgroundColor(this.inputBackground)
+                    .fontColor(this.fontPrimary)
+                    .layoutWeight(1)
+                    .onClick(() => { this.openFullEditor() })
+                  Blank().width(8)
+                  Button($r('app.string.ctx_export_citation'))
+                    .fontSize(this.ui.caption)
+                    .height(this.ui.control)
+                    .backgroundColor(this.inputBackground)
+                    .fontColor(this.fontPrimary)
+                    .layoutWeight(1)
+                    .onClick(() => this.exportItem())
+                }
                 .width('100%')
-                .margin({ bottom: 8 })
-            }
+                .margin({ bottom: 12 })
 
-            if (this.primaryAttachment !== null) {
-              Row() {
-                Text($r('app.string.label_file'))
-                  .fontSize(12)
-                  .fontColor(this.fontTertiary)
-                  .width(60)
-                  .flexShrink(0)
-                Text(this.primaryAttachment.fileName + ' (' + this.formatFileSize(this.primaryAttachment.fileSize) + ')')
-                  .fontSize(12)
-                  .fontColor(this.fontPrimary)
-                  .copyOption(CopyOptions.LocalDevice)
-                  .layoutWeight(1)
-                  .maxLines(1)
-                  .textOverflow({ overflow: TextOverflow.Ellipsis })
-              }
-              .width('100%')
-              .margin({ bottom: 16 })
-            }
-
-            if (this.article.dateAdded > 0) {
-              this.readOnlyDetailRow($r('app.string.label_date_added'), this.formatTimestamp(this.article.dateAdded))
-            }
-            if (this.article.dateModified > 0) {
-              this.readOnlyDetailRow($r('app.string.label_date_modified'), this.formatTimestamp(this.article.dateModified))
-            }
-
-
-
-            Row() {
-              Button($r('app.string.ctx_edit_info'))
-                .fontSize(12)
-                .height(32)
-                .backgroundColor(this.inputBackground)
-                .fontColor(this.fontPrimary)
-                .layoutWeight(1)
-                .onClick(() => { this.showEditDialog = true })
-              Blank().width(8)
-              Button($r('app.string.ctx_export_citation'))
-                .fontSize(12)
-                .height(32)
-                .backgroundColor(this.inputBackground)
-                .fontColor(this.fontPrimary)
-                .layoutWeight(1)
-                .onClick(() => { this.showCitationDialog = true })
-            }
-            .width('100%')
-            .margin({ bottom: 12 })
-
-            Column() {
-              Row() {
-                Text($r('app.string.label_tags'))
-                  .fontSize(13)
-                  .fontWeight(FontWeight.Medium)
-                  .fontColor(this.fontPrimary)
-                  .layoutWeight(1)
-                Text('+')
-                  .fontSize(16)
-                  .fontColor(this.fontAccent)
-                  .bindTips($r('app.string.tip_add_tag'))
-                  .onClick(() => { this.showTagDialog = true })
-              }
-              .width('100%')
-              .margin({ bottom: 6 })
-
-              if (this.articleTags.length > 0) {
-                Flex({ wrap: FlexWrap.Wrap, justifyContent: FlexAlign.Start }) {
-                  ForEach(this.articleTags, (tag: Tag) => {
-                    Text(tag.name)
-                      .fontSize(11)
-                      .fontColor(this.fontAccent)
-                      .backgroundColor(this.accentBackground)
-                      .borderRadius(10)
-                      .padding({ left: 8, right: 8, top: 3, bottom: 3 })
-                      .margin({ right: 4, bottom: 4 })
-                  }, (tag: Tag) => tag.id.toString())
-                }
-              } else {
-                Text($r('app.string.empty_no_tags'))
-                  .fontSize(12)
-                  .fontColor(this.fontTertiary)
-              }
-            }
-            .width('100%')
-            .margin({ bottom: 16 })
-
-            Column() {
-              Row() {
-                Text($r('app.string.label_notes'))
-                  .fontSize(13)
-                  .fontWeight(FontWeight.Medium)
-                  .fontColor(this.fontPrimary)
-                  .layoutWeight(1)
-                Text('+')
-                  .fontSize(16)
-                  .fontColor(this.fontAccent)
-                  .bindTips($r('app.string.tip_add_note'))
-                  .onClick(() => {
-                    this.editingNote = null
-                    this.showNoteDialog = true
-                  })
-              }
-              .width('100%')
-              .margin({ bottom: 6 })
-
-              if (this.articleNotes.length > 0) {
                 Column() {
-                  ForEach(this.articleNotes, (note: Note) => {
-                    Column() {
-                      Text(note.content)
-                        .fontSize(12)
-                        .fontColor(this.fontPrimary)
-                        .maxLines(this.notesExpanded ? 100 : 3)
-                        .textOverflow({ overflow: TextOverflow.Ellipsis })
-                        .width('100%')
-                      Row() {
-                        Text(this.formatTimestamp(note.dateModified))
-                          .fontSize(10)
-                          .fontColor(this.fontDisabled)
-                        Blank()
-                         Text($r('app.string.edit_label'))
-                          .fontSize(11)
+                  Row() {
+                    Text($r('app.string.label_tags'))
+                      .fontSize(this.ui.secondary)
+                      .fontWeight(FontWeight.Medium)
+                      .fontColor(this.fontPrimary)
+                      .layoutWeight(1)
+                    Text('+')
+                      .fontSize(this.ui.title)
+                      .fontColor(this.fontAccent)
+                      .bindTips($r('app.string.tip_add_tag'))
+                      .onClick(() => { this.openTags() })
+                  }
+                  .width('100%')
+                  .margin({ bottom: 6 })
+
+                  if (this.articleTags.length > 0) {
+                    Flex({ wrap: FlexWrap.Wrap, justifyContent: FlexAlign.Start }) {
+                      ForEach(this.articleTags, (tag: Tag) => {
+                        Text() {
+                          Span('● ').fontColor(Tag.palette[PreferencesUtil.getLayoutNumber('tagColor.' + tag.id, 0)] ?? this.fontAccent)
+                          Span(tag.name)
+                        }
+                          .fontSize(this.ui.caption)
                           .fontColor(this.fontAccent)
-                          .margin({ left: 12 })
-                          .onClick(() => {
-                            this.editingNote = note
-                            this.showNoteDialog = true
-                          })
-                         Text($r('app.string.btn_delete'))
-                          .fontSize(11)
-                          .fontColor(this.fontError)
-                          .margin({ left: 12 })
-                          .onClick(() => {
-                            this.deleteNote(note.id)
-                          })
-                      }
-                      .width('100%')
-                      .margin({ top: 4 })
+                          .backgroundColor(this.accentBackground)
+                          .borderRadius(10)
+                          .padding({ left: 8, right: 8, top: 3, bottom: 3 })
+                          .margin({ right: 4, bottom: 4 })
+                      }, (tag: Tag) => tag.id.toString() + ':' + tag.name + ':' + this.notesRevision)
                     }
-                    .width('100%')
-                    .padding(8)
-                    .backgroundColor(this.cardBackground)
-                    .borderRadius(6)
-                    .margin({ bottom: 6 })
-                  }, (note: Note) => note.id.toString())
+                  } else {
+                    Text($r('app.string.empty_no_tags'))
+                      .fontSize(this.ui.caption)
+                      .fontColor(this.fontTertiary)
+                  }
                 }
+                .width('100%')
+                .margin({ bottom: 16 })
+              } else if (this.activeSection === 1) {
+                Button($r('app.string.metadata_all_notes')).fontSize(this.ui.body).fontColor(this.fontAccent)
+                  .width('100%').height(this.ui.control).backgroundColor(this.inputBackground)
+                  .onClick(() => this.onAllNotes()).margin({ bottom: 12 })
+                Column() {
+                  Row() {
+                    Text($r('app.string.label_notes'))
+                      .fontSize(this.ui.secondary)
+                      .fontWeight(FontWeight.Medium)
+                      .fontColor(this.fontPrimary)
+                      .layoutWeight(1)
+                    Text('+')
+                      .fontSize(this.ui.title)
+                      .fontColor(this.fontAccent)
+                      .bindTips($r('app.string.tip_add_note'))
+                      .onClick(() => {
+                        if (this.article.id <= 0 || this.selectedArticleId !== this.article.id) return
+                        this.editingNote = null
+                        this.showNoteDialog = true
+                      })
+                  }
+                  .width('100%')
+                  .margin({ bottom: 6 })
+
+                  if (this.articleNotes.length > 0) {
+                    Column() {
+                      ForEach(this.articleNotes, (note: Note) => {
+                        Column() {
+                          Text(note.content)
+                            .fontSize(this.ui.caption)
+                            .fontColor(this.fontPrimary)
+                            .maxLines(this.notesExpanded ? 100 : 3)
+                            .textOverflow({ overflow: TextOverflow.Ellipsis })
+                            .width('100%')
+                          Row() {
+                            Text(this.formatTimestamp(note.dateModified))
+                              .fontSize(this.ui.caption)
+                              .fontColor(this.fontDisabled)
+                            Blank()
+                             Text($r('app.string.edit_label'))
+                              .fontSize(this.ui.caption)
+                              .fontColor(this.fontAccent)
+                              .margin({ left: 12 })
+                              .onClick(() => {
+                                this.editNote(note)
+                              })
+                             Text($r('app.string.btn_delete'))
+                              .fontSize(this.ui.caption)
+                              .fontColor(this.fontError)
+                              .margin({ left: 12 })
+                              .onClick(() => {
+                                this.confirmDeleteNote(note)
+                              })
+                          }
+                          .width('100%')
+                          .margin({ top: 4 })
+                        }
+                        .width('100%')
+                        .padding(8)
+                        .backgroundColor(this.cardBackground)
+                        .borderRadius(6)
+                        .margin({ bottom: 6 })
+                      }, (note: Note) => note.id.toString() + ':' + this.notesRevision.toString())
+                    }
+                  } else {
+                    Text($r('app.string.empty_no_notes'))
+                      .fontSize(this.ui.caption)
+                      .fontColor(this.fontTertiary)
+                  }
+                }
+                .width('100%')
               } else {
-                Text($r('app.string.empty_no_notes'))
-                  .fontSize(12)
-                  .fontColor(this.fontTertiary)
+                this.files()
               }
             }
-            .width('100%')
+            .width('100%').padding({ left: this.ui.gutter, right: this.ui.gutter, top: 10, bottom: 18 })
           }
-        }
-        .width('100%')
-        .padding(16)
+          .width('100%').layoutWeight(1).align(Alignment.TopStart).scrollBar(BarState.Auto)
+          if (this.translateEnabled && this.ui.compactWindow && this.activeSection === 0) {
+            if (this.titleTranslation.phase) {
+              DetailTranslationPanel({
+                session: this.titleTranslation, sheet: true,
+                heading: PreferencesUtil.isAppLanguageZh() ? '标题翻译' : 'Title translation'
+              })
+            } else if (this.summaryTranslation.phase) {
+              DetailTranslationPanel({
+                session: this.summaryTranslation, sheet: true,
+                heading: PreferencesUtil.isAppLanguageZh() ? '摘要翻译' : 'Abstract translation'
+              })
+            }
+          }
+        }.width('100%').height('100%').backgroundColor(this.componentBackground)
       }
-      .width('100%')
-      .height('100%')
-      .align(Alignment.TopStart)
-      .scrollBar(BarState.Auto)
-      .backgroundColor(this.componentBackground)
+
+      if (this.chooseType) {
+        PublicationPicker({
+          current: this.draft.values['itemType'],
+          onSelect: (type: string): void => {
+            this.chooseType = false
+            this.change('itemType', type)
+            this.saveInline()
+          },
+          onClose: (): void => { this.chooseType = false }
+        }).zIndex(12)
+      }
 
       if (this.showEditDialog) {
         Column() {
           LocalArticleEditDialog({
-            article: this.article,
-            onSave: (updated: LiteratureItem): void => {
-              this.handleSaveArticle(updated)
+            draft: $draft,
+            cancelRequest: this.editorCancel,
+            saveRequest: this.editorSave,
+            onSaved: (id: number): void => {
+              if (id === this.draft.base.id) this.showEditDialog = false
+              this.onArticleUpdated(id)
             },
             onCancel: (): void => {
               this.showEditDialog = false
@@ -469,49 +509,13 @@ export struct LocalArticleDetail {
         .zIndex(10)
       }
 
-      if (this.showCitationDialog) {
-        Column() {
-          CitationExportDialog({
-            articles: [this.article],
-            onClose: (): void => {
-              this.showCitationDialog = false
-            }
-          })
-        }
-        .width('100%')
-        .height('100%')
-        .backgroundColor(this.componentBackground)
-        .zIndex(10)
-      }
-
-      if (this.showTagDialog) {
-        Column() {
-          TagSelectorDialog({
-            articleTags: this.articleTags,
-            onAddTag: (tagId: number): void => {
-              this.handleAddTag(tagId)
-            },
-            onRemoveTag: (tagId: number): void => {
-              this.handleRemoveTag(tagId)
-            },
-            onCreateTag: (name: string): void => {
-              this.handleCreateTag(name)
-            },
-            onClose: (): void => {
-              this.showTagDialog = false
-            }
-          })
-        }
-        .width('100%')
-        .height('100%')
-        .backgroundColor(this.componentBackground)
-        .zIndex(10)
-      }
 
       if (this.showNoteDialog) {
         Column() {
           AddNoteDialog({
             articleId: this.article.id,
+            cancelRequest: this.editorCancel,
+            saveRequest: this.editorSave,
             editingNote: this.editingNote,
             onSave: (): void => {
               this.showNoteDialog = false
@@ -533,539 +537,239 @@ export struct LocalArticleDetail {
     }
     .width('100%')
     .height('100%')
+    .onKeyEvent((event: KeyEvent) => this.editorKey(event))
   }
 
   @Builder
-  private editableTitle() {
-    if (this.editingField === 'title') {
-      Column() {
-        TextInput({ text: this.editingValue, placeholder: $r('app.string.ph_enter_title') })
-          .fontSize(17)
-          .fontWeight(FontWeight.Bold)
-          .fontColor(this.fontPrimary)
-          .copyOption(CopyOptions.LocalDevice)
-          .width('100%')
-          .height(44)
-          .padding({ left: 10, right: 10 })
-          .backgroundColor(this.accentBackgroundLight)
-            .border({ width: 1.5, color: this.brandPrimary, radius: 7 })
-          .onChange((value: string) => {
-            this.editingValue = value
-            this.inlineError = ''
-          })
-          .onSubmit(() => {
-            this.saveInlineEdit()
-          })
-          .onBlur(() => {
-            this.saveInlineEdit()
-          })
-        Text($r('app.string.enter_or_click_save'))
-          .fontSize(10)
-          .fontColor(this.fontTertiary)
-          .width('100%')
-          .margin({ top: 3 })
-      }
-      .width('100%')
-      .margin({ bottom: 12 })
-    } else {
-      Row() {
-        Text(this.article.title.length > 0 ? this.article.title : $r('app.string.click_to_add_title'))
-          .fontSize(18)
-          .fontWeight(FontWeight.Bold)
-          .fontColor(this.article.title.length > 0 ? this.fontPrimary : this.fontDisabled)
-          .copyOption(CopyOptions.LocalDevice)
-          .layoutWeight(1)
-          .maxLines(4)
-          .textOverflow({ overflow: TextOverflow.Ellipsis })
-        if (this.translateEnabled && this.article.title.length > 0) {
-          Text('译')
-            .fontSize(10)
-            .fontColor(this.fontAccent)
-            .padding({ left: 6, right: 6, top: 2, bottom: 2 })
-            .borderRadius(4)
-            .border({ width: 1, color: this.fontAccent })
-            .margin({ left: 8 })
-            .bindTips($r('app.string.translate_action_title'))
-            .onClick(() => {
-              this.openTranslate('title')
-            })
-        }
-        if (this.hoveredField === 'title') {
-          Text($r('app.string.edit_label'))
-            .fontSize(10)
-            .fontColor(this.fontAccent)
-            .margin({ left: 8 })
+  private tab(index: number, label: Resource) {
+    Button({ type: ButtonType.Normal }) {
+      Row({ space: 4 }) {
+        Text(label).fontSize(this.ui.body).fontColor(this.activeSection === index ? this.fontAccent : this.fontSecondary)
+          .fontWeight(this.activeSection === index ? FontWeight.Bold : FontWeight.Normal)
+        if (index > 0) {
+          Text((index === 1 ? this.articleNotes.length : this.attachments.length).toString())
+            .fontSize(this.ui.caption).fontColor(this.fontSecondary)
         }
       }
-      .width('100%')
-      .padding({ left: 8, right: 8, top: 7, bottom: 7 })
-      .margin({ left: -8, right: -8, bottom: 10 })
-      .borderRadius(7)
-      .backgroundColor(this.hoveredField === 'title' ? this.accentBackgroundLight : this.transparent)
-      .border({
-        width: this.hoveredField === 'title' ? 1 : 0,
-        color: this.hoveredField === 'title' ? this.brandPrimary : this.transparent,
-        radius: 7
-      })
-      .onHover((isHovering: boolean) => {
-        this.hoveredField = isHovering ? 'title' : ''
-      })
-      .onClick(() => {
-        this.beginInlineEdit('title', this.article.title)
-      })
     }
+    .padding(0).height(this.ui.control).layoutWeight(1).backgroundColor(this.transparent)
+    .border({ width: { bottom: this.activeSection === index ? 2 : 0 }, color: this.brandPrimary })
+    .accessibilitySelected(this.activeSection === index)
+    .onClick(() => {
+      this.saveInline()
+      this.activeSection = index
+    })
   }
 
   @Builder
-  private editableDetailRow(label: ResourceStr, field: string, showOpenAction: boolean = false, localizeValue: boolean = false) {
-    // Read value directly from this.article to ensure reactivity on @Prop updates
-    // (passing string values as @Builder params does not trigger re-render)
+  private header() {
+    Row({ space: 6 }) {
+      Button({ type: ButtonType.Circle }) {
+        SymbolGlyph($r('sys.symbol.chevron_left')).fontSize(16).fontColor([this.fontPrimary])
+      }.width(this.ui.control).height(this.ui.control).padding(0).backgroundColor(this.transparent)
+        .accessibilityText($r('app.string.metadata_collapse'))
+        .onClick(() => { this.saveInline(); this.onCollapse() })
+      Text($r('app.string.label_literature_info')).fontSize(this.ui.title).fontColor(this.fontPrimary)
+        .fontWeight(FontWeight.Bold).layoutWeight(1)
+      if (this.draft.saving) {
+        Text($r('app.string.metadata_saving')).fontSize(this.ui.caption).fontColor(this.fontAccent)
+      } else if (this.draft.dirty) {
+        Button(this.draft.error ? $r('app.string.metadata_retry') : $r('app.string.btn_save'))
+          .height(this.ui.control).fontSize(this.ui.secondary).fontColor(this.fontOnBrand)
+          .backgroundColor(this.draft.error ? this.fontError : this.brandPrimary)
+          .onClick(() => { this.retry() })
+      } else {
+        SymbolGlyph($r('sys.symbol.checkmark_circle')).fontSize(14).fontColor([this.fontSuccess])
+        Text($r('app.string.metadata_saved')).fontSize(this.ui.caption).fontColor(this.fontSuccess)
+      }
+    }
+    .width('100%').padding({ left: 4, right: this.ui.gutter, top: 5, bottom: 4 })
+    if (this.draft.error) {
+      Row({ space: 6 }) {
+        Text(this.draft.message()).fontSize(this.ui.caption).fontColor(this.fontError).layoutWeight(1)
+        Button($r('app.string.metadata_discard_action')).fontSize(this.ui.caption).fontColor(this.fontAccent)
+          .height(this.ui.control).backgroundColor(this.transparent).padding(4).onClick(() => { this.retry(true) })
+      }.width('100%').padding({ left: this.ui.gutter, right: this.ui.gutter })
+    }
     Row() {
-      Text(label)
-        .fontSize(12)
-        .fontColor(this.fontTertiary)
-        .width(60)
-        .flexShrink(0)
-
-      if (this.editingField === field) {
-        TextInput({ text: this.editingValue, placeholder: $r('app.string.input_label') })
-          .fontSize(13)
-          .fontColor(this.fontPrimary)
-          .copyOption(CopyOptions.LocalDevice)
-          .layoutWeight(1)
-          .height(34)
-          .padding({ left: 8, right: 8 })
-          .backgroundColor(this.accentBackgroundLight)
-          .border({ width: 1.5, color: this.brandPrimary, radius: 6 })
-          .onChange((newValue: string) => {
-            this.editingValue = newValue
-            this.inlineError = ''
-          })
-          .onSubmit(() => {
-            this.saveInlineEdit()
-          })
-          .onBlur(() => {
-            this.saveInlineEdit()
-          })
-      } else {
-        Row() {
-          Text(this.getDisplayValue(field, localizeValue).length > 0 ? this.getDisplayValue(field, localizeValue) : $r('app.string.click_to_add'))
-            .fontSize(13)
-            .fontColor(this.getArticleField(field).length > 0 ? this.fontPrimary : this.fontDisabled)
-            .copyOption(CopyOptions.LocalDevice)
-            .layoutWeight(1)
-            .maxLines(2)
-            .textOverflow({ overflow: TextOverflow.Ellipsis })
-            .onClick(() => {
-              this.beginInlineEdit(field, this.getArticleField(field))
-            })
-
-          if (showOpenAction && this.getArticleField(field).length > 0) {
-            Text($r('app.string.open_label'))
-              .fontSize(10)
-              .fontColor(this.fontAccent)
-              .padding({ left: 6, right: 6, top: 4, bottom: 4 })
-              .margin({ left: 4 })
-              .onClick(() => {
-                this.openMetadataLink(field, this.getArticleField(field))
-              })
-          } else if (this.hoveredField === field) {
-            Text($r('app.string.edit_label'))
-              .fontSize(10)
-              .fontColor(this.fontAccent)
-              .margin({ left: 6 })
-          }
-        }
-        .layoutWeight(1)
-        .constraintSize({ minHeight: 30 })
-        .padding({ left: 7, right: 5, top: 5, bottom: 5 })
-        .borderRadius(5)
-        .backgroundColor(this.hoveredField === field ? this.accentBackgroundLight : this.transparent)
-        .onHover((isHovering: boolean) => {
-          this.hoveredField = isHovering ? field : ''
-        })
-      }
-    }
-    .width('100%')
-    .constraintSize({ minHeight: 34 })
-    .alignItems(VerticalAlign.Center)
-    .margin({ bottom: 3 })
-  }
-
-  /**
-   * Combined Volume/Issue/Pages row — compact format: "V12(3), pp.45-67"
-   * Only shown when at least one of volume/issue/pages has a value.
-   */
-  @Builder
-  private vipRow() {
-    if (this.buildVipDisplay().length > 0 || this.editingField === 'vip') {
-      Row() {
-      Text($r('app.string.label_vip'))
-        .fontSize(12)
-        .fontColor(this.fontTertiary)
-        .width(60)
-        .flexShrink(0)
-
-      if (this.editingField === 'vip') {
-        // Three small inputs for volume, issue, pages
-        Row() {
-          TextInput({ text: this.editingValue, placeholder: 'Vol' })
-            .fontSize(12)
-            .fontColor(this.fontPrimary)
-            .width(50)
-            .height(30)
-            .padding({ left: 4, right: 4 })
-            .backgroundColor(this.accentBackgroundLight)
-            .border({ width: 1, color: this.brandPrimary, radius: 4 })
-            .onChange((v: string) => { this.editingValue = v })
-            .onSubmit(() => { this.saveVipEdit('volume') })
-          Text('(')
-            .fontSize(12)
-            .fontColor(this.fontSecondary)
-          TextInput({ text: this.editingIssue, placeholder: 'Iss' })
-            .fontSize(12)
-            .fontColor(this.fontPrimary)
-            .width(50)
-            .height(30)
-            .padding({ left: 4, right: 4 })
-            .backgroundColor(this.accentBackgroundLight)
-            .border({ width: 1, color: this.brandPrimary, radius: 4 })
-            .onChange((v: string) => { this.editingIssue = v })
-            .onSubmit(() => { this.saveVipEdit('issue') })
-          Text(')')
-            .fontSize(12)
-            .fontColor(this.fontSecondary)
-          Text(', pp.')
-            .fontSize(12)
-            .fontColor(this.fontSecondary)
-          TextInput({ text: this.editingPages, placeholder: 'Pages' })
-            .fontSize(12)
-            .fontColor(this.fontPrimary)
-            .width(70)
-            .height(30)
-            .padding({ left: 4, right: 4 })
-            .backgroundColor(this.accentBackgroundLight)
-            .border({ width: 1, color: this.brandPrimary, radius: 4 })
-            .onChange((v: string) => { this.editingPages = v })
-            .onSubmit(() => { this.saveVipEdit('pages') })
-          Text($r('app.string.btn_save'))
-            .fontSize(10)
-            .fontColor(this.fontOnBrand)
-            .backgroundColor(this.brandPrimary)
-            .borderRadius(4)
-            .padding({ left: 6, right: 6, top: 3, bottom: 3 })
-            .margin({ left: 4 })
-            .onClick(() => { this.saveVipEdit('all') })
-          Text($r('app.string.btn_cancel'))
-            .fontSize(10)
-            .fontColor(this.fontSecondary)
-            .margin({ left: 4 })
-            .onClick(() => { this.cancelInlineEdit() })
-        }
-        .layoutWeight(1)
-        .alignItems(VerticalAlign.Center)
-      } else {
-        Row() {
-          Text(this.buildVipDisplay().length > 0 ? this.buildVipDisplay() : $r('app.string.click_to_add'))
-            .fontSize(13)
-            .fontColor(this.buildVipDisplay().length > 0 ? this.fontPrimary : this.fontDisabled)
-            .copyOption(CopyOptions.LocalDevice)
-            .layoutWeight(1)
-            .maxLines(2)
-            .textOverflow({ overflow: TextOverflow.Ellipsis })
-            .onClick(() => {
-              this.editingField = 'vip'
-              this.editingValue = this.article.volume
-              this.editingIssue = this.article.issue
-              this.editingPages = this.article.pages
-            })
-          if (this.hoveredField === 'vip') {
-            Text($r('app.string.edit_label'))
-              .fontSize(10)
-              .fontColor(this.fontAccent)
-              .margin({ left: 6 })
-          }
-        }
-        .layoutWeight(1)
-        .constraintSize({ minHeight: 30 })
-        .padding({ left: 7, right: 5, top: 5, bottom: 5 })
-        .borderRadius(5)
-        .backgroundColor(this.hoveredField === 'vip' ? this.accentBackgroundLight : this.transparent)
-        .onHover((isHovering: boolean) => {
-          this.hoveredField = isHovering ? 'vip' : ''
-        })
-      }
-    }
-    .width('100%')
-    .constraintSize({ minHeight: 34 })
-    .alignItems(VerticalAlign.Center)
-    .margin({ bottom: 3 })
-    }
+      this.tab(0, $r('app.string.metadata_info'))
+      this.tab(1, $r('app.string.label_notes'))
+      this.tab(2, $r('app.string.metadata_files'))
+    }.width('100%')
+    Divider().color(this.dividerColor)
   }
 
   @Builder
-  private editableSummary() {
-    Column() {
+  private field(label: ResourceStr, key: string) {
+    Column({ space: 4 }) {
       Row() {
-        Text($r('app.string.label_abstract'))
-          .fontSize(12)
-          .fontColor(this.fontTertiary)
-          .layoutWeight(1)
-        // US5 toggle (change 4, SC-010): translation disabled -> neither the
-        // active nor the disabled "译" placeholder renders.
-        if (this.translateEnabled) {
-          if (this.article.summary.length > 0) {
-            Text('译')
-              .fontSize(10)
-              .fontColor(this.fontAccent)
-              .padding({ left: 6, right: 6, top: 2, bottom: 2 })
-              .borderRadius(4)
-              .border({ width: 1, color: this.fontAccent })
-              .margin({ left: 8 })
-              .bindTips($r('app.string.translate_action_summary'))
-              .onClick(() => {
-                this.openTranslate('summary')
-              })
-          } else {
-            Text('译')
-              .fontSize(10)
-              .fontColor(this.fontDisabled)
-              .padding({ left: 6, right: 6, top: 2, bottom: 2 })
-              .borderRadius(4)
-              .border({ width: 1, color: this.dividerColor })
-              .margin({ left: 8 })
-              .opacity(0.6)
+        Text(label).fontSize(this.ui.caption).fontColor(this.fontSecondary).layoutWeight(1)
+        if (this.translateEnabled && key === 'title') {
+          DetailTranslationAction({
+            session: this.titleTranslation, sibling: this.summaryTranslation,
+            identity: this.draft.base.id + ':' + this.draft.base.dateAdded, source: this.draft.values['title']
+          })
+        } else if (this.translateEnabled && key === 'summary') {
+          DetailTranslationAction({
+            session: this.summaryTranslation, sibling: this.titleTranslation, summary: true,
+            identity: this.draft.base.id + ':' + this.draft.base.dateAdded, source: this.draft.values['summary']
+          })
+        }
+        if ((key === 'doi' || key === 'link') && this.draft.values[key].trim()) {
+          Button($r('app.string.open_label')).fontSize(this.ui.caption).fontColor(this.fontAccent)
+            .height(28).backgroundColor(this.transparent)
+            .onClick(() => this.openMetadataLink(key, this.draft.values[key].trim()))
+        }
+      }.width('100%')
+      if (key === 'title' || key === 'summary') {
+        TextArea({ text: this.draft.values[key] })
+          .fontSize(key === 'title' ? this.ui.title : this.ui.body)
+          .fontWeight(key === 'title' ? FontWeight.Bold : FontWeight.Normal)
+          .fontColor(this.fontPrimary).accessibilityText(typeof label === 'string' ? label :
+            I18nUtil.getString(this.getUIContext().getHostContext() as Context, label.id)).copyOption(CopyOptions.LocalDevice)
+          .width('100%').constraintSize({ minHeight: key === 'title' ? 64 : 92, maxHeight: key === 'title' ? 150 : 280 })
+          .padding(9).borderRadius(8).backgroundColor(this.focused === key ? this.componentBackground : this.inputBackground)
+          .border({ width: 1, color: this.focused === key ? this.brandPrimary : this.transparent })
+          .onFocus(() => { this.focused = key })
+          .onChange((value: string) => this.change(key, value))
+          .onBlur(() => { if (this.focused === key) this.focused = ''; this.saveInline() })
+        if (this.translateEnabled && !this.ui.compactWindow) {
+          if (key === 'title' && this.titleTranslation.phase) {
+            DetailTranslationPanel({ session: this.titleTranslation })
+          } else if (key === 'summary' && this.summaryTranslation.phase) {
+            DetailTranslationPanel({ session: this.summaryTranslation })
           }
         }
-      }
-      .width('100%')
-      .margin({ bottom: 4 })
-      if (this.editingField === 'summary') {
-        Column() {
-          TextArea({ text: this.editingValue, placeholder: $r('app.string.ph_enter_abstract') })
-            .fontSize(13)
-            .fontColor(this.fontPrimary)
-            .copyOption(CopyOptions.LocalDevice)
-            .width('100%')
-            .height(126)
-            .padding(9)
-            .backgroundColor(this.accentBackgroundLight)
-          .border({ width: 1.5, color: this.brandPrimary, radius: 7 })
-            .onChange((value: string) => {
-              this.editingValue = value
-              this.inlineError = ''
-            })
-          Row({ space: 8 }) {
-            Text($r('app.string.btn_cancel'))
-              .fontSize(11)
-              .fontColor(this.fontSecondary)
-              .padding({ left: 8, right: 8, top: 4, bottom: 4 })
-              .onClick(() => {
-                this.cancelInlineEdit()
-              })
-            Text($r('app.string.btn_save'))
-              .fontSize(11)
-              .fontColor(this.fontOnBrand)
-              .backgroundColor(this.brandPrimary)
-              .borderRadius(5)
-              .padding({ left: 10, right: 10, top: 4, bottom: 4 })
-              .onClick(() => {
-                this.saveInlineEdit()
-              })
-          }
-          .width('100%')
-          .justifyContent(FlexAlign.End)
-          .margin({ top: 5 })
-        }
-        .width('100%')
       } else {
-        Row() {
-          Text(this.article.summary.length > 0 ? this.article.summary : $r('app.string.click_to_add_abstract'))
-            .fontSize(13)
-            .fontColor(this.article.summary.length > 0 ? this.fontPrimary : this.fontDisabled)
-            .lineHeight(20)
-            .copyOption(CopyOptions.LocalDevice)
-            .layoutWeight(1)
-          if (this.hoveredField === 'summary') {
-            Text($r('app.string.edit_label'))
-              .fontSize(10)
-              .fontColor(this.fontAccent)
-              .margin({ left: 8 })
-          }
-        }
-        .width('100%')
-        .padding(8)
-        .borderRadius(6)
-        .backgroundColor(this.hoveredField === 'summary' ? this.accentBackgroundLight : this.transparent)
-        .onHover((isHovering: boolean) => {
-          this.hoveredField = isHovering ? 'summary' : ''
-        })
-        .onClick(() => {
-          this.beginInlineEdit('summary', this.article.summary)
-        })
+        TextInput({ text: this.draft.values[key] })
+          .width('100%').height(this.ui.control).fontSize(this.ui.body).accessibilityText(typeof label === 'string' ? label :
+            I18nUtil.getString(this.getUIContext().getHostContext() as Context, label.id))
+          .fontColor(key === 'doi' || key === 'link' ? this.fontAccent : this.fontPrimary)
+          .copyOption(CopyOptions.LocalDevice).padding({ left: 8, right: 6 }).borderRadius(8)
+          .backgroundColor(this.focused === key ? this.componentBackground : this.inputBackground)
+          .border({ width: 1, color: this.focused === key ? this.brandPrimary : this.transparent })
+          .onChange((value: string) => this.change(key, value))
+          .onFocus(() => { this.focused = key })
+          .onSubmit(() => this.saveInline())
+          .onBlur(() => { if (this.focused === key) this.focused = ''; this.saveInline() })
       }
-    }
-    .width('100%')
-    .margin({ top: 5, bottom: 14 })
+    }.width('100%').alignItems(HorizontalAlign.Start)
+  }
+
+  @Builder
+  private fields() {
+    Column({ space: 10 }) {
+      Row({ space: 5 }) {
+        Button(PublicationTypes.label(this.draft.values['itemType'], this.zh) + ' ﹀')
+          .fontSize(this.ui.secondary).height(this.ui.control).padding({ left: 8, right: 8 })
+          .fontColor(this.fontAccent).backgroundColor(this.accentBackground).borderRadius(9)
+          .constraintSize({ maxWidth: '58%' }).onClick(() => { this.chooseType = true })
+        Text(this.articleTags.map((tag: Tag) => tag.name).join(' · ') || $r('app.string.label_tags'))
+          .fontSize(this.ui.caption).fontColor(this.fontSecondary).maxLines(1).layoutWeight(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis }).onClick(() => { this.openTags() })
+        Button(this.draft.values['starred'] === '1' ? '★' : '☆', { type: ButtonType.Circle })
+          .fontColor(this.draft.values['starred'] === '1' ? this.fontAccent : this.fontSecondary)
+          .width(this.ui.control).height(this.ui.control).padding(0).backgroundColor(this.transparent).fontSize(22)
+          .accessibilityText($r('app.string.metadata_star')).accessibilitySelected(this.draft.values['starred'] === '1')
+          .onClick(() => { this.change('starred', this.draft.values['starred'] === '1' ? '0' : '1'); this.saveInline() })
+      }.width('100%')
+      this.field($r('app.string.label_title'), 'title')
+
+      this.field(PublicationTypes.fieldLabel(this.draft.values['itemType'], 'author', this.zh), 'author')
+      this.field($r('app.string.label_year'), 'year')
+      ForEach(PublicationTypes.fields(this.draft.values['itemType'], this.draft.values, this.showEmptyFields,
+        this.focused), (key: string) => {
+        this.field(PublicationTypes.fieldLabel(this.draft.values['itemType'], key, this.zh), key)
+      }, (key: string) => this.draft.base.id + ':' + this.draft.values['itemType'] + ':' + key)
+      this.field('DOI', 'doi')
+      this.field($r('app.string.label_abstract'), 'summary')
+      if (this.hasEmptyConditionalFields()) {
+        Button(this.showEmptyFields ? $r('app.string.hide_empty_fields') : $r('app.string.show_empty_fields'))
+          .fontSize(this.ui.secondary).backgroundColor(this.transparent).fontColor(this.fontAccent)
+          .onClick(() => { this.showEmptyFields = !this.showEmptyFields })
+      }
+      BibKeyField({
+        item: this.article, onSaved: (updated: LiteratureItem) => { this.onArticleUpdated(updated.id) }
+      })
+    }.width('100%').margin({ bottom: 14 })
+  }
+
+  private versionLabel(file: Attachment): string {
+    const zh = PreferencesUtil.isAppLanguageZh()
+    if (file.isPrimary) return zh ? '当前版本 · ' : 'Current · '
+    if (this.pdfVersions.includes('cloud:' + file.id)) return zh ? '云端版本 · ' : 'Cloud · '
+    if (this.pdfVersions.includes('archived:' + file.id)) return zh ? '已归档 · ' : 'Archived · '
+    return this.pdfVersions.includes(file.id) ? (zh ? '历史版本 · ' : 'Previous · ') : ''
+  }
+
+  @Builder
+  private files() {
+    Column({ space: 8 }) {
+      Button(this.primaryAttachment ? (PreferencesUtil.isAppLanguageZh() ? '替换 PDF' : 'Replace PDF') :
+        (PreferencesUtil.isAppLanguageZh() ? '关联 PDF' : 'Attach PDF'))
+        .fontSize(this.ui.secondary).fontColor(this.fontAccent).backgroundColor(this.inputBackground)
+        .width('100%').height(this.ui.control).enabled(this.selectedArticleId === this.article.id)
+        .onClick(() => { this.onAttachVersion(this.article.id) })
+      if (this.pendingVersions.length || this.pdfVersions.some((s: string) => s.startsWith('cloud:'))) {
+        Text(this.primaryAttachment ? (PreferencesUtil.isAppLanguageZh() ? '云端有不同版本。批注和阅读进度已分开保留。' :
+          'Cloud PDF differs. Annotations and progress are kept separately.') :
+          (PreferencesUtil.isAppLanguageZh() ? '云端 PDF 待下载，下载后将核对批注和阅读进度。' :
+            'Download the cloud PDF to verify its annotations and reading position.'))
+          .width('100%').fontColor(this.fontAccent).fontSize(this.ui.secondary)
+      }
+      ForEach(this.pendingVersions, (digest: string) => {
+        Button((this.primaryAttachment ? (PreferencesUtil.isAppLanguageZh() ? '下载并对比 · ' : 'Download & compare · ') :
+          (PreferencesUtil.isAppLanguageZh() ? '下载 PDF · ' : 'Download PDF · ')) + digest.slice(0, 8))
+          .height(this.ui.control).width('100%').fontSize(this.ui.secondary)
+          .fontColor(this.fontAccent).backgroundColor(this.inputBackground)
+          .onClick(() => { this.onDownloadVersion(this.article.id, digest) })
+      }, (digest: string) => digest)
+      if (this.pdfVersions.length) {
+        Text(PreferencesUtil.isAppLanguageZh() ? '版本历史' : 'Version history')
+          .width('100%').fontSize(this.ui.body).fontColor(this.fontPrimary).fontWeight(FontWeight.Medium)
+      }
+      if (this.attachments.length === 0) {
+        Text($r('app.string.msg_no_local_attachment')).fontSize(this.ui.secondary).fontColor(this.fontSecondary)
+      }
+      ForEach(this.attachments, (file: Attachment) => {
+        Row({ space: 8 }) {
+          SymbolGlyph($r('sys.symbol.doc_text')).fontSize(18).fontColor([this.fontAccent])
+          Column({ space: 3 }) {
+            Text(file.fileName).fontSize(this.ui.body).fontColor(this.fontPrimary).copyOption(CopyOptions.LocalDevice)
+            Text(this.versionLabel(file) + this.formatFileSize(file.fileSize))
+              .fontSize(this.ui.caption).fontColor(file.isPrimary ? this.fontAccent : this.fontSecondary)
+          }.layoutWeight(1).alignItems(HorizontalAlign.Start)
+          if (!file.isPrimary && this.pdfVersions.includes(file.id) && this.primaryAttachment) {
+            Button(PreferencesUtil.isAppLanguageZh() ? '对比与恢复' : 'Compare')
+              .height(this.ui.control).fontSize(this.ui.caption).fontColor(this.fontAccent)
+              .backgroundColor(this.componentBackground)
+              .onClick(() => {
+                if (this.primaryAttachment && this.selectedArticleId === file.itemId) {
+                  this.onRestoreVersion(this.primaryAttachment, file)
+                }
+              })
+          }
+        }.padding(10).width('100%').borderRadius(10).backgroundColor(this.inputBackground)
+      }, (file: Attachment) => file.id + ':' + file.fileName + ':' + file.fileSize.toString() + this.versionLabel(file))
+    }.width('100%')
   }
 
   @Builder
   private readOnlyDetailRow(label: ResourceStr, value: string) {
     Row() {
       Text(label)
-        .fontSize(12)
+        .fontSize(this.ui.caption)
         .fontColor(this.fontTertiary)
         .width(60)
         .flexShrink(0)
       Text(value)
-        .fontSize(12)
+        .fontSize(this.ui.caption)
         .fontColor(this.fontSecondary)
         .copyOption(CopyOptions.LocalDevice)
         .layoutWeight(1)
     }
     .width('100%')
     .margin({ bottom: 7 })
-  }
-
-  private beginInlineEdit(field: string, value: string): void {
-    if (this.editingField === field) {
-      return
-    }
-    this.editingField = field
-    this.editingValue = value
-    this.inlineError = ''
-    if (this.focusTimerId !== -1) {
-      clearTimeout(this.focusTimerId)
-    }
-    this.focusTimerId = setTimeout(() => {
-      this.focusTimerId = -1
-      focusControl.requestFocus('inline_metadata_editor')
-    }, 30)
-  }
-
-  private cancelInlineEdit(): void {
-    this.editingField = ''
-    this.editingValue = ''
-    this.editingIssue = ''
-    this.editingPages = ''
-    this.inlineError = ''
-  }
-
-  /**
-   * Build compact display string for Volume/Issue/Pages.
-   * Format: "V12(3), pp.45-67" or "V12" or "pp.45-67" etc.
-   */
-  private buildVipDisplay(): string {
-    const vol: string = this.article.volume.trim()
-    const iss: string = this.article.issue.trim()
-    const pgs: string = this.article.pages.trim()
-    if (vol.length === 0 && iss.length === 0 && pgs.length === 0) {
-      return ''
-    }
-    let result: string = ''
-    if (vol.length > 0) {
-      result = 'V' + vol
-      if (iss.length > 0) {
-        result = result + '(' + iss + ')'
-      }
-    }
-    if (pgs.length > 0) {
-      if (result.length > 0) {
-        result = result + ', pp.' + pgs
-      } else {
-        result = 'pp.' + pgs
-      }
-    }
-    return result
-  }
-
-  private async saveVipEdit(trigger: string): Promise<void> {
-    const updated: LiteratureItem = this.article.clone()
-    updated.volume = this.editingValue.trim()
-    updated.issue = this.editingIssue.trim()
-    updated.pages = this.editingPages.trim()
-    this.editingField = ''
-    this.editingValue = ''
-    this.editingIssue = ''
-    this.editingPages = ''
-    this.inlineError = ''
-    try {
-      await DBHelper.updateLiteratureItem(updated)
-      this.onArticleUpdated()
-    } catch (e) {
-      this.inlineError = (e as Error).message
-      hilog.error(DOMAIN, TAG, `saveVipEdit failed: ${(e as Error).message}`)
-    }
-  }
-
-  private async saveInlineEdit(): Promise<void> {
-    const field: string = this.editingField
-    if (field.length === 0) {
-      return
-    }
-    const value: string = this.editingValue.trim()
-    if (field === 'title' && value.length === 0) {
-      this.inlineError = I18nUtil.getString(this.getUIContext().getHostContext() as Context, $r('app.string.err_title_required').id)
-      return
-    }
-    if (field === 'year' && value.length > 0 && !/^\d{1,4}$/.test(value)) {
-      this.inlineError = I18nUtil.getString(this.getUIContext().getHostContext() as Context, $r('app.string.err_year_format').id)
-      return
-    }
-    if (this.getFieldValue(field) === value) {
-      this.cancelInlineEdit()
-      return
-    }
-
-    const updated: LiteratureItem = this.article.clone()
-    this.applyFieldValue(updated, field, value)
-    this.editingField = ''
-    this.editingValue = ''
-    this.inlineError = ''
-    try {
-      await DBHelper.updateLiteratureItem(updated)
-      // The parent reloads the database row, updates an open PDF tab title and
-      // rebuilds the external category metadata.json files.
-      this.onArticleUpdated()
-    } catch (e) {
-      this.inlineError = I18nUtil.format(this.getUIContext().getHostContext() as Context, $r('app.string.err_save_inline_detail').id, (e as Error).message)
-      hilog.error(DOMAIN, TAG, `saveInlineEdit failed: ${(e as Error).message}`)
-    }
-  }
-
-  private getFieldValue(field: string): string {
-    if (field === 'title') return this.article.title.trim()
-    if (field === 'itemType') return this.article.itemType.trim()
-    if (field === 'author') return this.article.author.trim()
-    if (field === 'year') return this.article.year > 0 ? this.article.year.toString() : ''
-    if (field === 'publication') return this.article.publication.trim()
-    if (field === 'volume') return this.article.volume.trim()
-    if (field === 'issue') return this.article.issue.trim()
-    if (field === 'pages') return this.article.pages.trim()
-    if (field === 'publisher') return this.article.publisher.trim()
-    if (field === 'conference') return this.article.conference.trim()
-    if (field === 'doi') return this.article.doi.trim()
-    if (field === 'link') return this.article.link.trim()
-    if (field === 'keywords') return this.article.keywords.trim()
-    if (field === 'summary') return this.article.summary.trim()
-    return ''
-  }
-
-  private applyFieldValue(item: LiteratureItem, field: string, value: string): void {
-    if (field === 'title') item.title = value
-    else if (field === 'itemType') item.itemType = value
-    else if (field === 'author') item.author = value
-    else if (field === 'year') item.year = value.length > 0 ? parseInt(value) : 0
-    else if (field === 'publication') item.publication = value
-    else if (field === 'volume') item.volume = value
-    else if (field === 'issue') item.issue = value
-    else if (field === 'pages') item.pages = value
-    else if (field === 'publisher') item.publisher = value
-    else if (field === 'conference') item.conference = value
-    else if (field === 'doi') item.doi = value
-    else if (field === 'link') item.link = value
-    else if (field === 'keywords') item.keywords = value
-    else if (field === 'summary') item.summary = value
   }
 
   private openMetadataLink(field: string, value: string): void {
@@ -1078,37 +782,17 @@ export struct LocalArticleDetail {
     }
   }
 
-  private async handleSaveArticle(updated: LiteratureItem): Promise<void> {
-    try {
-      await DBHelper.updateLiteratureItem(updated)
-      this.showEditDialog = false
-      this.onArticleUpdated()
-    } catch (e) {
-      hilog.error(DOMAIN, TAG, `handleSaveArticle failed: ${(e as Error).message}`)
-    }
+  private openTags(): void {
+    if (this.article.id <= 0 || this.article.id !== this.selectedArticleId || this.showTagDialog) return
+    this.saveInline()
+    this.showTagDialog = true
+    this.tagsController.open()
   }
 
-  private async handleAddTag(tagId: number): Promise<void> {
-    try {
-      await DBHelper.addArticleTag(this.article.id, tagId)
-      this.articleTags = await DBHelper.queryTagsByArticleId(this.article.id)
-      this.onArticleUpdated()
-    } catch (e) {
-      hilog.error(DOMAIN, TAG, `handleAddTag failed: ${(e as Error).message}`)
-    }
-  }
-
-  private async handleRemoveTag(tagId: number): Promise<void> {
-    try {
-      await DBHelper.removeArticleTag(this.article.id, tagId)
-      this.articleTags = await DBHelper.queryTagsByArticleId(this.article.id)
-      this.onArticleUpdated()
-    } catch (e) {
-      hilog.error(DOMAIN, TAG, `handleRemoveTag failed: ${(e as Error).message}`)
-    }
-  }
-
+  // Keep the single-tag command bound to the initiating article across awaits.
   private async handleCreateTag(name: string): Promise<void> {
+    const articleId: number = this.article.id
+    if (articleId <= 0) return
     try {
       let tagId: number = 0
       const existing: Tag | null = await DBHelper.queryTagByName(name)
@@ -1118,22 +802,45 @@ export struct LocalArticleDetail {
         tagId = await DBHelper.insertTag(name)
       }
       if (tagId > 0) {
-        await DBHelper.addArticleTag(this.article.id, tagId)
-        this.articleTags = await DBHelper.queryTagsByArticleId(this.article.id)
-        this.onArticleUpdated()
+        await DBHelper.addArticleTag(articleId, tagId)
+        if (this.article.id === articleId) await this.loadTagsAndNotes()
+        this.onArticleUpdated(articleId)
       }
     } catch (e) {
       hilog.error(DOMAIN, TAG, `handleCreateTag failed: ${(e as Error).message}`)
     }
   }
 
-  private async deleteNote(noteId: number): Promise<void> {
+  private editNote(note: Note): void {
+    if (note.articleId <= 0 || note.articleId !== this.article.id || note.articleId !== this.selectedArticleId) return
+    this.editingNote = note
+    this.showNoteDialog = true
+  }
+
+  private async confirmDeleteNote(note: Note): Promise<void> {
+    const articleId = note.articleId
+    if (articleId <= 0 || this.selectedArticleId !== articleId) return
     try {
-      await DBHelper.deleteNote(noteId)
-      this.articleNotes = await DBHelper.queryNotesByArticleId(this.article.id)
-      this.onArticleUpdated()
+      const answer = await this.getUIContext().getPromptAction().showDialog({
+        title: $r('app.string.btn_delete'), message: note.content.slice(0, 100),
+        buttons: [{ text: $r('app.string.btn_cancel'), color: this.fontSecondary },
+          { text: $r('app.string.btn_delete'), color: this.fontError }]
+      })
+      if (answer.index !== 1 || this.article.id !== articleId || this.selectedArticleId !== articleId) return
+      await this.deleteNote(note)
+    } catch (_dismissed) {}
+  }
+
+  private async deleteNote(note: Note): Promise<void> {
+    const articleId: number = note.articleId
+    if (articleId <= 0 || articleId !== this.article.id || articleId !== this.selectedArticleId) return
+    try {
+      await DBHelper.deleteNote(note.id, true, articleId, note.content)
+      if (this.article.id === articleId) await this.loadTagsAndNotes()
+      this.onArticleUpdated(articleId)
     } catch (e) {
       hilog.error(DOMAIN, TAG, `deleteNote failed: ${(e as Error).message}`)
+      if (this.article.id === articleId) await this.loadTagsAndNotes()
     }
   }
 
@@ -1158,19 +865,8 @@ export struct LocalArticleDetail {
     return (bytes / (1024 * 1024)).toFixed(1) + ' MB'
   }
 
-  /**
-   * Check if any conditional field is empty (i.e. there's something to show via toggle).
-   */
   private hasEmptyConditionalFields(): boolean {
-    return this.article.publication.length === 0 ||
-      this.article.volume.length === 0 ||
-      this.article.issue.length === 0 ||
-      this.article.pages.length === 0 ||
-      this.article.publisher.length === 0 ||
-      this.article.conference.length === 0 ||
-      this.article.doi.length === 0 ||
-      this.article.link.length === 0 ||
-      this.article.keywords.length === 0 ||
-      this.article.summary.length === 0
+    return this.showEmptyFields || PublicationTypes.fields(this.draft.values['itemType'], this.draft.values, false).length <
+      PublicationTypes.fields(this.draft.values['itemType'], this.draft.values, true).length
   }
 }

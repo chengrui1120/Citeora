@@ -1,12 +1,15 @@
+import { FoldInsets, LayoutMetrics } from '../utils/LayoutMetrics'
 import { webview } from '@kit.ArkWeb'
 import { PdfFetchBridge } from '../services/PdfFetchBridge'
+import { BrowserPdfRequest, BrowserTabManager } from '../services/BrowserTabManager'
 import { PdfExtractor } from '../services/PdfExtractor'
 import { PdfUrlExtractor } from '../services/PdfUrlExtractor'
 import { StorageService } from '../services/StorageService'
 import { PdfValidator } from '../services/PdfValidator'
-import { SmartImportService } from '../services/SmartImportService'
+import { BrowserImportRequest, SmartImportService } from '../services/SmartImportService'
 import { CnkiService, CnkiParams } from '../services/CnkiService'
 import { LiteratureItem } from '../model/LiteratureItem'
+import { Attachment } from '../model/Attachment'
 import { hilog } from '@kit.PerformanceAnalysisKit'
 import common from '@ohos.app.ability.common'
 import { fileIo as fs } from '@kit.CoreFileKit'
@@ -38,26 +41,7 @@ const CNKI_HIDE_WIDGET_SCRIPT: string = "(function(){" +
   "})()"
 
 const TAG: string = 'WebViewBrowser'
-const CNKI_REFWORKS_SCRIPT: string = "(function(){" +
-  "var fn='',db='',dbn='';" +
-  "var links=document.querySelectorAll('a[href*=\"download.aspx\"]');" +
-  "for(var i=0;i<links.length;i++){" +
-  "var href=links[i].getAttribute('href')||'';" +
-  "var q=href.substring(href.indexOf('?')+1);var ps=q.split('&');" +
-  "for(var j=0;j<ps.length;j++){var e=ps[j].indexOf('=');if(e>0){" +
-  "var k=ps[j].substring(0,e).toLowerCase();var v=ps[j].substring(e+1);" +
-  "if(k==='dbcode')db=v;else if(k==='filename')fn=v;else if(k==='dbname')dbn=v;}}" +
-  "if(fn)break;}" +
-  "if(!fn){var m=location.search.match(/filename=([^&]+)/);if(m)fn=m[1];" +
-  "var m2=location.search.match(/dbcode=([^&]+)/);if(m2)db=m2[1];}" +
-  "if(!fn)return JSON.stringify({fn:'',db:'',dbn:'',refworks:''});" +
-  "var x=new XMLHttpRequest();" +
-  "x.open('POST','https://kns.cnki.net/kcms8s/Export/ExportArticle',false);" +
-  "x.setRequestHeader('Content-Type','application/x-www-form-urlencoded');" +
-  "x.send('filename='+encodeURIComponent(fn)+'&dbcode='+encodeURIComponent(db)+'&dbname='+encodeURIComponent(dbn||db)+'&format=Refworks');" +
-  "if(x.status!==200)return JSON.stringify({fn:fn,db:db,dbn:dbn,refworks:'',err:String(x.status)});" +
-  "return JSON.stringify({fn:fn,db:db,dbn:dbn,refworks:x.responseText.substring(0,20000)});" +
-  '})()'
+
 
 /**
  * Re-enable text selection and copy on sites that actively block it (CNKI,
@@ -94,6 +78,7 @@ const HTML_INSPECTION_MAX_BYTES: number = 64 * 1024
 
 @Component
 export struct WebViewBrowser {
+  @StorageProp('layoutMetrics') ui: LayoutMetrics = new LayoutMetrics()
   @StorageLink('themeFontPrimary') fontPrimary: string = ''
   @StorageLink('themeFontDisabled') fontDisabled: string = ''
   @StorageLink('themeInputBackground') inputBackground: string = ''
@@ -107,9 +92,8 @@ export struct WebViewBrowser {
   @Prop @Watch('onFetchPdfTriggered') fetchPdfTrigger: number = 0
   /** Active-tab guard: false → the three global trigger responses return early.
    * Keeps the default true so existing single-instance callers are unaffected. */
-  @Prop isActive: boolean = true
-  @StorageProp('fetchPdfUrl') fetchPdfUrl: string = ''
-  @StorageProp('fetchPdfHexId') fetchPdfHexId: string = ''
+  @Prop @Watch('closeBrowserContextMenu') isActive: boolean = true
+  private fetchPdfUrl: string = ''
   @State currentUrl: string = ''
   @State canGoBack: boolean = false
   @State canGoForward: boolean = false
@@ -118,23 +102,28 @@ export struct WebViewBrowser {
   @State isFetchingPdf: boolean = false
   @State pageLoadError: boolean = false
   @State browserViewportWidth: number = 900
-  @StorageLink('pdfFetchResult') @Watch('onPdfFetchResultChanged') pdfFetchResult: string = ''
 
-  private pdfFetchBridge: PdfFetchBridge = new PdfFetchBridge()
+  private pdfFetchBridge: PdfFetchBridge | null = null
   private webController: webview.WebviewController = new webview.WebviewController()
-  @StorageLink('ncpssdDownloadTrigger') @Watch('onNcpssdDownloadTrigger') ncpssdDownloadTrigger: number = 0
   private pdfFetchCompletionHandled: boolean = false
+  private downloadArticleId: number = 0
+  private downloadHexId: string = ''
   /** A page-initiated PDF download triggers automatic import on completion. */
-  private autoImportPending: boolean = false
+  private downloadOwner: BrowserImportRequest | null = null
+  private manualImport: BrowserImportRequest | null = null
+  private backgroundImports: BrowserImportRequest[] = []
   private controllerAttached: boolean = false
   // WebMessagePort for PDF extraction — replaces javaScriptProxy
   private messagePorts: webview.WebMessagePort[] = []
   private h5PortReady: boolean = false
+  private messagePortSetup: Promise<void> | null = null
   private messagePortGeneration: number = 0
   private lifecycleGeneration: number = 0
   private disposed: boolean = false
   private navigateBackTimerId: number = -1
+  private pdfNavigationTimer: number = -1
   private activeDownloadItem: webview.WebDownloadItem | null = null
+  private incomingDownloadPath: string = ''
   // WebDownloadDelegate — Zotero-style: navigate WebView to PDF URL and intercept
   // the download response. This is the primary method for CF-protected sites
   // where JS fetch() fails because CF doesn't recognize it as a real browser
@@ -167,9 +156,9 @@ export struct WebViewBrowser {
     'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 ' +
     '(KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36'
 
-  onImportClicked: (() => void) | null = null
+  onImportClicked: ((request: BrowserImportRequest) => Promise<number>) | null = null
   onUrlChanged: ((url: string) => void) | null = null
-  onPdfFetchComplete: ((filePath: string, hexId: string) => void) | null = null
+  onPdfFetchComplete: ((filePath: string, hexId: string, articleId: number, request: BrowserImportRequest | null) => void) | null = null
   onPdfFetchError: ((message: string) => void) | null = null
   /** Browser tab this instance renders — ownership/logging aid for multi-tab mode. */
   browserTabId: string = ''
@@ -185,6 +174,13 @@ export struct WebViewBrowser {
   @State ctxMenuVisible: boolean = false
   @State ctxMenuX: number = 0
   @State ctxMenuY: number = 0
+  @State webAreaWidth: number = 0
+  @State webAreaHeight: number = 0
+  private menuWidth: number = 220
+  private menuHeight: number = 172
+  private anchorX: number = 0
+  private anchorY: number = 0
+  private menuRequest: number = 0
   private ctxSelectionText: string = ''
   /** Selection text captured for the translation result dialog (set before open()). */
   private translateRawText: string = ''
@@ -213,8 +209,25 @@ export struct WebViewBrowser {
    * bound to this instance's Web controller — one per tab. */
   private pageTranslator: BrowserPageTranslator = new BrowserPageTranslator(this.webController)
 
+  private handleBack = (): boolean => {
+    if (!this.isActive || this.disposed) return false
+    if (this.ctxMenuVisible) {
+      this.closeBrowserContextMenu()
+      return true
+    }
+    try {
+      if (!this.webController.accessBackward()) return false
+      this.cancelPdfNavigation()
+      this.webController.backward()
+      return true
+    } catch (_) {
+      return false
+    }
+  }
+
   aboutToAppear(): void {
     this.disposed = false
+    BrowserTabManager.attachBack(this.browserTabId, this.handleBack)
     this.lifecycleGeneration++
     this.pdfFetchCompletionHandled = false
     if (this.initialUrl.length > 0) {
@@ -231,13 +244,6 @@ export struct WebViewBrowser {
     } catch (e) {
       hilog.error(DOMAIN, TAG, `aboutToAppear Cookie setup failed: ${(e as Error).message}`)
     }
-    // Set up bridge callbacks
-    this.pdfFetchBridge.onTransferComplete = (filePath: string, hexId: string): void => {
-      this.completePdfFetch(filePath, hexId)
-    }
-    this.pdfFetchBridge.onTransferError = (message: string): void => {
-      this.failPdfFetch(message)
-    }
     // === Set up WebDownloadDelegate for Zotero-style PDF download ===
     // When startDownload() is called, the WebView navigates to the PDF URL using
     // the full browser context (cookies, UA, CF clearance). The delegate intercepts
@@ -249,20 +255,27 @@ export struct WebViewBrowser {
 
   aboutToDisappear(): void {
     this.disposed = true
+    BrowserTabManager.detachBack(this.browserTabId, this.handleBack)
+    BrowserTabManager.releasePage(this.browserTabId)
+    this.clearPdfNavigationTimer()
     this.lifecycleGeneration++
     this.messagePortGeneration++
+    this.messagePortSetup = null
     if (this.navigateBackTimerId !== -1) {
       clearTimeout(this.navigateBackTimerId)
       this.navigateBackTimerId = -1
     }
     this.closeMessagePorts()
-    this.pdfFetchBridge.reset()
+    this.pdfFetchBridge?.reset()
+    this.pdfFetchBridge = null
     if (this.activeDownloadItem !== null) {
+      const active = this.activeDownloadItem
+      this.activeDownloadItem = null
       try {
-        this.activeDownloadItem.cancel()
+        active.cancel()
       } catch (_e) {
       }
-      this.activeDownloadItem = null
+      this.discardPartialDownload()
     }
     if (this.cfPopupController !== null) {
       this.cfPopupController.close()
@@ -277,9 +290,11 @@ export struct WebViewBrowser {
     this.h5PortReady = false
     this.isAwaitingPdfRedirect = false
     this.isPdfFetchNavigating = false
-    if (this.isFetchingPdf) {
-      AppStorage.setOrCreate<boolean>('isCfPdfFetching', false)
+    if (this.isFetchingPdf && this.downloadArticleId > 0) {
+      AppStorage.setOrCreate<string>('browserPdfStatus', this.downloadArticleId.toString() + ':')
     }
+    this.downloadOwner?.finishDownload(false)
+    this.downloadOwner = null
     this.isFetchingPdf = false
     // Browser context-menu teardown (browser-translate): drop the inline
     // floating menu and the per-instance translation dialog. Bumping the
@@ -321,48 +336,36 @@ export struct WebViewBrowser {
     }
   }
 
-  private onPdfFetchResultChanged(): void {
-    // Active-tab guard: only the active tab's instance consumes the global
-    // fetch-result channel; hidden instances must not consume it away.
-    if (!this.isActive) {
+  // Only this tab's bridge and download delegate can finish its download.
+  private completePdfFetch(filePath: string, hexId: string,
+    validatedPath: string = '', validatedStat: fs.Stat | null = null): void {
+    if (this.disposed || this.pdfFetchCompletionHandled ||
+      (this.downloadHexId.length > 0 && hexId !== this.downloadHexId)) {
       return
     }
-    if (this.pdfFetchResult.length === 0) {
-      return
-    }
-    hilog.info(DOMAIN, TAG, `onPdfFetchResultChanged: ${this.pdfFetchResult}`)
-    const result: string = this.pdfFetchResult
-    this.pdfFetchResult = ''
-    AppStorage.setOrCreate<string>('pdfFetchResult', '')
-
-    if (result.indexOf('complete:') === 0) {
-      const payload: string = result.substring('complete:'.length)
-      const separatorIndex: number = payload.lastIndexOf(':')
-      const filePath: string = separatorIndex > 0 ? payload.substring(0, separatorIndex) : payload
-      const hexId: string = separatorIndex > 0 ? payload.substring(separatorIndex + 1) : this.fetchPdfHexId
-      this.completePdfFetch(filePath, hexId)
-    } else if (result === 'error') {
-      this.failPdfFetch('PDF download failed')
-    }
-  }
-
-  private completePdfFetch(filePath: string, hexId: string): void {
-    if (this.disposed || this.pdfFetchCompletionHandled) {
-      return
-    }
+    const source: number = this.downloadArticleId
+    this.clearPdfNavigationTimer()
+    this.incomingDownloadPath = ''
+    this.isPdfFetchNavigating = false
+    this.downloadArticleId = 0
+    this.downloadHexId = ''
     this.pdfFetchCompletionHandled = true
     this.isFetchingPdf = false
     this.isAwaitingPdfRedirect = false
     // Navigate back to the article page after PDF download
     this.navigateBackAfterPdfFetch()
-    // Notify SmartImportDialog that PDF was acquired via CF fallback
-    // so it can update its display from "No PDF" to "PDF acquired"
-    if (hexId.length > 0) {
-      AppStorage.setOrCreate<string>('smartImportPdfHexId', hexId)
+    const owner: BrowserImportRequest | null = this.downloadOwner ?? (validatedStat ? new BrowserImportRequest() : null)
+    if (owner) {
+      const context: common.UIAbilityContext | undefined = AppStorage.get<common.UIAbilityContext>('abilityContext')
+      if (context) {
+        owner.stagedAttachment = SmartImportService.captureBrowserDownload(
+          filePath, hexId, context, validatedPath, validatedStat)
+      }
     }
-    AppStorage.setOrCreate<boolean>('isCfPdfFetching', false)
+    owner?.finishDownload(true)
+    this.downloadOwner = null
     if (this.onPdfFetchComplete !== null) {
-      this.onPdfFetchComplete(filePath, hexId)
+      this.onPdfFetchComplete(filePath, hexId, source, owner)
     }
   }
 
@@ -370,15 +373,102 @@ export struct WebViewBrowser {
     if (this.disposed || this.pdfFetchCompletionHandled) {
       return
     }
+    this.clearPdfNavigationTimer()
+    this.discardPartialDownload()
+    this.isPdfFetchNavigating = false
+    if (this.downloadArticleId > 0) {
+      AppStorage.setOrCreate<string>('browserPdfStatus', this.downloadArticleId.toString() + ':')
+    }
+    this.downloadArticleId = 0
+    this.downloadHexId = ''
     this.pdfFetchCompletionHandled = true
     this.isFetchingPdf = false
     this.isAwaitingPdfRedirect = false
     // Navigate back to the article page after PDF download failure
     this.navigateBackAfterPdfFetch()
-    AppStorage.setOrCreate<boolean>('isCfPdfFetching', false)
+    this.downloadOwner?.finishDownload(false)
+    this.downloadOwner = null
     if (this.onPdfFetchError !== null) {
       this.onPdfFetchError(message)
     }
+  }
+
+  private clearPdfNavigationTimer(): void {
+    if (this.pdfNavigationTimer !== -1) clearTimeout(this.pdfNavigationTimer)
+    this.pdfNavigationTimer = -1
+  }
+
+  private discardPartialDownload(): void {
+    const path = this.incomingDownloadPath
+    this.incomingDownloadPath = ''
+    if (!path || !/^[0-9a-f]{8}$/i.test(this.downloadHexId)) return
+    const relativePath = 'Storage/' + this.downloadHexId + '/original.pdf'
+    const context = AppStorage.get<common.UIAbilityContext>('abilityContext')
+    try {
+      // A storage switch must never turn cleanup into a delete in a new library.
+      if (context && StorageService.resolveIncomingFilePath(relativePath, context, true, true) === path) {
+        StorageService.discardIncomingFile(relativePath, context)
+      }
+    } catch (_) {
+      hilog.warn(DOMAIN, TAG, 'Unable to verify the interrupted download path')
+    }
+  }
+
+  private watchDirectDownload(owner: BrowserImportRequest): void {
+    this.clearPdfNavigationTimer()
+    this.pdfNavigationTimer = setTimeout((): void => {
+      if (this.downloadOwner !== owner || !this.activeDownloadItem || this.disposed) return
+      const active = this.activeDownloadItem
+      this.activeDownloadItem = null
+      owner.timedOut = true
+      try { active.cancel() } catch (_) {}
+      this.failPdfFetch('Browser PDF download timed out')
+    }, 90000)
+  }
+
+  // A delegate writing a file or a bridge already publishing a validated
+  // PDF keeps its owner across redirects and user navigation.
+  private cancelPdfNavigation(): void {
+    if (!this.isFetchingPdf || this.activeDownloadItem !== null) return
+    if (this.pdfFetchBridge) {
+      if (this.pdfFetchBridge.status === 'complete') return
+      this.pdfFetchBridge.reset()
+      this.pdfFetchBridge = null
+    } else if (this.pdfNavigationTimer === -1) return
+    this.urlBeforePdfFetch = ''
+    this.failPdfFetch('PDF navigation interrupted')
+  }
+
+  private async fetchPdfViaBridge(url: string, context: common.UIAbilityContext): Promise<void> {
+    this.clearPdfNavigationTimer()
+    const hexId: string = this.downloadHexId
+    const bridge: PdfFetchBridge = new PdfFetchBridge()
+    this.pdfFetchBridge = bridge
+    let path: string = ''
+    try {
+      if (!this.h5PortReady && this.messagePortSetup) {
+        const generation: number = this.messagePortGeneration
+        let timer: number = -1
+        const deadline: Promise<void> = new Promise<void>((resolve: () => void): void => {
+          timer = setTimeout(resolve, 2000)
+        })
+        await Promise.race([this.messagePortSetup, deadline])
+        clearTimeout(timer)
+        if (this.disposed || this.pdfFetchBridge !== bridge) return
+        if (generation !== this.messagePortGeneration) throw new Error('PDF document changed')
+      }
+      // An unavailable port or JS injection error resolves to an empty path
+      // without a transfer callback. Keep the extractor's own callbacks intact.
+      path = await PdfExtractor.extractPdfViaMessagePort(
+        this.webController, bridge, url, context, hexId, 0, this.h5PortReady)
+    } catch (e) {
+      hilog.warn(DOMAIN, TAG, 'PDF extraction failed: ' + (e as Error).message)
+    }
+    if (this.disposed || this.pdfFetchBridge !== bridge) return
+    this.pdfFetchBridge = null
+    bridge.reset()
+    if (path) this.completePdfFetch(path, hexId)
+    else this.failPdfFetch('WebView PDF extraction failed')
   }
 
   /** Navigate back to the article page after PDF fetch completes or fails. */
@@ -412,77 +502,229 @@ export struct WebViewBrowser {
     }
   }
 
-  /** Capture publisher metadata from the page that the user is actually viewing. */
-  isAutoImportPending(): boolean {
-    return this.autoImportPending
-  }
-
   /** NCPSSD: clicking the in-page 全文下载 button runs the site's own
    * attachmentDownload → blob download flow, which our delegate intercepts. */
-  onNcpssdDownloadTrigger(): void {
-    // Active-tab guard: hidden instances must not click the in-page download button.
-    if (this.disposed || !this.isActive || this.ncpssdDownloadTrigger === 0) {
-      return
-    }
+  private onNcpssdDownloadTrigger(articleId: number, expectedDoi?: string): void {
+    BrowserTabManager.setDownloadSource(this.browserTabId, articleId, expectedDoi)
     hilog.info(DOMAIN, TAG, 'onNcpssdDownloadTrigger: clicking in-page download button')
     const triggerJs: string = '(function(){' +
       'var btns=document.querySelectorAll("a,button,div,span");' +
       'for(var i=0;i<btns.length;i++){' +
-      'var tx=(btns[i].textContent||"").replace(/\s+/g,"");' +
+      'var tx=(btns[i].textContent||"").replace(/\\s+/g,"");' +
       'if(tx==="全文下载"||tx==="原文下载"||tx==="PDF下载"||tx==="免费下载"){' +
       'btns[i].click();return "clicked:"+tx;}}' +
       'return "nobutton";})()'
     this.webController.runJavaScript(triggerJs).then((r: string): void => {
+      if (r.indexOf('clicked:') < 0) BrowserTabManager.clearDownloadSource(this.browserTabId, articleId)
       hilog.info(DOMAIN, TAG, 'onNcpssdDownloadTrigger: result=' + r.substring(0, 40))
     }).catch((e: Error): void => {
+      BrowserTabManager.clearDownloadSource(this.browserTabId, articleId)
       hilog.warn(DOMAIN, TAG, 'onNcpssdDownloadTrigger failed: ' + e.message)
     })
   }
 
-  async prepareWebsiteImport(): Promise<void> {
+  private showToastMessage(message: ResourceStr): void {
+    try {
+      this.getUIContext().getPromptAction().showToast({ message: message })
+    } catch (_e) {
+    }
+  }
+
+  private displayedDocument(): string {
+    try {
+      const address = this.webController.getUrl()
+      if (address && /^https?:\/\//i.test(address)) return address
+    } catch (_) {
+      // The controller may be between the navigation and history callbacks.
+    }
+    return ''
+  }
+
+  // A late empty frame completion is not a top-level navigation. A real
+  // navigation invalidates the previous generation in onPageBegin and we
+  // still verify the controller's live address before writing.
+  private placeholderEvent(url: string): boolean {
+    return (!url || /^about:(blank|srcdoc)(?:[?#].*)?$/i.test(url)) &&
+      /^https?:\/\//i.test(this.currentUrl)
+  }
+
+  private confirmImportAddress(request: BrowserImportRequest): boolean {
+    if (request.pageChanged) return false
+    const address = typeof this.webController.getUrl === 'function' ? this.displayedDocument() : this.currentUrl
+    request.pageUnavailable = !address || !/^https?:\/\//i.test(request.url)
+    if (request.pageUnavailable) return false
+    if (!BrowserTabManager.sameDocument(address, request.url)) {
+      request.pageChanged = true
+      return false
+    }
+    return true
+  }
+
+  async prepareWebsiteImport(download: BrowserImportRequest | null = null,
+    retryId: number = 0, retryDoi?: string): Promise<number> {
+    const pageDownload: boolean = download !== null
+    const request: BrowserImportRequest = download ?? new BrowserImportRequest()
+    const submit = this.onImportClicked
+    if (submit === null) return 0
+    request.url = this.currentUrl
+    request.pageTitle = this.pageTitle
+    request.tabId = this.browserTabId
+    request.pageDownload = pageDownload
+    const generation: number = this.translateGeneration
+    const controller = this.webController
     // Skip if we navigated to a PDF URL for fetch purposes — the PDF page
     // is not an article page and should not trigger a second import dialog.
     if (this.isPdfFetchNavigating || this.isAwaitingPdfRedirect) {
       hilog.info(DOMAIN, TAG, 'prepareWebsiteImport: skipping — PDF fetch navigation in progress')
       this.isPdfFetchNavigating = false
-      return
+      return 0
     }
-    // Step 0 (CNKI): RefWorks export runs in the page context so the CNKI
-    // session cookies flow — the bare HttpClient variant misses them. The
-    // refworks text is parsed by CnkiService and overrides the metadata.
-    let refworksText: string = ''
-    let cnkiFn: string = ''
-    let cnkiDb: string = ''
-    if (this.currentUrl.toLowerCase().indexOf('cnki') >= 0) {
-      try {
-        const rawRw: string = await this.webController.runJavaScript(CNKI_REFWORKS_SCRIPT)
-        let rwStr: string = rawRw
-        if (rwStr.length >= 2 && rwStr.charAt(0) === '"' && rwStr.charAt(rwStr.length - 1) === '"') {
-          rwStr = rwStr.substring(1, rwStr.length - 1).replace(/\\"/g, '"')
+    // The browser can finish writing bytes before metadata lookup or
+    // attachment publication completes. Keep both owners until they settle.
+    this.backgroundImports = (this.backgroundImports ?? []).filter((job: BrowserImportRequest): boolean =>
+      job.publishing || job.attaching)
+    if (pageDownload) {
+      // The download delegate owns this operation even if its tab disappears.
+      this.backgroundImports.push(request)
+      request.publishing = true
+      const capturedVersion = BrowserTabManager.pageVersion(request.tabId)
+      request.retryPage = (articleId: number): boolean => {
+        if (this.disposed || !this.isActive || !BrowserTabManager.sameDocument(this.currentUrl, request.url) ||
+          generation !== this.translateGeneration || request.tabId !== this.browserTabId ||
+          this.webController !== controller || capturedVersion !== BrowserTabManager.pageVersion(request.tabId) ||
+          !this.confirmImportAddress(request)) return false
+        if (this.isFetchingPdf) {
+          this.showToastMessage($r('app.string.msg_pdf_upload_busy'))
+          return true
         }
-        const rwObj: Record<string, string> = JSON.parse(rwStr) as Record<string, string>
-        cnkiFn = rwObj['fn'] ?? ''
-        cnkiDb = rwObj['db'] ?? ''
-        refworksText = rwObj['refworks'] ?? ''
-        hilog.info(DOMAIN, TAG, `prepareWebsiteImport: CNKI refworks fn=${cnkiFn} len=${refworksText.length}`)
-      } catch (e) {
-        hilog.warn(DOMAIN, TAG, `CNKI refworks step failed: ${(e as Error).message}`)
+        this.prepareWebsiteImport(null, articleId, request.expectedDoi)
+        return true
+      }
+      try {
+        if (!await this.captureWebsitePage(request, generation, 0)) return 0
+        return await submit(request)
+      } finally {
+        request.publishing = false
       }
     }
+    if (this.disposed || !this.isActive) return 0
+    // At the click, the controller may already show the article while the
+    // address bar still holds a placeholder or a previous history entry.
+    const displayed = this.displayedDocument()
+    if (retryId > 0 && typeof controller.getUrl === 'function' &&
+      (!displayed || !BrowserTabManager.sameDocument(displayed, request.url))) return 0
+    if (displayed && !BrowserTabManager.sameDocument(displayed, request.url)) {
+      request.url = displayed
+      this.currentUrl = displayed
+      BrowserTabManager.pageChanged(request.tabId, displayed)
+      if (this.onUrlChanged) this.onUrlChanged(displayed)
+    }
+    if (!request.url) return 0
+    const version = BrowserTabManager.pageVersion(request.tabId)
+    const active = this.manualImport
+    if ((active && (active.live() || (active.publishing && BrowserTabManager.sameDocument(active.url, request.url)))) ||
+      this.backgroundImports.some((job: BrowserImportRequest): boolean =>
+        job.tabId === request.tabId && BrowserTabManager.sameDocument(job.url, request.url))) {
+      this.showToastMessage($r('app.string.msg_pdf_upload_busy'))
+      return 0
+    }
+    if (retryId > 0) {
+      request.sourceId = retryId
+      request.expectedDoi = retryDoi
+    } else if (active && active.closed && !active.committed && active.sourceId > 0 &&
+      BrowserTabManager.sameDocument(active.url, request.url) && active.currentPage?.()) {
+      // The previous dialog claimed this tab's library target, then was
+      // cancelled before its first write. Never hand it to another page.
+      request.sourceId = active.sourceId
+      request.expectedDoi = active.expectedDoi
+    }
+    this.manualImport = request
+    request.currentPage = (): boolean => {
+      if (this.disposed || !this.isActive || generation !== this.translateGeneration ||
+        this.webController !== controller || this.browserTabId !== request.tabId ||
+        version !== BrowserTabManager.pageVersion(request.tabId) ||
+        !BrowserTabManager.sameDocument(this.currentUrl, request.url)) return false
+      return !request.pageChanged && (!request.ready || this.confirmImportAddress(request))
+    }
+    request.prepare = (attempt: number): Promise<boolean> => this.captureWebsitePage(request, generation, attempt)
+    const capture: Promise<boolean> = request.beginPreparation()
+    try {
+      // Index opens the dialog synchronously. ArkWeb starts on the next turn.
+      const result: number = await submit(request)
+      await capture
+      return result
+    } catch (_) {
+      request.closed = true
+      return 0
+    }
+  }
 
-    // Step 1: Capture enhanced metadata (20+ citation_* fields + itemType inference)
-    // IMPORTANT: Use single quotes for JS strings to avoid runJavaScript double-quote wrapping issues.
-    // runJavaScript serializes JS string return values by wrapping them in double quotes,
-    // which conflicts with double-quoted CSS selectors in querySelector.
+  // The publication site requires its own session. Start an asynchronous
+  // request in the page and poll only this request's short-lived result.
+  private async captureCnki(request: BrowserImportRequest, attempt: number): Promise<LiteratureItem | null> {
+    const key: string = '__citeoraRef' + Date.now().toString() + '_' + attempt.toString()
+    const script: string = "(function(){" +
+      "var fn='',db='',dbn='';" +
+      "var links=document.querySelectorAll('a[href*=\"download.aspx\"]');" +
+      "for(var i=0;i<links.length;i++){" +
+      "var href=links[i].getAttribute('href')||'';" +
+      "var q=href.substring(href.indexOf('?')+1);var ps=q.split('&');" +
+      "for(var j=0;j<ps.length;j++){var e=ps[j].indexOf('=');if(e>0){" +
+      "var k=ps[j].substring(0,e).toLowerCase();var v=ps[j].substring(e+1);" +
+      "if(k==='dbcode')db=v;else if(k==='filename')fn=v;else if(k==='dbname')dbn=v;}}" +
+      "if(fn)break;}" +
+      "if(!fn){var m=location.search.match(/filename=([^&]+)/);if(m)fn=m[1];" +
+      "var m2=location.search.match(/dbcode=([^&]+)/);if(m2)db=m2[1];}" +
+      "if(!fn)return 'none';" +
+      "var key='" + key + "',start=location.href,x=new XMLHttpRequest();" +
+      "x.open('POST','https://kns.cnki.net/kcms8s/Export/ExportArticle',true);" +
+      "x.timeout=2800;x.setRequestHeader('Content-Type','application/x-www-form-urlencoded');" +
+      "x.onloadend=function(){window[key]=x.status===200&&start===location.href?" +
+      "encodeURIComponent(JSON.stringify({fn:fn,db:db,refworks:x.responseText.substring(0,20000)})):'none';" +
+      "setTimeout(function(){delete window[key]},5000)};" +
+      "x.send('filename='+encodeURIComponent(fn)+'&dbcode='+encodeURIComponent(db)+" +
+      "'&dbname='+encodeURIComponent(dbn||db)+'&format=Refworks');return 'started';})()"
+    let state: string = ''
+    try {
+      state = await BrowserImportRequest.bounded<string>(this.webController.runJavaScript(script), 1200)
+    } catch (_) {
+      return null
+    }
+    if (state.indexOf('started') < 0) return null
+    const poll: string = "(function(){var k='" + key + "',s=window[k];if(s)delete window[k];return s||''})()"
+    const until: number = Date.now() + 3200
+    while (Date.now() < until) {
+      await new Promise<void>((resolve: () => void): void => { setTimeout(resolve, 120) })
+      if (this.disposed || !request.live(attempt) || (!request.currentPage && request.url !== this.currentUrl)) return null
+      let raw: string = ''
+      try {
+        raw = await BrowserImportRequest.bounded<string>(this.webController.runJavaScript(poll), 700)
+      } catch (_) {
+        return null
+      }
+      const data: string = raw.replace(/^"|"$/g, '')
+      if (!data) continue
+      if (data === 'none') return null
+      const fields: Record<string, string> = JSON.parse(decodeURIComponent(data)) as Record<string, string>
+      const params: CnkiParams = new CnkiParams()
+      params.filename = fields['fn']
+      params.dbcode = fields['db']
+      return CnkiService.parseRefWorks(fields['refworks'], params)
+    }
+    return null
+  }
+
+  private async captureWebsitePage(request: BrowserImportRequest, generation: number,
+    attempt: number): Promise<boolean> {
+    const pageDownload: boolean = request.pageDownload
     const script: string =
       '(function(){' +
-      'function one(name){' +
       'var els=document.querySelectorAll("meta");' +
+      'function one(name){' +
       'for(var i=0;i<els.length;i++){' +
       'if(els[i].getAttribute("name")===name||els[i].getAttribute("property")===name){return els[i].content||"";}}' +
       'return "";}' +
       'function many(name){' +
-      'var els=document.querySelectorAll("meta");' +
       'var out=[];for(var i=0;i<els.length;i++){' +
       'if(els[i].getAttribute("name")===name&&els[i].content){out.push(els[i].content);}}' +
       'return out;}' +
@@ -503,7 +745,7 @@ export struct WebViewBrowser {
       'if(kw.length)cnki.keywords=kw.join("; ");' +
       'var jt=document.querySelector(".top-tip a");' +
       'if(jt)cnki.publicationTitle=jt.textContent.trim();' +
-      'var body=(document.body&&document.body.innerText)?document.body.innerText:"";' +
+      'var body=(!one("citation_doi")&&!one("dc.identifier")&&!ieee.doi&&document.body)?document.body.innerText:"";' +
       'var di=body.indexOf("DOI");' +
       'if(di>=0){var seg=body.substring(di,di+60);' +
       'var m10=seg.indexOf("10.");' +
@@ -546,159 +788,99 @@ export struct WebViewBrowser {
       'for(var k2=0;k2<keys.length;k2++){out.push(String(metadata[keys[k2]]||""));}' +
       'return out.join(String.fromCharCode(126,126,35,126,126));' +
       '})()'
-
-/**
- * CNKI RefWorks export (Zotero Connector-style): runs in the PAGE context so
- * the CNKI session cookies flow automatically — the bare HttpClient variant
- * misses them and CNKI returns nothing. Sync XHR keeps the result in-hand.
- */
-  "var fn='',db='',dbn='';" +
-  "var links=document.querySelectorAll('a[href*=\"download.aspx\"]');" +
-  "for(var i=0;i<links.length;i++){" +
-  "var href=links[i].getAttribute('href')||'';" +
-  "var q=href.substring(href.indexOf('?')+1);var ps=q.split('&');" +
-  "for(var j=0;j<ps.length;j++){var e=ps[j].indexOf('=');if(e>0){" +
-  "var k=ps[j].substring(0,e).toLowerCase();var v=ps[j].substring(e+1);" +
-  "if(k==='dbcode')db=v;else if(k==='filename')fn=v;else if(k==='dbname')dbn=v;}}" +
-  "if(fn)break;}" +
-  "if(!fn){var m=location.search.match(/filename=([^&]+)/);if(m)fn=m[1];" +
-  "var m2=location.search.match(/dbcode=([^&]+)/);if(m2)db=m2[1];}" +
-  "if(!fn)return JSON.stringify({fn:'',db:'',dbn:'',refworks:''});" +
-  "var x=new XMLHttpRequest();" +
-  "x.open('POST','https://kns.cnki.net/kcms8s/Export/ExportArticle',false);" +
-  "x.setRequestHeader('Content-Type','application/x-www-form-urlencoded');" +
-  "x.send('filename='+encodeURIComponent(fn)+'&dbcode='+encodeURIComponent(db)+'&dbname='+encodeURIComponent(dbn||db)+'&format=Refworks');" +
-  "if(x.status!==200)return JSON.stringify({fn:fn,db:db,dbn:dbn,refworks:'',err:String(x.status)});" +
-  "return JSON.stringify({fn:fn,db:db,dbn:dbn,refworks:x.responseText.substring(0,20000)});" +
-  '})()'
-    let metadataJson: string = ''
+    const obj: Record<string, string> = {}
     try {
-      let rawMeta_wrapped: string = ''
-      try {
-        const probe1: string = await this.webController.runJavaScript('document.title')
-        hilog.info(DOMAIN, TAG, 'PROBE1 title=' + probe1.substring(0, 60))
-        const probe2: string = await this.webController.runJavaScript(
-          'JSON.stringify({a:1}).length')
-        hilog.info(DOMAIN, TAG, 'PROBE2 jsonlen=' + probe2)
-        const probe3: string = await this.webController.runJavaScript(
-          'var o={t:document.querySelector("h1")};(o.t?o.t.textContent.trim().substring(0,30):"none")')
-        hilog.info(DOMAIN, TAG, 'PROBE3 h1=' + probe3)
-      } catch (probeError) {
-        hilog.warn(DOMAIN, TAG, 'PROBE failed: ' + (probeError as Error).message)
+      const raw: string = await BrowserImportRequest.bounded<string>(this.webController.runJavaScript(script), 5000)
+      const text: string = raw.startsWith('"') ? JSON.parse(raw) as string : raw
+      const parts: string[] = text.split('~~#~~')
+      if (parts.length === 21 && !parts[0]) {
+        const keys: string[] = ['sourceUrl', 'title', 'doi', 'authors', 'journal',
+          'publicationDate', 'abstractText', 'volume', 'issue', 'firstPage', 'lastPage',
+          'issn', 'isbn', 'publisher', 'language', 'keywords', 'pmid', 'pii', 'itemType', 'pdfUrl']
+        for (let k = 0; k < keys.length; k++) obj[keys[k]] = parts[k + 1]
       }
-      const rawMeta: string = await this.webController.runJavaScript(script)
-      hilog.info(DOMAIN, TAG, 'RAW runJavaScript len=' + rawMeta.length +
-        ' first=' + rawMeta.substring(0, 120))
-      // runJavaScript serializes JS string return values with surrounding double quotes
-      // AND escapes internal double quotes with \".
-      // E.g. JS IIFE returns JSON.stringify({...}) → ArkTS runJavaScript serializes it
-      // as a string, adding outer quotes and escaping inner quotes.
-      // Result: "{\"sourceUrl\":\"https://...\"}"  (986 chars with outer quotes)
-      // After stripping outer quotes: {\"sourceUrl\":\"https://...\"}  (still escaped!)
-      // We must unescape \" → " to get valid JSON for parseSimpleJson.
-      if (rawMeta.length >= 2 && rawMeta.charAt(0) === '"' && rawMeta.charAt(rawMeta.length - 1) === '"') {
-        rawMeta_wrapped = rawMeta.substring(1, rawMeta.length - 1)
-        rawMeta_wrapped = rawMeta_wrapped.replace(/\\"/g, '"')
-      } else {
-        rawMeta_wrapped = rawMeta
-      }
-      // runJavaScript returns "null" for JS null/undefined
-      if (rawMeta_wrapped === 'null' || rawMeta_wrapped === 'undefined') {
-        rawMeta_wrapped = ''
-      }
-      // RefWorks export beats generic DOM scraping for CNKI: parse the
-      // export text and rebuild the metadata fields from the item.
-      if (refworksText.length > 0) {
-        try {
-          const params: CnkiParams = new CnkiParams()
-          params.filename = cnkiFn
-          params.dbcode = cnkiDb
-          const item: LiteratureItem | null = CnkiService.parseRefWorks(refworksText, params)
-          if (item !== null && item.title.length > 0) {
-            const obj: Record<string, string> = SmartImportService.parseSimpleJson(metadataJson)
-            obj['title'] = item.title
-            obj['authors'] = item.author
-            obj['journal'] = item.publication
-            obj['publicationDate'] = item.year > 0 ? String(item.year) : ''
-            obj['abstractText'] = item.summary
-            obj['keywords'] = item.keywords
-            obj['doi'] = item.doi
-            obj['publisher'] = item.publisher
-            obj['itemType'] = 'journalArticle'
-            metadataJson = SmartImportService.stringifySimpleJson(obj)
-            hilog.info(DOMAIN, TAG, 'prepareWebsiteImport: refworks metadata applied')
-          }
-        } catch (rwError) {
-          hilog.warn(DOMAIN, TAG, `refworks apply failed: ${(rwError as Error).message}`)
-        }
-      }
-      // The page script returns U+0001-separated text: err, then the
-      // metadata fields in fixed order. Plain text survives the
-      // runJavaScript string round-trip without any JSON escaping.
-      try {
-        const SEP = "~~#~~"
-        const parts: string[] = rawMeta_wrapped.split(SEP)
-        hilog.info(DOMAIN, TAG, `prepareWebsiteImport: extraction parts=${parts.length}` +
-          `, err=${parts.length > 0 ? parts[0].substring(0, 80) : ''}` +
-          `, readyState=${parts.length > 1 ? parts[1] : ''}` +
-          `, h1count=${parts.length > 2 ? parts[2] : ''}`)
-        if (parts.length >= 21) {
-          if (parts[0].length > 0) {
-            hilog.warn(DOMAIN, TAG, `prepareWebsiteImport: in-page extraction error: ${parts[0]}`)
-          }
-          const obj: Record<string, string> = {}
-          const keys: string[] = ['sourceUrl', 'title', 'doi', 'authors', 'journal',
-            'publicationDate', 'abstractText', 'volume', 'issue', 'firstPage', 'lastPage',
-            'issn', 'isbn', 'publisher', 'language', 'keywords', 'pmid', 'pii', 'itemType', 'pdfUrl']
-          for (let k = 0; k < keys.length; k++) {
-            obj[keys[k]] = parts[k + 1] ?? ''
-          }
-          metadataJson = SmartImportService.stringifySimpleJson(obj)
-          hilog.info(DOMAIN, TAG, 'prepareWebsiteImport: fields parsed, title=' +
-            (obj['title'] ?? '').substring(0, 30))
-        } else {
-          hilog.warn(DOMAIN, TAG, `prepareWebsiteImport: extraction returned ${parts.length} fields`)
-        }
-      } catch (_wrapperError) {
-        hilog.warn(DOMAIN, TAG, 'prepareWebsiteImport: wrapper parse failed')
-        metadataJson = ''
-      }
-    } catch (e) {
-      hilog.warn(DOMAIN, TAG, `prepareWebsiteImport metadata capture failed: ${(e as Error).message}`)
+    } catch (error) {
+      if (!pageDownload && (error as Error).message === 'Website import timeout') return false
+      hilog.warn(DOMAIN, TAG, 'Website metadata unavailable')
     }
 
-    // Step 2: Use PdfUrlExtractor (Zotero-style per-site logic) to find the real PDF URL
-    // This is critical for CF-protected sites where native HTTP download fails.
-    // The extractor runs in the WebView's JS context, so it has CF cookies.
+    // A validated download retains its captured owner even after tab disposal.
+    request.detached = this.disposed
+    if (this.disposed && !request.fileReady) return false
+    const captured: string = obj['sourceUrl'] ?? ''
+    const sameDocument: boolean = generation === this.translateGeneration &&
+      BrowserTabManager.sameDocument(request.url, this.currentUrl)
+    if (pageDownload && ((captured && !BrowserTabManager.sameDocument(captured, request.url)) ||
+      (!sameDocument && !captured))) return true
+    if (!pageDownload && (!sameDocument || !request.live(attempt))) return false
+    if (!pageDownload && captured && !BrowserTabManager.sameDocument(captured, request.url)) {
+      if (!/^https?:\/\//i.test(captured)) {
+        request.pageUnavailable = true
+        return false
+      }
+      // Never follow a different article between the click and the DOM
+      // response, even if the history notification hasn't arrived yet.
+      request.sourceId = 0
+      request.expectedDoi = undefined
+      request.url = captured
+      request.pageChanged = true
+      return false
+    }
+    const session = request.captureSession?.()
     let pdfUrl: string = ''
-    try {
-      pdfUrl = await PdfUrlExtractor.extractFromCurrentPage(this.currentUrl, this.webController)
-      hilog.info(DOMAIN, TAG, `prepareWebsiteImport: PdfUrlExtractor returned: ${pdfUrl.length > 0 ? pdfUrl : '(empty)'}`)
-    } catch (e) {
-      hilog.warn(DOMAIN, TAG, `prepareWebsiteImport PdfUrlExtractor failed: ${(e as Error).message}`)
-    }
-
-    // Step 3: Merge pdfUrl into metadata JSON
-    if (pdfUrl.length > 0 && metadataJson.length > 0) {
+    if (!pageDownload) {
+      request.stage = 'links'
+      request.showStage?.(request.stage)
       try {
-        const obj: Record<string, string> = SmartImportService.parseSimpleJson(metadataJson)
-        obj['pdfUrl'] = pdfUrl
-        metadataJson = SmartImportService.stringifySimpleJson(obj)
-      } catch (_e) {
-        // If parse fails, keep original metadata
+        pdfUrl = await BrowserImportRequest.bounded<string>(
+          PdfUrlExtractor.extractFromCurrentPage(request.url, this.webController), 3000)
+      } catch (_) {
+        // The native importer can still resolve publishers without a WebView hint.
       }
     }
-
-    AppStorage.setOrCreate<string>('smartImportBrowserMetadata', metadataJson)
-    // Also save pdfUrl separately for WebView fallback (consumeBrowserMetadata clears the above)
-    if (pdfUrl.length > 0) {
-      AppStorage.setOrCreate<string>('smartImportWebViewPdfUrl', pdfUrl)
+    if (session) await session
+    if (!request.live(attempt)) return false
+    if (!this.disposed && generation === this.translateGeneration &&
+      BrowserTabManager.sameDocument(request.url, this.currentUrl) &&
+      request.url.toLowerCase().includes('cnki')) {
+      request.stage = 'citation'
+      request.showStage?.(request.stage)
+      try {
+        const item = await this.captureCnki(request, attempt)
+        if (item && item.title) {
+          obj['sourceUrl'] = request.url
+          obj['title'] = item.title
+          obj['authors'] = item.author || obj['authors'] || ''
+          obj['journal'] = item.publication || obj['journal'] || ''
+          if (item.year > 0) obj['publicationDate'] = String(item.year)
+          obj['abstractText'] = item.summary || obj['abstractText'] || ''
+          obj['keywords'] = item.keywords || obj['keywords'] || ''
+          obj['doi'] = item.doi || obj['doi'] || ''
+          obj['publisher'] = item.publisher || obj['publisher'] || ''
+          obj['itemType'] = 'journalArticle'
+        }
+      } catch (_) {
+        hilog.warn(DOMAIN, TAG, 'Website citation export unavailable')
+      }
     }
-    hilog.info(DOMAIN, TAG, `prepareWebsiteImport: captured ${metadataJson.length} metadata chars, pdfUrl=${pdfUrl.length > 0 ? pdfUrl : '(none)'}`)
-    hilog.info(DOMAIN, TAG, 'prepareWebsiteImport: metadataJson=' + metadataJson.substring(0, 600))
-    if (this.onImportClicked !== null) {
-      this.onImportClicked()
+    if (!request.live(attempt)) return false
+    if (pdfUrl) obj['pdfUrl'] = pdfUrl
+    request.metadata = obj['sourceUrl'] ? SmartImportService.stringifySimpleJson(obj) : ''
+    request.pdfUrl = pdfUrl || obj['pdfUrl'] || ''
+    if (!pageDownload) {
+      // Don't take the library association for an unverified or stale page.
+      if (!this.confirmImportAddress(request)) {
+        if (!request.pageUnavailable) return false
+        await new Promise<void>((resolve: () => void): void => { setTimeout(resolve, 100) })
+        if (!request.live(attempt) || !this.confirmImportAddress(request)) return false
+      }
+      const binding: BrowserPdfRequest | null = BrowserTabManager.takeDownloadBinding(request.tabId)
+      if (binding) {
+        request.sourceId = binding.articleId
+        request.expectedDoi = binding.expectedDoi
+      }
     }
+    return true
   }
 
   /**
@@ -721,6 +903,7 @@ export struct WebViewBrowser {
         '      if (event.ports && event.ports[0]) {' +
         '        window.__citeoraH5Port = event.ports[0];' +
         '        window.__citeoraPortReady = true;' +
+        '        window.__citeoraH5Port.postMessage("__citeora_ready__");' +
         '      }' +
         '    }' +
         '  });' +
@@ -741,11 +924,17 @@ export struct WebViewBrowser {
       }
       const ports: webview.WebMessagePort[] = this.webController.createWebMessagePorts()
       if (ports.length >= 2) {
-        ports[1].onMessageEvent((result: webview.WebMessage) => {
-          if (this.disposed || generation !== this.messagePortGeneration) {
-            return
-          }
-          this.handleH5Message(result)
+        // Posting a port does not mean the new document has received it.
+        const ready: Promise<void> = new Promise<void>((resolve: () => void): void => {
+          ports[1].onMessageEvent((result: webview.WebMessage) => {
+            if (this.disposed || generation !== this.messagePortGeneration) return
+            if (result === '__citeora_ready__') {
+              this.h5PortReady = true
+              resolve()
+              return
+            }
+            this.handleH5Message(result)
+          })
         })
         this.webController.postMessage('__init_port__', [ports[0]], '*')
         if (this.disposed || generation !== this.messagePortGeneration) {
@@ -753,7 +942,7 @@ export struct WebViewBrowser {
           return
         }
         this.messagePorts = ports
-        this.h5PortReady = true
+        await ready
         hilog.info(DOMAIN, TAG, 'initMessagePorts: message ports created and sent to H5')
       } else {
         this.closePorts(ports)
@@ -805,12 +994,12 @@ export struct WebViewBrowser {
         const chunkIndex: number = parseInt(obj['chunkIndex'] ?? '0', 10)
         const totalChunks: number = parseInt(obj['totalChunks'] ?? '0', 10)
         const data: string = obj['data'] ?? ''
-        this.pdfFetchBridge.sendPdfChunk(sessionId, chunkIndex, totalChunks, data)
+        this.pdfFetchBridge?.sendPdfChunk(sessionId, chunkIndex, totalChunks, data)
       } else if (msgType === 'result') {
         const sessionId: string = obj['sessionId'] ?? ''
         const status: string = obj['status'] ?? ''
         const message: string = obj['message'] ?? ''
-        this.pdfFetchBridge.notifyFetchResult(sessionId, status, message)
+        this.pdfFetchBridge?.notifyFetchResult(sessionId, status, message)
       } else {
         hilog.warn(DOMAIN, TAG, `handleH5Message: unknown type "${msgType}"`)
       }
@@ -819,35 +1008,51 @@ export struct WebViewBrowser {
     }
   }
 
-  /**
-   * Set up WebDownloadDelegate for Zotero-style PDF download.
-   * The delegate intercepts PDF download responses when startDownload() is called.
-   */
+  // Native cancellation can call the delegate synchronously or throw when
+  // the WebView has already discarded the item. Release our own request once.
+  private stopIncomingDownload(item: webview.WebDownloadItem, failure: string = ''): void {
+    const owned = !!failure && this.activeDownloadItem === item
+    if (owned) this.activeDownloadItem = null
+    try { item.cancel() } catch (_) {}
+    if (owned && !this.activeDownloadItem) this.failPdfFetch(failure)
+  }
+
   private async startIncomingDownload(
     webDownloadItem: webview.WebDownloadItem,
     context: common.UIAbilityContext
   ): Promise<void> {
     if (this.disposed) {
-      webDownloadItem.cancel()
+      this.stopIncomingDownload(webDownloadItem)
       return
     }
-    let hexId: string = this.fetchPdfHexId
+    let hexId: string = this.downloadHexId
     if (!new RegExp('^[0-9a-fA-F]{8}$').test(hexId)) {
       hexId = await StorageService.generateHexId()
-      AppStorage.setOrCreate<string>('fetchPdfHexId', hexId)
     }
-    if (this.disposed) {
-      webDownloadItem.cancel()
+    if (this.disposed || this.activeDownloadItem !== webDownloadItem) {
+      this.stopIncomingDownload(webDownloadItem)
       return
     }
+    this.downloadHexId = hexId
     const hexDir: string = StorageService.ensureHexDirForImport(hexId, context)
     if (hexDir.length === 0) {
       hilog.error(DOMAIN, TAG, 'startIncomingDownload: failed to create HEXID directory')
-      webDownloadItem.cancel()
-      this.failPdfFetch('Unable to create attachment directory')
+      this.stopIncomingDownload(webDownloadItem, 'Unable to create attachment directory')
       return
     }
     const savePath: string = hexDir + '/original.pdf'
+    let exists: boolean
+    try {
+      exists = fs.accessSync(savePath)
+    } catch (_) {
+      this.stopIncomingDownload(webDownloadItem, 'Unable to check PDF destination')
+      return
+    }
+    if (exists) {
+      this.stopIncomingDownload(webDownloadItem, 'PDF destination already exists')
+      return
+    }
+    this.incomingDownloadPath = savePath
     hilog.info(DOMAIN, TAG, `startIncomingDownload: ${savePath}, hexId=${hexId}`)
     webDownloadItem.start(savePath)
   }
@@ -878,62 +1083,119 @@ export struct WebViewBrowser {
     try {
       this.downloadDelegate.onBeforeDownload((webDownloadItem: webview.WebDownloadItem): void => {
         hilog.info(DOMAIN, TAG, `onBeforeDownload: url=${webDownloadItem.getUrl()}`)
-        if (this.disposed) {
-          webDownloadItem.cancel()
+        if (this.disposed || this.activeDownloadItem !== null || this.pdfFetchBridge) {
+          this.stopIncomingDownload(webDownloadItem)
           return
         }
+        // A delayed page callback must not open a second dialog and invalidate
+        // the manual import that is already downloading this article.
+        const manual = this.manualImport
+        if (!this.isFetchingPdf && manual && (!manual.committed || manual.publishing) && manual.live()) {
+          this.stopIncomingDownload(webDownloadItem)
+          this.showToastMessage($r('app.string.msg_pdf_upload_busy'))
+          return
+        }
+        const expected = this.downloadOwner?.expectedDownloadUrl ?? ''
+        if (expected) {
+          let original = ''
+          try { original = webDownloadItem.getOriginalUrl() } catch (_) {}
+          if (!BrowserTabManager.sameDocument(original || webDownloadItem.getUrl(), expected)) {
+            this.stopIncomingDownload(webDownloadItem)
+            return
+          }
+        }
+        this.clearPdfNavigationTimer()
+        this.isAwaitingPdfRedirect = false
+        this.isPdfFetchNavigating = false
         // Downloads initiated by the page itself do not pass through
         // onFetchPdfTriggered. Reset the completion guard here as well.
         if (!this.isFetchingPdf) {
+          if (this.controllerAttached) {
+            try {
+              const displayed: string = this.displayedDocument()
+              if (displayed && !BrowserTabManager.sameDocument(displayed, this.currentUrl) &&
+                displayed !== webDownloadItem.getUrl()) {
+                this.currentUrl = displayed
+                if (this.onUrlChanged) this.onUrlChanged(displayed)
+              }
+            } catch (_unavailable) {
+              // Retain the last document reported by the navigation callbacks.
+            }
+          }
+          const binding: BrowserPdfRequest | null = BrowserTabManager.takeDownloadBinding(this.browserTabId)
+          this.downloadArticleId = binding?.articleId ?? 0
+          this.downloadHexId = ''
           this.pdfFetchCompletionHandled = false
           this.isFetchingPdf = true
           this.htmlFallbackAttempted = false
-          this.urlBeforePdfFetch = this.currentUrl
+          // A direct download did not navigate this tab. Reloading it could
+          // interrupt the metadata capture or undo a subsequent user navigation.
+          this.urlBeforePdfFetch = ''
           this.fetchPdfUrl = webDownloadItem.getUrl()
-          this.fetchPdfHexId = ''
-          AppStorage.setOrCreate<string>('fetchPdfUrl', this.fetchPdfUrl)
-          AppStorage.setOrCreate<string>('fetchPdfHexId', '')
-          AppStorage.setOrCreate<boolean>('isCfPdfFetching', true)
-          // Auto-import: a page-initiated PDF download IS an import intent.
-          // Capture the article page metadata now (we are still on it) and
-          // remember the source URL, so when the download finishes the item
-          // is created/updated automatically.
-          this.autoImportPending = true
-          AppStorage.setOrCreate<string>('smartImportDoi', this.currentUrl)
-          AppStorage.setOrCreate<string>('smartImportFromWebsite', 'true')
-          this.prepareWebsiteImport().catch((e: Error): void => {
-            hilog.warn(DOMAIN, TAG, `auto-import metadata capture failed: ${e.message}`)
-          })
+          // Keep the metadata result with this download, independent of
+          // completion order, dialog confirmation, and subsequent navigation.
+          const request: BrowserImportRequest = new BrowserImportRequest()
+          this.downloadOwner = request
+          if (binding !== null) {
+            request.expectedDoi = binding.expectedDoi
+          } else {
+            request.stopDownload = (): void => {
+              if (this.downloadOwner !== request || this.disposed) return
+              const active = this.activeDownloadItem
+              this.activeDownloadItem = null
+              try {
+                active?.cancel()
+              } catch (_) {
+                hilog.warn(DOMAIN, TAG, 'Timed out browser transfer already stopped')
+              }
+              this.failPdfFetch('Browser PDF download timed out')
+            }
+            request.owner = this.prepareWebsiteImport(request).catch((e: Error): number => {
+              hilog.warn(DOMAIN, TAG, 'auto-import failed: ' + e.message)
+              return 0
+            })
+          }
         }
         this.activeDownloadItem = webDownloadItem
+        if (this.downloadOwner?.expectedDownloadUrl) this.watchDirectDownload(this.downloadOwner)
         // External mode downloads to .citeora-incoming; private mode uses
         // Storage/<hexId>. The callback keeps a stable relative DB path.
         const context: common.UIAbilityContext | undefined =
           AppStorage.get<common.UIAbilityContext>('abilityContext')
         if (!context) {
           hilog.error(DOMAIN, TAG, 'onBeforeDownload: no abilityContext')
-          webDownloadItem.cancel()
-          this.activeDownloadItem = null
-          this.failPdfFetch('Unable to access the PDF storage context')
+          this.stopIncomingDownload(webDownloadItem, 'Unable to access the PDF storage context')
           return
         }
         this.startIncomingDownload(webDownloadItem, context).catch((e: Error): void => {
+          if (this.activeDownloadItem !== webDownloadItem) return
           hilog.error(DOMAIN, TAG, `startIncomingDownload failed: ${e.message}`)
-          webDownloadItem.cancel()
-          this.activeDownloadItem = null
-          this.failPdfFetch('Unable to start PDF download')
+          this.stopIncomingDownload(webDownloadItem, 'Unable to start PDF download')
         })
       })
 
       this.downloadDelegate.onDownloadUpdated((webDownloadItem: webview.WebDownloadItem): void => {
+        if (this.activeDownloadItem?.getGuid() !== webDownloadItem.getGuid()) return
         const percent: number = webDownloadItem.getPercentComplete()
+        const owner = this.downloadOwner
+        let received: number = 0
+        try { received = webDownloadItem.getReceivedBytes() } catch (_) {}
+        const advanced = owner && percent > owner.downloadPercent && percent <= 100
+        if (owner && (advanced || received > owner.downloadBytes)) {
+          if (advanced) owner.downloadPercent = percent
+          owner.downloadBytes = Math.max(owner.downloadBytes, received)
+          if (owner.expectedDownloadUrl) this.watchDirectDownload(owner)
+          if (owner.stage === 'waiting') owner.report('waiting')
+        }
         if (percent % 25 === 0 || percent === 100) {
           hilog.info(DOMAIN, TAG, `onDownloadUpdated: ${percent}%`)
         }
       })
 
       this.downloadDelegate.onDownloadFinish((webDownloadItem: webview.WebDownloadItem): void => {
+        if (this.activeDownloadItem?.getGuid() !== webDownloadItem.getGuid()) return
         this.activeDownloadItem = null
+        this.clearPdfNavigationTimer()
         if (this.disposed) {
           return
         }
@@ -945,18 +1207,27 @@ export struct WebViewBrowser {
           this.failPdfFetch('no abilityContext in onDownloadFinish')
           return
         }
-        // Read the hexId from AppStorage (may have been updated in onBeforeDownload)
-        const hexId: string = AppStorage.get<string>('fetchPdfHexId') ?? ''
+        const hexId: string = this.downloadHexId
         if (hexId.length !== 8) {
           this.failPdfFetch('invalid hexId in onDownloadFinish')
           return
         }
         const relativePath: string = 'Storage/' + hexId + '/original.pdf'
         const fullPath: string = StorageService.resolveIncomingFilePath(relativePath, context)
+        if (this.incomingDownloadPath && fullPath !== this.incomingDownloadPath) {
+          this.failPdfFetch('The PDF storage location changed')
+          return
+        }
         // Validate the saved file with full PdfValidator (6 checks)
         try {
           if (fullPath.length > 0 && fs.accessSync(fullPath)) {
             const stat: fs.Stat = fs.statSync(fullPath)
+            let expectedBytes: number = 0
+            try { expectedBytes = webDownloadItem.getTotalBytes() } catch (_) {}
+            if (expectedBytes > 0 && stat.size !== expectedBytes) {
+              this.failPdfFetch('Downloaded PDF size does not match the expected size')
+              return
+            }
             if (stat.size < 500) {
               hilog.warn(DOMAIN, TAG, `onDownloadFinish: file too small (${stat.size} bytes), likely not a PDF`)
               this.failPdfFetch('Downloaded file is too small to be a valid PDF')
@@ -968,7 +1239,7 @@ export struct WebViewBrowser {
             const result = validator.validateFile(fullPath)
             if (result.valid) {
               hilog.info(DOMAIN, TAG, `onDownloadFinish: PDF valid, size=${stat.size} bytes`)
-              this.completePdfFetch(relativePath, hexId)
+              this.completePdfFetch(relativePath, hexId, fullPath, stat)
               return
             }
 
@@ -997,18 +1268,35 @@ export struct WebViewBrowser {
                       }
                     }
                   }
-                  this.completePdfFetch(relativePath, hexId)
-                  return
+                  const repairedStat: fs.Stat = fs.statSync(fullPath)
+                  if (repairedStat.size === repaired.byteLength && validator.validateFile(fullPath).valid) {
+                    this.completePdfFetch(relativePath, hexId, fullPath, repairedStat)
+                    return
+                  }
                 }
               }
             } else {
               hilog.warn(DOMAIN, TAG, `onDownloadFinish: repair skipped above ${PDF_REPAIR_MAX_BYTES} bytes`)
             }
 
-            // If header is valid but structure damaged, save anyway (user can try manually)
+            // A damaged download can be inspected manually. Never emit a
+            // successful receipt or use it to replace a primary attachment.
             if (result.details.headerPreview.startsWith('%PDF')) {
-              hilog.warn(DOMAIN, TAG, 'onDownloadFinish: PDF header valid but structure damaged, saving anyway')
-              this.completePdfFetch(relativePath, hexId)
+              this.incomingDownloadPath = '' // The recovery handler takes ownership.
+              const fragment: Attachment = new Attachment()
+              fragment.id = hexId
+              fragment.itemId = this.downloadArticleId
+              fragment.relativePath = relativePath
+              fragment.fileName = 'original.pdf'
+              fragment.fileSize = 0
+              this.failPdfFetch('Downloaded PDF failed validation: ' + result.error)
+              SmartImportService.recoverDownload(fragment, context, undefined, true).then((warning: string): void => {
+                const version: number = AppStorage.get<number>('localDataVersion') ?? 0
+                AppStorage.setOrCreate<number>('localDataVersion', version + 1)
+                if (!this.disposed && warning) this.showToastMessage(warning)
+              }).catch((e: Error): void => {
+                hilog.warn(DOMAIN, TAG, 'Cannot retain damaged PDF: ' + e.message)
+              })
               return
             }
 
@@ -1025,6 +1313,7 @@ export struct WebViewBrowser {
               const htmlPrefix: ArrayBuffer = this.readFilePrefix(fullPath, HTML_INSPECTION_MAX_BYTES)
               // Clean up the invalid HTML file
               try { fs.unlinkSync(fullPath) } catch (_e) {}
+              this.incomingDownloadPath = ''
               // Try to extract a real PDF URL from the HTML content
               let fetchUrl: string = PdfValidator.extractRealPdfUrlFromHtml(htmlPrefix, this.fetchPdfUrl)
               if (fetchUrl.length > 0) {
@@ -1037,19 +1326,8 @@ export struct WebViewBrowser {
               // Retry via PdfExtractor (JS fetch inside WebView, follows redirects)
               const context2: common.UIAbilityContext | undefined = AppStorage.get<common.UIAbilityContext>('abilityContext')
               if (context2) {
-                PdfExtractor.extractPdfViaMessagePort(
-                  this.webController, this.pdfFetchBridge,
-                  fetchUrl, context2, hexId, 0, this.h5PortReady
-                )
-                // Re-bind bridge callbacks — extractPdfViaMessagePort overwrites them
-                // but we need completePdfFetch/failPdfFetch to fire, not just Promise resolve
-                this.pdfFetchBridge.onTransferComplete = (relativePath: string, savedHexId: string): void => {
-                  this.completePdfFetch(relativePath, savedHexId)
-                }
-                this.pdfFetchBridge.onTransferError = (message: string): void => {
-                  this.failPdfFetch(message)
-                }
-                return // Don't call failPdfFetch — JS fetch will complete or fail via bridge callbacks
+                this.fetchPdfViaBridge(fetchUrl, context2)
+                return
               }
             }
 
@@ -1067,6 +1345,7 @@ export struct WebViewBrowser {
       })
 
       this.downloadDelegate.onDownloadFailed((webDownloadItem: webview.WebDownloadItem): void => {
+        if (this.activeDownloadItem?.getGuid() !== webDownloadItem.getGuid()) return
         this.activeDownloadItem = null
         if (this.disposed) {
           return
@@ -1094,12 +1373,27 @@ export struct WebViewBrowser {
     if (this.fetchPdfTrigger === 0) {
       return
     }
-    const requestedUrl: string = this.normalizeNavigableUrl(this.fetchPdfUrl)
+    const request: BrowserPdfRequest | null =
+      BrowserTabManager.takePdf(this.browserTabId, this.currentUrl, this.fetchPdfTrigger)
+    if (request === null || this.isFetchingPdf) return
+    if (typeof this.webController.getUrl === 'function' &&
+      !BrowserTabManager.sameDocument(this.displayedDocument(), request.pageUrl)) return
+    if (request.pdfUrl.length === 0 && request.pageUrl.toLowerCase().indexOf('ncpssd') >= 0) {
+      this.onNcpssdDownloadTrigger(request.articleId, request.expectedDoi)
+      return
+    }
+    this.fetchPdfUrl = request.pdfUrl
+    const requestedUrl: string = this.normalizeNavigableUrl(request.pdfUrl)
     if (requestedUrl.length === 0) {
       hilog.warn(DOMAIN, TAG, 'onFetchPdfTriggered: PDF URL is empty or unsupported')
       return
     }
     hilog.info(DOMAIN, TAG, `onFetchPdfTriggered: trigger=${this.fetchPdfTrigger}, url=${this.fetchPdfUrl}`)
+    this.downloadArticleId = request.articleId
+    AppStorage.setOrCreate<string>('browserPdfStatus', request.articleId.toString() + ':pending')
+    this.downloadOwner = new BrowserImportRequest()
+    this.downloadOwner.expectedDoi = request.expectedDoi
+    this.downloadHexId = request.hexId
     this.pdfFetchCompletionHandled = false
     this.isFetchingPdf = true
     this.htmlFallbackAttempted = false
@@ -1131,6 +1425,28 @@ export struct WebViewBrowser {
     // Phase 1: Navigate WebView to the PDF URL to follow redirects
     this.isPdfFetchNavigating = true
     this.isAwaitingPdfRedirect = true
+    this.clearPdfNavigationTimer()
+    this.pdfNavigationTimer = setTimeout((): void => {
+      if (this.downloadHexId === request.hexId) this.cancelPdfNavigation()
+    }, 60000)
+    // This publisher's download delegate already has the article owner.
+    // Do not replace the article page with a download endpoint.
+    if (/^https:\/\/ieeexplore\.ieee\.org(?::443)?\/stampPDF\/getPDF\.jsp\?/i.test(requestedUrl) &&
+      /^https:\/\/ieeexplore\.ieee\.org(?::443)?\//i.test(request.pageUrl)) {
+      this.urlBeforePdfFetch = ''
+      this.isPdfFetchNavigating = false
+      this.isAwaitingPdfRedirect = false
+      try {
+        this.downloadOwner.expectedDownloadUrl = requestedUrl
+        this.webController.startDownload(requestedUrl)
+        hilog.info(DOMAIN, TAG, 'IEEE browser download requested on the article page')
+        return
+      } catch (_) {
+        this.downloadOwner.expectedDownloadUrl = ''
+        this.isPdfFetchNavigating = true
+        this.isAwaitingPdfRedirect = true
+      }
+    }
     this.urlBeforePdfFetch = this.currentUrl // Save article URL to navigate back later
     try {
       this.webController.loadUrl(requestedUrl)
@@ -1182,20 +1498,25 @@ export struct WebViewBrowser {
    * runJavaScript must round-trip before item visibility is known, and the
    * menu stays hidden when no item would render (plan.md Decision 3). */
   private openBrowserContextMenu(x: number, y: number): void {
+    if (!this.isActive || this.disposed) return
+    const request = ++this.menuRequest
+    const page = this.translateGeneration
+    const current = (): boolean => !this.disposed && this.isActive &&
+      request === this.menuRequest && page === this.translateGeneration
     this.ctxSelectionText = ''
-    // Light right-edge clamp keeps the menu inside the viewport.
-    const menuWidth: number = 200
-    const maxX: number = Math.max(0, this.browserViewportWidth - menuWidth - 8)
-    this.ctxMenuX = x > maxX ? maxX : Math.max(0, x)
-    this.ctxMenuY = Math.max(0, y)
+    this.anchorX = x
+    this.anchorY = y
+    this.positionBrowserMenu()
     this.ctxMenuVisible = false
     const queryScript: string =
       '(function(){try{return window.getSelection().toString();}catch(e){return "";}})()'
     try {
       this.webController.runJavaScript(queryScript).then((value: string): void => {
+        if (!current()) return
         this.ctxSelectionText = this.unwrapJavaScriptString(value).trim()
         this.updateContextMenuVisibility()
       }).catch((e: Error): void => {
+        if (!current()) return
         hilog.warn(DOMAIN, TAG, `selection query failed: ${e.message}`)
         this.ctxSelectionText = ''
         this.updateContextMenuVisibility()
@@ -1235,7 +1556,15 @@ export struct WebViewBrowser {
     this.ctxMenuVisible = hasSelection || hasTranslatePage || hasShowOriginal
   }
 
+  private positionBrowserMenu(): void {
+    const maxX = Math.max(0, this.webAreaWidth - this.menuWidth - 6)
+    const maxY = Math.max(0, this.webAreaHeight - this.menuHeight - 6)
+    this.ctxMenuX = Math.min(maxX, Math.max(0, this.anchorX))
+    this.ctxMenuY = Math.min(maxY, Math.max(0, this.anchorY > maxY ? this.anchorY - this.menuHeight : this.anchorY))
+  }
+
   private closeBrowserContextMenu(): void {
+    this.menuRequest++
     this.ctxMenuVisible = false
     this.ctxSelectionText = ''
   }
@@ -1321,13 +1650,6 @@ export struct WebViewBrowser {
     })
   }
 
-  private showToastMessage(message: ResourceStr): void {
-    try {
-      this.getUIContext().getPromptAction().showToast({ message: message })
-    } catch (_e) {
-    }
-  }
-
   @Builder
   private browserContextMenuBuilder() {
     Menu() {
@@ -1368,7 +1690,7 @@ export struct WebViewBrowser {
     Column() {
       Row() {
         Text('\u2190')
-          .fontSize(18)
+          .fontSize(this.ui.heading)
           .fontColor(this.canGoBack ? this.fontPrimary : this.fontDisabled)
           .padding({ left: 8, right: 8, top: 4, bottom: 4 })
           .bindTips($r('app.string.tip_web_back'))
@@ -1376,6 +1698,7 @@ export struct WebViewBrowser {
           .onClick(() => {
             if (this.canGoBack) {
               try {
+                this.cancelPdfNavigation()
                 this.webController.backward()
               } catch (e) {
                 hilog.error(DOMAIN, TAG, `backward failed: ${(e as Error).message}`)
@@ -1384,7 +1707,7 @@ export struct WebViewBrowser {
           })
 
         Text('\u2192')
-          .fontSize(18)
+          .fontSize(this.ui.heading)
           .fontColor(this.canGoForward ? this.fontPrimary : this.fontDisabled)
           .padding({ left: 8, right: 8, top: 4, bottom: 4 })
           .bindTips($r('app.string.tip_web_forward'))
@@ -1392,6 +1715,7 @@ export struct WebViewBrowser {
           .onClick(() => {
             if (this.canGoForward) {
               try {
+                this.cancelPdfNavigation()
                 this.webController.forward()
               } catch (e) {
                 hilog.error(DOMAIN, TAG, `forward failed: ${(e as Error).message}`)
@@ -1400,13 +1724,14 @@ export struct WebViewBrowser {
           })
 
         Text('\u21BB')
-          .fontSize(18)
+          .fontSize(this.ui.heading)
               .fontColor(this.fontPrimary)
           .padding({ left: 8, right: 8, top: 4, bottom: 4 })
           .bindTips($r('app.string.tip_web_refresh'))
           .accessibilityText($r('app.string.tip_web_refresh'))
           .onClick(() => {
             try {
+              this.cancelPdfNavigation()
               this.webController.refresh()
             } catch (e) {
               hilog.error(DOMAIN, TAG, `refresh failed: ${(e as Error).message}`)
@@ -1415,7 +1740,7 @@ export struct WebViewBrowser {
 
         if (this.browserViewportWidth >= 520) {
           TextInput({ text: this.currentUrl, placeholder: $r('app.string.ph_enter_url') ?? '' })
-            .fontSize(13)
+            .fontSize(this.ui.secondary)
             .layoutWeight(1)
             .height(32)
             .borderRadius(6)
@@ -1433,7 +1758,7 @@ export struct WebViewBrowser {
         }
 
         Button(this.isFetchingPdf ? $r('app.string.btn_download') : $r('app.string.btn_import'))
-          .fontSize(13)
+          .fontSize(this.ui.secondary)
           .height(32)
           .padding({ left: 12, right: 12 })
           .backgroundColor(this.isFetchingPdf ? this.fontDisabled : this.brandPrimary)
@@ -1580,6 +1905,7 @@ export struct WebViewBrowser {
              } else {
                // Normal link (CNKI articles etc.): cover this page with the
                // target URL, then dismiss the invisible holder.
+               this.cancelPdfNavigation()
                this.webController.loadUrl(event.targetUrl)
                setTimeout((): void => {
                  try {
@@ -1608,11 +1934,27 @@ export struct WebViewBrowser {
              event.result.handleCancel()
              return true
            })
+            .onOverrideUrlLoading((request: WebResourceRequest): boolean => {
+              if (request.isMainFrame() && request.isRequestGesture() && !request.isRedirect() &&
+                request.getRequestUrl() !== this.fetchPdfUrl) this.cancelPdfNavigation()
+              return false
+            })
+            .onRefreshAccessedHistory((event: OnRefreshAccessedHistoryEvent) => {
+              // Embedded ads and sign-in frames also navigate while the
+              // top-level article is downloading. Only the main frame owns the tab.
+              if (this.disposed || !event || event.isMainFrame === false || !event.url || event.url === this.currentUrl ||
+                this.placeholderEvent(event.url)) return
+              this.currentUrl = event.url
+              if (this.onUrlChanged !== null) this.onUrlChanged(event.url)
+            })
             .onPageBegin((event: OnPageBeginEvent) => {
               if (this.disposed) {
                 return
               }
              this.pageLoadError = false
+             this.messagePortGeneration++
+             this.messagePortSetup = null
+             this.closeMessagePorts()
              // Whole-page translation reset (FR-006, plan.md Decision 7): a
              // new document invalidates the in-page session — bump the
              // generation so in-flight translation loops abort (the JS-side
@@ -1645,7 +1987,7 @@ export struct WebViewBrowser {
             }
           })
             .onPageEnd((event: OnPageEndEvent) => {
-              if (this.disposed) {
+              if (this.disposed || (event && this.placeholderEvent(event.url))) {
                 return
               }
               if (event) {
@@ -1674,6 +2016,9 @@ export struct WebViewBrowser {
               // Clear PDF fetch navigation flag — the page has loaded
               this.isPdfFetchNavigating = false
 
+              // Redirects also replace the document. Bind its port before
+              // startDownload can fail synchronously and fall back to JS.
+              this.messagePortSetup = this.initMessagePorts()
               // === Phase 2 of two-phase PDF download ===
               // After loadUrl() navigates to the PDF URL, WebView may go through
               // multiple page loads: CF challenge → redirect → final CDN PDF.
@@ -1699,17 +2044,7 @@ export struct WebViewBrowser {
                     // Last resort: try JS fetch on the final URL
                     const context2: common.UIAbilityContext | undefined = AppStorage.get<common.UIAbilityContext>('abilityContext')
                     if (context2) {
-                      const hexId2: string = AppStorage.get<string>('fetchPdfHexId') ?? ''
-                      PdfExtractor.extractPdfViaMessagePort(
-                        this.webController, this.pdfFetchBridge,
-                        finalUrl, context2, hexId2, 0, this.h5PortReady
-                      )
-                      this.pdfFetchBridge.onTransferComplete = (relativePath: string, savedHexId: string): void => {
-                        this.completePdfFetch(relativePath, savedHexId)
-                      }
-                      this.pdfFetchBridge.onTransferError = (message: string): void => {
-                        this.failPdfFetch(message)
-                      }
+                      this.fetchPdfViaBridge(finalUrl, context2)
                     } else {
                       this.failPdfFetch(`startDownload failed on redirected URL: ${(e as Error).message}`)
                     }
@@ -1727,9 +2062,6 @@ export struct WebViewBrowser {
 
               this.updateNavigationState()
               this.refreshPageTitle()
-              // Re-initialize WebMessagePort on every page load
-              this.h5PortReady = false
-              this.initMessagePorts()
             })
           .onErrorReceive((event: OnErrorReceiveEvent) => {
             if (this.disposed) {
@@ -1739,10 +2071,18 @@ export struct WebViewBrowser {
               const isMain: boolean = event.request.isMainFrame()
               hilog.error(DOMAIN, TAG, `onErrorReceive: code=${event.error.getErrorCode()}, isMainFrame=${isMain}`)
               if (isMain) {
+                this.cancelPdfNavigation()
                 this.pageLoadError = true
               }
             }
             this.isLoading = false
+          })
+          .onHttpErrorReceive((event: OnHttpErrorReceiveEvent) => {
+            if (!this.disposed && event && event.request.isMainFrame()) {
+              const code: number = event.response.getResponseCode()
+              // A 403 or 503 may still resolve through the page challenge.
+              if (code === 404 || code === 410) this.cancelPdfNavigation()
+            }
           })
           .onSslErrorEventReceive((event: OnSslErrorEventReceiveEvent) => {
             if (event) {
@@ -1769,16 +2109,16 @@ export struct WebViewBrowser {
         if (this.pageLoadError) {
           Column({ space: 10 }) {
             Text($r('app.string.empty_page_load_failed'))
-              .fontSize(18)
+              .fontSize(this.ui.heading)
               .fontWeight(FontWeight.Medium)
           .fontColor(this.fontPrimary)
             Text(this.currentUrl)
-              .fontSize(12)
+              .fontSize(this.ui.caption)
               .fontColor(this.fontSecondary)
               .maxLines(2)
               .textAlign(TextAlign.Center)
             Button($r('app.string.btn_reload'))
-              .fontSize(13)
+              .fontSize(this.ui.secondary)
               .height(32)
               .onClick(() => {
                 this.pageLoadError = false
@@ -1808,6 +2148,13 @@ export struct WebViewBrowser {
             this.browserContextMenuBuilder()
           }
           .position({ x: this.ctxMenuX, y: this.ctxMenuY })
+          .constraintSize({ maxWidth: Math.max(1, this.webAreaWidth - 6),
+            maxHeight: Math.max(1, this.webAreaHeight - 6) })
+          .onAreaChange((_old: Area, area: Area) => {
+            this.menuWidth = Number(area.width)
+            this.menuHeight = Number(area.height)
+            this.positionBrowserMenu()
+          })
           .backgroundColor(this.componentBackground)
           .borderRadius(10)
           .border({ width: 1, color: this.dividerColor })
@@ -1817,6 +2164,11 @@ export struct WebViewBrowser {
       }
       .layoutWeight(1)
       .width('100%')
+      .onAreaChange((_old: Area, area: Area) => {
+        this.webAreaWidth = Number(area.width)
+        this.webAreaHeight = Number(area.height)
+        this.positionBrowserMenu()
+      })
     }
     .width('100%')
     .height('100%')
@@ -1834,6 +2186,7 @@ export struct WebViewBrowser {
       this.pageLoadError = true
       return
     }
+    this.cancelPdfNavigation()
     this.currentUrl = targetUrl
     try {
       this.webController.loadUrl(targetUrl)
@@ -1908,6 +2261,7 @@ export struct WebViewBrowser {
  */
 @CustomDialog
 struct CfChallengePopup {
+  @StorageProp('foldInsets') fold: FoldInsets = new FoldInsets()
   controller?: CustomDialogController
   innerController: webview.WebviewController = new webview.WebviewController()
   /** true = visible CF challenge panel; false = invisible transitional holder. */
@@ -1954,7 +2308,9 @@ struct CfChallengePopup {
         })
     }
     .width(this.fullSize ? '100%' : 1)
-    .height(this.fullSize ? '80%' : 1)
+    .height(this.fullSize ? (this.fold.top || this.fold.bottom ? '100%' : '80%') : 1)
+    .padding({ left: this.fullSize ? this.fold.left : 0, top: this.fullSize ? this.fold.top : 0,
+      right: this.fullSize ? this.fold.right : 0, bottom: this.fullSize ? this.fold.bottom : 0 })
     .opacity(this.fullSize ? 1 : 0)
     .backgroundColor(Color.Transparent)
   }

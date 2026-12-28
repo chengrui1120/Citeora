@@ -230,7 +230,7 @@ export class HtmlMetaParser {
     }
     const bookTitle: string = metaMap['citation_book_title'] ?? ''
     if (bookTitle.length > 0) {
-      return 'bookSection'
+      return 'bookChapter'
     }
     const confTitle: string = metaMap['citation_conference_title'] ?? ''
     if (confTitle.length > 0) {

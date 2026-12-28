@@ -4,6 +4,7 @@ export class AiChat {
   articleId: number = 0
   title: string = ''
   model: string = ''
+  sourceId: string = ''
   createdAt: number = 0
   updatedAt: number = 0
 
@@ -13,6 +14,7 @@ export class AiChat {
     copy.articleId = this.articleId
     copy.title = this.title
     copy.model = this.model
+    copy.sourceId = this.sourceId
     copy.createdAt = this.createdAt
     copy.updatedAt = this.updatedAt
     return copy

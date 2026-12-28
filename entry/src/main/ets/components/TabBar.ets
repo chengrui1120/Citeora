@@ -1,8 +1,10 @@
+import { LayoutMetrics } from '../utils/LayoutMetrics'
 import { WorkspaceTab } from '../model/WorkspaceTab'
 import { TabManager } from '../services/TabManager'
 
 @Component
 export struct TabBar {
+  @StorageProp('layoutMetrics') ui: LayoutMetrics = new LayoutMetrics()
   @StorageLink('themeBrandPrimary') brandPrimary: string = ''
   @StorageLink('themeFontSecondary') fontSecondary: string = ''
   @StorageLink('themeFontAccent') fontAccent: string = ''
@@ -40,7 +42,7 @@ export struct TabBar {
                 .fontColor([this.activeId === tab.id ? this.brandPrimary : this.fontSecondary])
 
               Text(tab.label)
-                .fontSize(12)
+                .fontSize(this.ui.caption)
                 .fontColor(this.activeId === tab.id ? this.fontAccent : this.fontPrimary)
                 .maxLines(1)
                 .textOverflow({ overflow: TextOverflow.Ellipsis })

@@ -7,7 +7,23 @@ const TAG: string = 'DoiService'
 const CROSSREF_API: string = 'https://api.crossref.org/works/'
 
 export class DoiService {
+  private static workType(value: string, genre: string): string {
+    if (value === 'thesis' || value === 'dissertation') {
+      return /master|硕士/i.test(genre) ? 'mastersthesis' :
+        /ph\.?\s?d|doctoral|博士/i.test(genre) ? 'thesis' : 'unclassifiedThesis'
+    }
+    if (value === 'posted-content') return 'preprint'
+    if (value === 'book-chapter' || value === 'book-section' || value === 'book-part') return 'bookChapter'
+    if (value.includes('proceedings') || value.includes('conference')) return 'conferencePaper'
+    if (value.includes('book') || value === 'monograph') return 'book'
+    const kind = LiteratureItem.canonicalType(value)
+    if (['journalArticle', 'bookChapter', 'webpage', 'report', 'patent', 'standard', 'dataset', 'software',
+      'preprint'].includes(kind)) return kind
+    return 'misc'
+  }
+
   static async fetchMetadataByDoi(doi: string): Promise<LiteratureItem | null> {
+    doi = doi.trim().replace(/^(?:doi:\s*|https?:\/\/(?:dx\.)?doi\.org\/)/i, '').trim()
     if (doi.length === 0) {
       return null
     }
@@ -88,14 +104,13 @@ export class DoiService {
       article.publisher = (message['publisher'] as string) ?? ''
 
       const typeStr: string = (message['type'] as string) ?? ''
-      if (typeStr.indexOf('journal-article') >= 0) {
-        article.itemType = 'journalArticle'
-      } else if (typeStr.indexOf('proceedings') >= 0 || typeStr.indexOf('conference') >= 0) {
-        article.itemType = 'conferencePaper'
-      } else if (typeStr.indexOf('book') >= 0) {
-        article.itemType = 'book'
-      } else if (typeStr.indexOf('dissertation') >= 0) {
-        article.itemType = 'thesis'
+      article.itemType = DoiService.workType(typeStr, String(message['degree'] ?? ''))
+      article.place = String(message['publisher-location'] ?? '')
+      article.edition = String(message['edition-number'] ?? '')
+      const event = message['event'] as Record<string, Object>
+      if (event) {
+        article.conference = String(event['name'] ?? '')
+        article.place = String(event['location'] ?? article.place)
       }
 
       const linkArr: Object[] = message['link'] as Object[]
@@ -201,15 +216,10 @@ export class DoiService {
       article.publisher = (obj['publisher'] as string) ?? ''
 
       const cslType: string = (obj['type'] as string) ?? ''
-      if (cslType.indexOf('article-journal') >= 0) {
-        article.itemType = 'journalArticle'
-      } else if (cslType.indexOf('paper-conference') >= 0) {
-        article.itemType = 'conferencePaper'
-      } else if (cslType.indexOf('book') >= 0) {
-        article.itemType = 'book'
-      } else if (cslType.indexOf('thesis') >= 0) {
-        article.itemType = 'thesis'
-      }
+      article.itemType = DoiService.workType(cslType, String(obj['genre'] ?? ''))
+      article.conference = String(obj['event-title'] ?? obj['event'] ?? '')
+      article.place = String(obj['event-place'] ?? obj['publisher-place'] ?? '')
+      article.edition = String(obj['edition'] ?? '')
 
       const linkObj: Record<string, Object> = obj['link'] as Record<string, Object>
       if (linkObj !== null && linkObj !== undefined) {
@@ -262,7 +272,10 @@ export class DoiService {
     if (merged.link.length === 0 && crossref.link.length > 0) {
       merged.link = crossref.link
     }
-    if (merged.itemType.length === 0 && crossref.itemType.length > 0) {
+    if (!merged.place) merged.place = crossref.place
+    if (!merged.edition) merged.edition = crossref.edition
+    if (!merged.conference) merged.conference = crossref.conference
+    if ((!merged.itemType || merged.itemType === 'misc') && crossref.itemType.length > 0) {
       merged.itemType = crossref.itemType
     }
     if (merged.volume.length === 0 && crossref.volume.length > 0) {
@@ -375,22 +388,25 @@ export class DoiService {
     if (items === null || items === undefined) {
       return ''
     }
+    let match: string = ''
     for (let index: number = 0; index < items.length; index++) {
       const candidate: Record<string, Object> = items[index] as Record<string, Object>
       const titles: Object[] = candidate['title'] as Object[]
       const candidateTitle: string = titles !== null && titles !== undefined && titles.length > 0 ?
         titles[0] as string : ''
       if (DoiService.normalizeTitleForMatch(candidateTitle) === expected) {
-        const doi: string = (candidate['DOI'] as string) ?? ''
-        hilog.info(DOMAIN, TAG, `searchDoiByExactTitle: exact match ${doi}`)
-        return doi
+        const doi: string = ((candidate['DOI'] as string) ?? '').trim()
+        if (!doi || (match && match.toLowerCase() !== doi.toLowerCase())) return ''
+        match = doi
       }
     }
-    return ''
+    return match
   }
 
   private static normalizeTitleForMatch(title: string): string {
-    return title.toLowerCase().replace(/[^a-z0-9]+/g, '')
+    // Retain all scripts, digits and symbols (including math operators).
+    // Dropping non-ASCII text can collapse unrelated papers to one title.
+    return title.normalize('NFC').trim().toLowerCase().replace(/\s+/g, ' ')
   }
 
   /**

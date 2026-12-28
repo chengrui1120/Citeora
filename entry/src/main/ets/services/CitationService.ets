@@ -13,6 +13,41 @@ import { JournalAbbrevService } from './JournalAbbrevService'
  * structured author formatting.
  */
 export class CitationService {
+  private static doi(value: string): string {
+    return value.trim().replace(/^(?:(?:doi:\s*|https?:\/\/(?:dx\.)?doi\.org\/)\s*)+/i, '')
+  }
+
+  private static citationType(article: LiteratureItem): string {
+    const kind = LiteratureItem.canonicalType(article.itemType)
+    if (kind === 'mastersthesis' || kind === 'unclassifiedThesis') return 'thesis'
+    return kind === 'online' ? 'webpage' : kind
+  }
+
+  private static sentence(value: string, punctuation: string = '.'): string {
+    const prose: string = value.trimEnd()
+    if (punctuation === ',' && prose.endsWith(',')) return prose
+    return prose.length === 0 || /[.?!\u3002\uff01\uff1f]["'\u2019\u201d]?$/.test(prose) ? prose : prose + punctuation
+  }
+
+  // Only use on prose ending with an optional field separator. Never
+  // rewrite punctuation inside titles, identifiers or serialized records.
+  private static finishOptionalFields(value: string): string {
+    return /[,;]$/.test(value) ? CitationService.sentence(value.slice(0, -1).trim()) : value
+  }
+
+  private static joinSentences(parts: string[]): string {
+    const sentences: string[] = []
+    for (let i: number = 0; i < parts.length; i++) {
+      const value: string = parts[i].trim()
+      if (value.length > 0) sentences.push(CitationService.sentence(value))
+    }
+    return sentences.join(' ')
+  }
+
+  private static volumeIssue(article: LiteratureItem): string {
+    return article.volume + (article.issue.length > 0 ? '(' + article.issue + ')' : '')
+  }
+
 
   // ════════════════════════════════════════════════════════════
   //  A) BIBLIOGRAPHIC DATA SERIALIZERS
@@ -20,9 +55,12 @@ export class CitationService {
 
   // ── BibTeX ──────────────────────────────────────────────
   static toBibtex(article: LiteratureItem, useAbbrev: boolean = false): string {
-    const key: string = CitationService.makeCiteKey(article)
+    const key: string = article.bibKey && LiteratureItem.validBibKey(article.bibKey) ?
+      article.bibKey : CitationService.makeCiteKey(article)
     const lines: string[] = []
-    const entryType: string = CitationService.bibtexEntryType(article.itemType)
+    const kind = LiteratureItem.canonicalType(article.itemType)
+    const entryType: string = kind === 'mastersthesis' || kind === 'online' ? kind :
+      kind === 'unclassifiedThesis' ? 'thesis' : CitationService.bibtexEntryType(kind)
     lines.push('@' + entryType + '{' + key + ',')
 
     // Author
@@ -37,13 +75,24 @@ export class CitationService {
       lines.push('  title = {{' + CitationService.escapeBibtex(article.title) + '}},')
     }
 
+    if (article.place) lines.push('  address = {' + CitationService.escapeBibtex(article.place) + '},')
+    if (article.edition) lines.push('  edition = {' + CitationService.escapeBibtex(article.edition) + '},')
+    if (article.accessDate) lines.push('  urldate = {' + CitationService.escapeBibtex(article.accessDate) + '},')
+
     // Booktitle or Journal depending on type
-    if (article.itemType === 'conferencePaper' || article.itemType === 'bookChapter') {
-      const booktitle: string = article.conference.length > 0 ? article.conference : article.publication
+    if (CitationService.citationType(article) === 'conferencePaper' || CitationService.citationType(article) === 'bookChapter') {
+      const booktitle: string = article.publication || article.conference
       if (booktitle.length > 0) {
         lines.push('  booktitle = {' + CitationService.escapeBibtex(booktitle) + '},')
       }
-    } else if (article.itemType === 'book') {
+      if (CitationService.citationType(article) === 'conferencePaper' && article.conference && article.conference !== booktitle) {
+        lines.push('  eventtitle = {' + CitationService.escapeBibtex(article.conference) + '},')
+      }
+    } else if (CitationService.citationType(article) === 'patent' || CitationService.citationType(article) === 'standard') {
+      if (article.publication) {
+        lines.push('  number = {' + CitationService.escapeBibtex(article.publication) + '},')
+      }
+    } else if (CitationService.citationType(article) === 'book' || CitationService.citationType(article) === 'thesis') {
       // Book doesn't have journal
     } else {
       if (article.publication.length > 0) {
@@ -56,36 +105,37 @@ export class CitationService {
       lines.push('  year = {' + article.year.toString() + '},')
     }
     if (article.volume.length > 0) {
-      lines.push('  volume = {' + article.volume + '},')
+      lines.push('  volume = {' + CitationService.escapeBibtex(article.volume) + '},')
     }
-    if (article.issue.length > 0) {
-      lines.push('  number = {' + article.issue + '},')
+    if (article.issue.length > 0 && !(article.publication && ['patent', 'standard'].includes(entryType))) {
+      lines.push('  number = {' + CitationService.escapeBibtex(article.issue) + '},')
     }
     if (article.pages.length > 0) {
-      lines.push('  pages = {' + CitationService.bibtexPages(article.pages) + '},')
+      lines.push('  pages = {' + CitationService.escapeBibtex(CitationService.bibtexPages(article.pages)) + '},')
     }
     if (article.publisher.length > 0) {
       lines.push('  publisher = {' + CitationService.escapeBibtex(article.publisher) + '},')
     }
-    if (article.itemType === 'thesis') {
+    if (CitationService.citationType(article) === 'thesis') {
       const school: string = article.publisher.length > 0 ? article.publisher : article.publication
       if (school.length > 0) {
         lines.push('  school = {' + CitationService.escapeBibtex(school) + '},')
       }
-      const thesisType: string = 'Ph.D. thesis'
+      const thesisType: string = kind === 'mastersthesis' ? "Master's thesis" :
+        kind === 'unclassifiedThesis' ? 'Thesis' : 'Ph.D. thesis'
       lines.push('  type = {' + thesisType + '},')
     }
-    if (article.itemType === 'report') {
+    if (CitationService.citationType(article) === 'report') {
       const institution: string = article.publisher.length > 0 ? article.publisher : article.publication
       if (institution.length > 0) {
         lines.push('  institution = {' + CitationService.escapeBibtex(institution) + '},')
       }
     }
     if (article.doi.length > 0) {
-      lines.push('  doi = {' + article.doi + '},')
+      lines.push('  doi = {' + CitationService.escapeBibtex(CitationService.doi(article.doi), true) + '},')
     }
     if (article.link.length > 0) {
-      lines.push('  url = {' + article.link + '},')
+      lines.push('  url = {' + CitationService.escapeBibtex(article.link, true) + '},')
     }
     if (article.keywords.length > 0) {
       lines.push('  keywords = {' + CitationService.escapeBibtex(article.keywords) + '},')
@@ -100,8 +150,13 @@ export class CitationService {
   // ── RIS ─────────────────────────────────────────────────
   static toRis(article: LiteratureItem, useAbbrev: boolean = false): string {
     const lines: string[] = []
-    const ty: string = CitationService.risType(article.itemType)
+    const ty: string = CitationService.risType(CitationService.citationType(article))
     lines.push('TY  - ' + ty)
+    if (article.place) lines.push('CY  - ' + article.place)
+    if (article.edition) lines.push('ET  - ' + article.edition)
+    if (article.accessDate) lines.push('Y2  - ' + article.accessDate)
+    if (LiteratureItem.canonicalType(article.itemType) === 'mastersthesis') lines.push("M3  - Master's thesis")
+    else if (LiteratureItem.canonicalType(article.itemType) === 'thesis') lines.push('M3  - Ph.D. thesis')
 
     // Authors — each as separate AU line
     if (article.author.length > 0) {
@@ -117,12 +172,11 @@ export class CitationService {
       lines.push('TI  - ' + article.title)
     }
     if (article.publication.length > 0) {
-      if (article.itemType === 'book') {
-        lines.push('TI  - ' + article.publication) // Book series title
-      } else if (article.itemType === 'conferencePaper') {
-        // Use conference name if available, otherwise publication name
-        const confName: string = article.conference.length > 0 ? article.conference : article.publication
-        lines.push('T2  - ' + confName)
+      if (CitationService.citationType(article) === 'book') {
+        lines.push('T2  - ' + article.publication) // Book series title
+      } else if (CitationService.citationType(article) === 'conferencePaper') {
+        lines.push('T2  - ' + article.publication)
+        if (article.conference && article.conference !== article.publication) lines.push('T3  - ' + article.conference)
       } else {
         const journalName: string = useAbbrev ? CitationService.abbreviateJournal(article.publication) : article.publication
         lines.push('JO  - ' + journalName)
@@ -130,7 +184,7 @@ export class CitationService {
           lines.push('JF  - ' + article.publication)
         }
       }
-    } else if (article.conference.length > 0 && article.itemType === 'conferencePaper') {
+    } else if (article.conference.length > 0 && CitationService.citationType(article) === 'conferencePaper') {
       // Conference name exists but publication is empty
       lines.push('T2  - ' + article.conference)
     }
@@ -163,7 +217,7 @@ export class CitationService {
       lines.push('PB  - ' + article.publisher)
     }
     if (article.doi.length > 0) {
-      lines.push('DO  - ' + article.doi)
+      lines.push('DO  - ' + CitationService.doi(article.doi))
     }
     if (article.keywords.length > 0) {
       const kws: string[] = article.keywords.split(new RegExp('[;,]'))
@@ -181,16 +235,23 @@ export class CitationService {
       lines.push('UR  - ' + article.link)
     }
     lines.push('ER  - ')
-    return lines.join('\r\n')
+    return lines.map((line: string) => line.replace(/[\r\n]+/g, ' ')).join('\r\n')
   }
 
   // ── EndNote XML ─────────────────────────────────────────
   static toEndnoteXml(article: LiteratureItem, useAbbrev: boolean = false): string {
-    const refType: string = CitationService.endnoteRefType(article.itemType)
-    const refNum: string = CitationService.endnoteRefNum(article.itemType)
+    const refType: string = CitationService.endnoteRefType(CitationService.citationType(article))
+    const refNum: string = CitationService.endnoteRefNum(CitationService.citationType(article))
     const lines: string[] = []
     lines.push('    <record>')
     lines.push('      <ref-type name="' + refType + '">' + refNum + '</ref-type>')
+    if (LiteratureItem.canonicalType(article.itemType) === 'mastersthesis') lines.push("      <type-of-work>Master's thesis</type-of-work>")
+    else if (LiteratureItem.canonicalType(article.itemType) === 'thesis') lines.push('      <type-of-work>Ph.D. thesis</type-of-work>')
+    else if (LiteratureItem.canonicalType(article.itemType) === 'bookChapter') lines.push('      <type-of-work>Book Chapter</type-of-work>')
+
+    if (article.place) lines.push('      <pub-location>' + CitationService.escapeXml(article.place) + '</pub-location>')
+    if (article.edition) lines.push('      <edition>' + CitationService.escapeXml(article.edition) + '</edition>')
+    if (article.accessDate) lines.push('      <access-date>' + CitationService.escapeXml(article.accessDate) + '</access-date>')
 
     // Authors in <contributors><authors><author> structure
     if (article.author.length > 0) {
@@ -207,21 +268,19 @@ export class CitationService {
       }
     }
 
+    lines.push('      <titles>')
     if (article.title.length > 0) {
-      lines.push('      <title>' + CitationService.escapeXml(article.title) + '</title>')
+      lines.push('        <title>' + CitationService.escapeXml(article.title) + '</title>')
     }
-
-    // Journal or secondary-title based on type
-    if (article.itemType === 'book' || article.itemType === 'bookChapter') {
-      if (article.publication.length > 0) {
-        lines.push('      <secondary-title>' + CitationService.escapeXml(article.publication) + '</secondary-title>')
-      }
-    } else if (article.itemType === 'conferencePaper') {
-      const confName: string = article.conference.length > 0 ? article.conference : article.publication
-      if (confName.length > 0) {
-        lines.push('      <secondary-title>' + CitationService.escapeXml(confName) + '</secondary-title>')
-      }
-    } else {
+    const category = CitationService.citationType(article)
+    const secondary = category === 'conferencePaper' ? article.publication || article.conference :
+      (category === 'bookChapter' || category === 'book' ? article.publication : '')
+    if (secondary) lines.push('        <secondary-title>' + CitationService.escapeXml(secondary) + '</secondary-title>')
+    lines.push('      </titles>')
+    if (category === 'conferencePaper' && article.conference) {
+      lines.push('      <conference-name>' + CitationService.escapeXml(article.conference) + '</conference-name>')
+    }
+    if (!secondary) {
       if (article.publication.length > 0) {
         const journalName: string = useAbbrev ? CitationService.abbreviateJournal(article.publication) : article.publication
         lines.push('      <periodical><full-title>' + CitationService.escapeXml(journalName) + '</full-title></periodical>')
@@ -241,41 +300,73 @@ export class CitationService {
       lines.push('      <pages>' + CitationService.escapeXml(article.pages) + '</pages>')
     }
     if (article.year > 0) {
-      lines.push('      <year>' + article.year.toString() + '</year>')
+      lines.push('      <dates><year>' + article.year.toString() + '</year></dates>')
     }
     if (article.publisher.length > 0) {
       lines.push('      <publisher>' + CitationService.escapeXml(article.publisher) + '</publisher>')
     }
     if (article.doi.length > 0) {
-      lines.push('      <doi>' + CitationService.escapeXml(article.doi) + '</doi>')
+      lines.push('      <electronic-resource-num>' + CitationService.escapeXml(CitationService.doi(article.doi)) +
+        '</electronic-resource-num>')
     }
-    // Keywords as individual <keyword> elements
     if (article.keywords.length > 0) {
+      lines.push('      <keywords>')
       const kws: string[] = article.keywords.split(new RegExp('[;,]'))
       for (let i: number = 0; i < kws.length; i++) {
         const kw: string = kws[i].trim()
         if (kw.length > 0) {
-          lines.push('      <keyword>' + CitationService.escapeXml(kw) + '</keyword>')
+          lines.push('        <keyword>' + CitationService.escapeXml(kw) + '</keyword>')
         }
       }
+      lines.push('      </keywords>')
     }
     if (article.summary.length > 0) {
       lines.push('      <abstract>' + CitationService.escapeXml(article.summary) + '</abstract>')
     }
     if (article.link.length > 0) {
-      lines.push('      <url>' + CitationService.escapeXml(article.link) + '</url>')
+      lines.push('      <urls><web-urls><url>' + CitationService.escapeXml(article.link) + '</url></web-urls></urls>')
     }
     lines.push('    </record>')
     return lines.join('\n')
   }
 
   // ── CSL JSON ──────────────────────────────────────────────
-  static toCslJson(article: LiteratureItem, useAbbrev: boolean = false): string {
-    const cslId: string = CitationService.makeCiteKey(article)
+  // Keep the original CSL identifiers when unique. When several works have the
+  // same author/year/title prefix, qualify *all* of them by stable library ID.
+  // Reserve the original names first so a generated suffix cannot alias one.
+  static cslIds(articles: LiteratureItem[]): string[] {
+    const names = articles.map((item: LiteratureItem): string => CitationService.makeCiteKey(item))
+    const used: Set<string> = new Set<string>()
+    const repeated: Set<string> = new Set<string>()
+    for (const name of names) {
+      if (used.has(name)) repeated.add(name)
+      used.add(name)
+    }
+    for (let i: number = 0; i < names.length; i++) {
+      if (!repeated.has(names[i])) continue
+      const base: string = names[i] + '-' + (articles[i].id > 0 ? articles[i].id : i + 1).toString()
+      let id: string = base
+      if (used.has(id)) id += '-' + (i + 1).toString()
+      while (used.has(id)) id += '-'
+      names[i] = id
+      used.add(id)
+    }
+    return names
+  }
+
+  static toCslJson(article: LiteratureItem, useAbbrev: boolean = false, id: string = ''): string {
+    const cslId: string = id || CitationService.makeCiteKey(article)
     const fields: string[] = []
 
-    fields.push('  "type": "' + CitationService.cslType(article.itemType) + '"')
+    fields.push('  "type": "' + CitationService.cslType(CitationService.citationType(article)) + '"')
     fields.push('  "id": "' + CitationService.escapeJson(cslId) + '"')
+    if (CitationService.citationType(article) === 'preprint') fields.push('  "genre": "Preprint"')
+    if (LiteratureItem.canonicalType(article.itemType) === 'mastersthesis') fields.push('  "genre": "Master\'s thesis"')
+    else if (LiteratureItem.canonicalType(article.itemType) === 'thesis') fields.push('  "genre": "Ph.D. thesis"')
+    if (article.place) fields.push('  "publisher-place": "' + CitationService.escapeJson(article.place) + '"')
+    if (article.edition) fields.push('  "edition": "' + CitationService.escapeJson(article.edition) + '"')
+    if (article.accessDate) fields.push('  "accessed": {"literal": "' + CitationService.escapeJson(article.accessDate) + '"}')
+    if (article.conference) fields.push('  "event-title": "' + CitationService.escapeJson(article.conference) + '"')
 
     // Author
     if (article.author.length > 0) {
@@ -326,7 +417,7 @@ export class CitationService {
         }
       }
     }
-    if (article.year > 0) {
+    if (Number.isFinite(article.year) && article.year > 0) {
       fields.push('  "issued": {"date-parts": [[' + article.year.toString() + ']]}')
     }
     if (article.volume.length > 0) {
@@ -341,7 +432,7 @@ export class CitationService {
       fields.push('  "page": "' + CitationService.escapeJson(cslPages) + '"')
     }
     if (article.doi.length > 0) {
-      fields.push('  "DOI": "' + CitationService.escapeJson(article.doi) + '"')
+      fields.push('  "DOI": "' + CitationService.escapeJson(CitationService.doi(article.doi)) + '"')
     }
     if (article.publisher.length > 0) {
       fields.push('  "publisher": "' + CitationService.escapeJson(article.publisher) + '"')
@@ -362,7 +453,7 @@ export class CitationService {
   // ── Refer/BibIX ──────────────────────────────────────────
   static toRefer(article: LiteratureItem, useAbbrev: boolean = false): string {
     const lines: string[] = []
-    lines.push('%0 ' + CitationService.referType(article.itemType))
+    lines.push('%0 ' + CitationService.referType(CitationService.citationType(article)))
 
     if (article.author.length > 0) {
       const authors: AuthorName[] = AuthorName.parseAuthors(article.author)
@@ -384,7 +475,7 @@ export class CitationService {
     if (article.volume.length > 0) { lines.push('%V ' + article.volume) }
     if (article.issue.length > 0) { lines.push('%N ' + article.issue) }
     if (article.pages.length > 0) { lines.push('%P ' + article.pages) }
-    if (article.doi.length > 0) { lines.push('%R ' + article.doi) }
+    if (article.doi.length > 0) { lines.push('%R ' + CitationService.doi(article.doi)) }
     if (article.publisher.length > 0) { lines.push('%I ' + article.publisher) }
     if (article.summary.length > 0) { lines.push('%X ' + article.summary) }
     if (article.keywords.length > 0) {
@@ -404,7 +495,7 @@ export class CitationService {
   // ── RefWorks Tagged ──────────────────────────────────────
   static toRefWorks(article: LiteratureItem, useAbbrev: boolean = false): string {
     const lines: string[] = []
-    lines.push('RT ' + CitationService.refWorksType(article.itemType))
+    lines.push('RT ' + CitationService.refWorksType(CitationService.citationType(article)))
     lines.push('SR Electronic(1)')
 
     if (article.author.length > 0) {
@@ -437,7 +528,7 @@ export class CitationService {
         lines.push('SP ' + article.pages)
       }
     }
-    if (article.doi.length > 0) { lines.push('DO ' + article.doi) }
+    if (article.doi.length > 0) { lines.push('DO ' + CitationService.doi(article.doi)) }
     if (article.publisher.length > 0) { lines.push('PB ' + article.publisher) }
     if (article.summary.length > 0) { lines.push('AB ' + article.summary) }
     if (article.keywords.length > 0) {
@@ -458,7 +549,7 @@ export class CitationService {
   static toMods(article: LiteratureItem, useAbbrev: boolean = false): string {
     let xml: string = '<mods version="3.7">\n'
     xml += '  <typeOfResource>text</typeOfResource>\n'
-    xml += '  <genre authority="local">' + CitationService.escapeXml(article.itemType) + '</genre>\n'
+    xml += '  <genre authority="local">' + CitationService.escapeXml(CitationService.citationType(article)) + '</genre>\n'
 
     if (article.title.length > 0) {
       xml += '  <titleInfo>\n    <title>' + CitationService.escapeXml(article.title) + '</title>\n  </titleInfo>\n'
@@ -503,7 +594,7 @@ export class CitationService {
       xml += '  </relatedItem>\n'
     }
 
-    if (article.doi.length > 0) { xml += '  <identifier type="doi">' + CitationService.escapeXml(article.doi) + '</identifier>\n' }
+    if (article.doi.length > 0) { xml += '  <identifier type="doi">' + CitationService.escapeXml(CitationService.doi(article.doi)) + '</identifier>\n' }
     if (article.link.length > 0) { xml += '  <identifier type="uri">' + CitationService.escapeXml(article.link) + '</identifier>\n' }
     if (article.summary.length > 0) { xml += '  <abstract>' + CitationService.escapeXml(article.summary) + '</abstract>\n' }
     if (article.keywords.length > 0) {
@@ -527,7 +618,7 @@ export class CitationService {
     params.push('rft_val_fmt=' + encodeURIComponent('info:ofi/fmt:kev:mtx:journal'))
     params.push('rfr_id=' + encodeURIComponent('info:sid/zotero.org:1'))
 
-    const genre: string = (article.itemType === 'book' || article.itemType === 'bookChapter')
+    const genre: string = (CitationService.citationType(article) === 'book' || CitationService.citationType(article) === 'bookChapter')
       ? 'book' : 'article'
     params.push('rft.genre=' + genre)
 
@@ -550,7 +641,7 @@ export class CitationService {
     if (article.volume.length > 0) { params.push('rft.volume=' + encodeURIComponent(article.volume)) }
     if (article.issue.length > 0) { params.push('rft.issue=' + encodeURIComponent(article.issue)) }
     if (article.pages.length > 0) { params.push('rft.pages=' + encodeURIComponent(article.pages)) }
-    if (article.doi.length > 0) { params.push('rft_id=' + encodeURIComponent('info:doi/' + article.doi)) }
+    if (article.doi.length > 0) { params.push('rft_id=' + encodeURIComponent('info:doi/' + CitationService.doi(article.doi))) }
     if (article.link.length > 0) { params.push('rft_id=' + encodeURIComponent(article.link)) }
 
     const ctx: string = params.join('&')
@@ -582,15 +673,19 @@ export class CitationService {
       authorStr = authors[0].family + ', ' + AuthorName.getInitials(authors[0].given, true, true) + ', et al.'
     }
 
-    const year: string = article.year > 0 ? '(' + article.year.toString() + ')' : ''
-    const title: string = article.title.length > 0 ? ' ' + article.title + '.' : ''
-    const journal: string = article.publication.length > 0 ? ' ' + article.publication + ',' : ''
-    const vol: string = article.volume.length > 0 ? ' ' + article.volume : ''
-    const issue: string = article.issue.length > 0 ? '(' + article.issue + ')' : ''
-    const pages: string = article.pages.length > 0 ? ', ' + article.pages : ''
-    const doi: string = article.doi.length > 0 ? ' https://doi.org/' + article.doi : ''
-
-    return num + authorStr + ' ' + year + title + journal + vol + issue + pages + '.' + doi
+    const parts: string[] = []
+    if (authorStr.length > 0) parts.push(authorStr.trim().replace(/,$/, ''))
+    if (article.year > 0) parts.push('(' + article.year.toString() + ')')
+    if (article.title.length > 0) parts.push(CitationService.sentence(article.title))
+    const source: string[] = []
+    if (article.publication.length > 0) source.push(article.publication)
+    const volume: string = CitationService.volumeIssue(article)
+    if (volume.length > 0) source.push(volume)
+    if (article.pages.length > 0) source.push(article.pages)
+    if (source.length > 0) parts.push(CitationService.sentence(source.join(', ')))
+    if (article.doi.length > 0) parts.push('https://doi.org/' + CitationService.doi(article.doi))
+    else if (article.link.length > 0) parts.push(article.link)
+    return num + parts.join(' ')
   }
 
   /**
@@ -606,7 +701,7 @@ export class CitationService {
 
   // ── APA 7th Edition ─────────────────────────────────────
   static toApa(article: LiteratureItem): string {
-    const type: string = article.itemType
+    const type: string = CitationService.citationType(article)
     if (type === 'book') {
       return CitationService.apaBook(article)
     }
@@ -630,12 +725,12 @@ export class CitationService {
   }
 
   static toApaHtml(article: LiteratureItem): string {
-    return CitationService.toApa(article)
+    return CitationService.htmlReference(article, CitationService.toApa(article), 1)
   }
 
   // ── MLA 9th Edition ─────────────────────────────────────
   static toMla(article: LiteratureItem): string {
-    const type: string = article.itemType
+    const type: string = CitationService.citationType(article)
     if (type === 'book') {
       return CitationService.mlaBook(article)
     }
@@ -652,12 +747,12 @@ export class CitationService {
   }
 
   static toMlaHtml(article: LiteratureItem): string {
-    return CitationService.toMla(article)
+    return CitationService.htmlReference(article, CitationService.toMla(article), 2)
   }
 
   // ── Chicago 17th Edition ────────────────────────────────
   static toChicago(article: LiteratureItem): string {
-    const type: string = article.itemType
+    const type: string = CitationService.citationType(article)
     if (type === 'book') {
       return CitationService.chicagoBook(article)
     }
@@ -677,12 +772,12 @@ export class CitationService {
   }
 
   static toChicagoHtml(article: LiteratureItem): string {
-    return CitationService.toChicago(article)
+    return CitationService.htmlReference(article, CitationService.toChicago(article), 3)
   }
 
   // ── Harvard ─────────────────────────────────────────────
   static toHarvard(article: LiteratureItem): string {
-    const type: string = article.itemType
+    const type: string = CitationService.citationType(article)
     if (type === 'book') {
       return CitationService.harvardBook(article)
     }
@@ -699,12 +794,12 @@ export class CitationService {
   }
 
   static toHarvardHtml(article: LiteratureItem): string {
-    return CitationService.toHarvard(article)
+    return CitationService.htmlReference(article, CitationService.toHarvard(article), 4)
   }
 
   // ── Vancouver / ICMJE ───────────────────────────────────
   static toVancouver(article: LiteratureItem): string {
-    const type: string = article.itemType
+    const type: string = CitationService.citationType(article)
     if (type === 'book') {
       return CitationService.vancouverBook(article)
     }
@@ -724,7 +819,7 @@ export class CitationService {
   }
 
   static toVancouverHtml(article: LiteratureItem): string {
-    return CitationService.toVancouver(article)
+    return CitationService.htmlReference(article, CitationService.toVancouver(article), 5)
   }
 
   // ── IEEE ────────────────────────────────────────────────
@@ -733,7 +828,7 @@ export class CitationService {
   }
 
   static toIeeeWithIndex(article: LiteratureItem, index: number): string {
-    const type: string = article.itemType
+    const type: string = CitationService.citationType(article)
     let prefix: string = ''
     if (index >= 0) {
       prefix = '[' + (index + 1).toString() + '] '
@@ -756,12 +851,12 @@ export class CitationService {
   }
 
   static toIeeeHtml(article: LiteratureItem): string {
-    return CitationService.toIeee(article)
+    return CitationService.htmlReference(article, CitationService.toIeee(article), 6)
   }
 
   // ── ACS ─────────────────────────────────────────────────
   static toAcs(article: LiteratureItem): string {
-    const type: string = article.itemType
+    const type: string = CitationService.citationType(article)
     if (type === 'book') {
       return CitationService.acsBook(article)
     }
@@ -775,12 +870,12 @@ export class CitationService {
   }
 
   static toAcsHtml(article: LiteratureItem): string {
-    return CitationService.toAcs(article)
+    return CitationService.htmlReference(article, CitationService.toAcs(article), 7)
   }
 
   // ── GB/T 7714-2015 ─────────────────────────────────────
   static toGbt7714(article: LiteratureItem): string {
-    const type: string = article.itemType
+    const type: string = CitationService.citationType(article)
     const isOnline: boolean = article.link.length > 0
     if (type === 'book') {
       return CitationService.gbtBook(article, isOnline)
@@ -819,8 +914,9 @@ export class CitationService {
 
   static formatArticles(articles: Array<LiteratureItem>, formatIndex: number, useAbbrev: boolean = false): string {
     const parts: string[] = []
+    const ids: string[] = formatIndex === 11 ? CitationService.cslIds(articles) : []
     for (let i: number = 0; i < articles.length; i++) {
-      const formatted: string = CitationService.formatSingle(articles[i], formatIndex, i, useAbbrev)
+      const formatted: string = CitationService.formatSingle(articles[i], formatIndex, i, useAbbrev, ids[i] ?? '')
       parts.push(formatted)
     }
     if (formatIndex === 0 || formatIndex === 9 || formatIndex === 12 || formatIndex === 13) {
@@ -848,7 +944,48 @@ export class CitationService {
   }
 
   static formatArticlesHtml(articles: Array<LiteratureItem>, formatIndex: number, useAbbrev: boolean = false): string {
-    return CitationService.formatArticles(articles, formatIndex, useAbbrev)
+    if (formatIndex === 0 || (formatIndex >= 9 && formatIndex <= 15)) {
+      return '<pre>' + CitationService.escapeXml(CitationService.formatArticles(articles, formatIndex, useAbbrev)) + '</pre>'
+    }
+    const parts: string[] = []
+    for (let i: number = 0; i < articles.length; i++) {
+      const item = articles[i]
+      const text = CitationService.formatSingle(item, formatIndex, i, useAbbrev)
+      parts.push(CitationService.htmlReference(item, text, formatIndex))
+    }
+    return parts.join('\n')
+  }
+
+  private static htmlReference(item: LiteratureItem, text: string, format: number): string {
+    // Locate runs in the plain reference first. Never substitute metadata into
+    // markup that has already been generated, including inside href attributes.
+    const doi = item.doi.trim()
+    const doiPos = doi ? text.lastIndexOf(doi) : -1
+    const url = 'https://doi.org/' + CitationService.doi(doi)
+    const start = doiPos < 0 ? text.length : text.endsWith(url, doiPos + doi.length) ?
+      doiPos + doi.length - url.length : doiPos
+    const source = text.substring(0, start)
+    const book = CitationService.citationType(item) === 'book'
+    const journal = (book ? item.title : item.publication).trim()
+    const pos = journal && format !== 16 ? source.lastIndexOf(journal) : -1
+    let content = ''
+    if (pos >= 0 && (book || !item.title || pos >= source.indexOf(item.title) + item.title.length)) {
+      const rest = source.slice(pos + journal.length)
+      const volume = ', ' + item.volume.trim()
+      const extra = !book && format === 1 && volume.length > 2 && rest.startsWith(volume) ? volume.length : 0
+      const end = pos + journal.length + extra
+      content = CitationService.escapeXml(source.slice(0, pos)) + '<i>' +
+        CitationService.escapeXml(source.slice(pos, end)) + '</i>' + CitationService.escapeXml(source.slice(end))
+    } else {
+      content = CitationService.escapeXml(source)
+    }
+    if (doiPos >= 0) {
+      const end = doiPos + doi.length
+      content += '<a href="' + CitationService.escapeXml(url) + '">' +
+        CitationService.escapeXml(text.slice(start, end)) + '</a>' + CitationService.escapeXml(text.slice(end))
+    }
+    return '<p style="margin:0 0 6pt 1.5em;text-indent:-1.5em">' +
+      content.replace(/\r\n?|\n/g, '<br>') + '</p>'
   }
 
   static getFileExtension(formatIndex: number): string {
@@ -875,7 +1012,8 @@ export class CitationService {
     if (itemType === 'conferencePaper') { return 'inproceedings' }
     if (itemType === 'thesis') { return 'phdthesis' }
     if (itemType === 'report') { return 'techreport' }
-    // standard, patent, webpage → misc
+    if (itemType === 'patent') return 'patent'
+    if (/^[a-z]+$/.test(itemType) && !/^(comment|string|preamble)$/.test(itemType)) return itemType
     return 'misc'
   }
 
@@ -888,8 +1026,11 @@ export class CitationService {
     if (itemType === 'report') { return 'RPRT' }
     if (itemType === 'standard') { return 'STD' }
     if (itemType === 'patent') { return 'PAT' }
+    if (itemType === 'dataset') return 'DATA'
+    if (itemType === 'software') return 'COMP'
+    if (itemType === 'preprint') return 'UNPB'
     if (itemType === 'webpage') { return 'ELEC' }
-    return 'JOUR'
+    return 'GEN'
   }
 
   private static endnoteRefType(itemType: string): string {
@@ -901,8 +1042,12 @@ export class CitationService {
     if (itemType === 'report') { return 'Report' }
     if (itemType === 'standard') { return 'Standard' }
     if (itemType === 'patent') { return 'Patent' }
+    if (itemType === 'misc') { return 'Generic' }
     if (itemType === 'webpage') { return 'Web Page' }
-    return 'Journal Article'
+    if (itemType === 'dataset') return 'Dataset'
+    if (itemType === 'software') return 'Computer Program'
+    if (itemType === 'preprint') return 'Preprint'
+    return 'Generic'
   }
 
   private static endnoteRefNum(itemType: string): string {
@@ -914,8 +1059,10 @@ export class CitationService {
     if (itemType === 'report') { return '14' }
     if (itemType === 'standard') { return '39' }
     if (itemType === 'patent') { return '26' }
+    if (itemType === 'misc') { return '13' }
     if (itemType === 'webpage') { return '16' }
-    return '17'
+    if (itemType === 'software') return '9'
+    return '13'
   }
 
   // ════════════════════════════════════════════════════════════
@@ -1229,7 +1376,10 @@ export class CitationService {
     else if (itemType === 'standard') { marker = '[S]' }
     else if (itemType === 'patent') { marker = '[P]' }
     else if (itemType === 'webpage') { marker = '[EB/OL]' }
-    else { marker = '[J]' }
+    else if (itemType === 'dataset') marker = '[DS]'
+    else if (itemType === 'software') marker = '[CP]'
+    else if (itemType === 'preprint') marker = '[PP]'
+    else { marker = '[Z]' }
 
     if (isOnline && itemType !== 'webpage') {
       // Append /OL for online versions
@@ -1246,7 +1396,8 @@ export class CitationService {
     if (itemType === 'thesis') { return 'thesis' }
     if (itemType === 'report') { return 'report' }
     if (itemType === 'webpage') { return 'webpage' }
-    if (itemType === 'standard') { return 'report' }
+    if (itemType === 'standard' || itemType === 'dataset' || itemType === 'software') return itemType
+    if (itemType === 'preprint') return 'article'
     if (itemType === 'patent') { return 'patent' }
     return 'document'
   }
@@ -1281,16 +1432,12 @@ export class CitationService {
   //  PRIVATE HELPERS — ESCAPING
   // ════════════════════════════════════════════════════════════
 
-  private static escapeBibtex(s: string): string {
-    let result: string = s
-    result = CitationService.replaceAll(result, '&', '\\&')
-    result = CitationService.replaceAll(result, '%', '\\%')
-    result = CitationService.replaceAll(result, '$', '\\$')
-    result = CitationService.replaceAll(result, '#', '\\#')
-    result = CitationService.replaceAll(result, '_', '\\_')
-    result = CitationService.replaceAll(result, '{', '\\{')
-    result = CitationService.replaceAll(result, '}', '\\}')
-    return result
+  private static escapeBibtex(s: string, verbatim: boolean = false): string {
+    // Preserve URL fragments, query separators and percent encoding in
+    // verbatim fields while protecting the enclosing BibTeX delimiters.
+    const special = verbatim ? /[\\{}]/g : /[\\&%$#_{}]/g
+    return s.replace(special, (char: string): string =>
+      char === '\\' ? '\\textbackslash{}' : '\\' + char)
   }
 
   private static escapeXml(s: string): string {
@@ -1304,13 +1451,7 @@ export class CitationService {
   }
 
   private static escapeJson(s: string): string {
-    let result: string = s
-    result = CitationService.replaceAll(result, '\\', '\\\\')
-    result = CitationService.replaceAll(result, '"', '\\"')
-    result = CitationService.replaceAll(result, '\n', '\\n')
-    result = CitationService.replaceAll(result, '\r', '\\r')
-    result = CitationService.replaceAll(result, '\t', '\\t')
-    return result
+    return JSON.stringify(s).slice(1, -1)
   }
 
   private static replaceAll(s: string, search: string, replacement: string): string {
@@ -1553,7 +1694,9 @@ export class CitationService {
     }
     const parts: string[] = []
     for (let i: number = 0; i < authors.length; i++) {
-      parts.push(authors[i].formatBibtex())
+      const name = authors[i]
+      parts.push(name.isOrganization ? '{' + CitationService.escapeBibtex(name.literal) + '}' :
+        CitationService.escapeBibtex(name.formatBibtex()))
     }
     return parts.join(' and ')
   }
@@ -1626,7 +1769,7 @@ export class CitationService {
     const year: string = CitationService.yearStr(article.year)
     parts.push('(' + year + ').')
     if (article.title.length > 0) {
-      parts.push(CitationService.sentenceCase(article.title) + '.')
+      parts.push(CitationService.sentence(CitationService.sentenceCase(article.title)))
     }
     const pubParts: string[] = []
     if (article.publication.length > 0) {
@@ -1643,10 +1786,10 @@ export class CitationService {
       pubParts.push(article.pages)
     }
     if (pubParts.length > 0) {
-      parts.push(pubParts.join(', ') + '.')
+      parts.push(CitationService.sentence(pubParts.join(', ')))
     }
     if (article.doi.length > 0) {
-      parts.push('https://doi.org/' + article.doi)
+      parts.push('https://doi.org/' + CitationService.doi(article.doi))
     } else if (article.link.length > 0) {
       parts.push(article.link)
     }
@@ -1662,13 +1805,13 @@ export class CitationService {
     parts.push('(' + CitationService.yearStr(article.year) + ').')
     if (article.title.length > 0) {
       // APA: book titles keep original case (not sentence case) — but italic in HTML
-      parts.push(article.title + '.')
+      parts.push(CitationService.sentence(article.title))
     }
-    if (article.publisher.length > 0) {
-      parts.push(article.publisher + '.')
+    if (article.publisher.trim().length > 0) {
+      parts.push(CitationService.sentence(article.publisher.trim()))
     }
     if (article.doi.length > 0) {
-      parts.push('https://doi.org/' + article.doi)
+      parts.push('https://doi.org/' + CitationService.doi(article.doi))
     }
     return parts.join(' ')
   }
@@ -1681,21 +1824,21 @@ export class CitationService {
     }
     parts.push('(' + CitationService.yearStr(article.year) + ').')
     if (article.title.length > 0) {
-      parts.push(CitationService.sentenceCase(article.title) + '.')
+      parts.push(CitationService.sentence(CitationService.sentenceCase(article.title)))
     }
     if (article.publication.length > 0) {
       const inPart: string = 'In ' + article.publication
       if (article.pages.length > 0) {
         parts.push(inPart + ' (pp. ' + article.pages + ').')
       } else {
-        parts.push(inPart + '.')
+        parts.push(CitationService.sentence(inPart))
       }
     }
-    if (article.publisher.length > 0) {
-      parts.push(article.publisher + '.')
+    if (article.publisher.trim().length > 0) {
+      parts.push(CitationService.sentence(article.publisher.trim()))
     }
     if (article.doi.length > 0) {
-      parts.push('https://doi.org/' + article.doi)
+      parts.push('https://doi.org/' + CitationService.doi(article.doi))
     }
     return parts.join(' ')
   }
@@ -1708,7 +1851,7 @@ export class CitationService {
     }
     parts.push('(' + CitationService.yearStr(article.year) + ').')
     if (article.title.length > 0) {
-      parts.push(CitationService.sentenceCase(article.title) + '.')
+      parts.push(CitationService.sentence(CitationService.sentenceCase(article.title)))
     }
     const confParts: string[] = []
     const confName: string = article.conference.length > 0 ? article.conference : article.publication
@@ -1719,10 +1862,10 @@ export class CitationService {
       confParts.push('pp. ' + article.pages)
     }
     if (confParts.length > 0) {
-      parts.push(confParts.join(', ') + '.')
+      parts.push(CitationService.sentence(confParts.join(', ')))
     }
     if (article.doi.length > 0) {
-      parts.push('https://doi.org/' + article.doi)
+      parts.push('https://doi.org/' + CitationService.doi(article.doi))
     }
     return parts.join(' ')
   }
@@ -1735,8 +1878,9 @@ export class CitationService {
     }
     parts.push('(' + CitationService.yearStr(article.year) + ').')
     if (article.title.length > 0) {
-      parts.push(article.title + ' [Doctoral dissertation, ' +
-        (article.publisher.length > 0 ? article.publisher : article.publication) + '].')
+      const institution: string = article.publisher.trim() || article.publication.trim()
+      parts.push(article.title.trimEnd() + (LiteratureItem.canonicalType(article.itemType) === 'mastersthesis' ? " [Master's thesis" : LiteratureItem.canonicalType(article.itemType) === 'unclassifiedThesis' ? ' [Thesis' : ' [Doctoral dissertation') +
+        (institution.length > 0 ? ', ' + institution : '') + '].')
     }
     if (article.link.length > 0) {
       parts.push(article.link)
@@ -1752,10 +1896,10 @@ export class CitationService {
     }
     parts.push('(' + CitationService.yearStr(article.year) + ').')
     if (article.title.length > 0) {
-      parts.push(article.title + '.')
+      parts.push(CitationService.sentence(article.title))
     }
     if (article.publication.length > 0) {
-      parts.push(article.publication + '.')
+      parts.push(CitationService.sentence(article.publication))
     }
     if (article.link.length > 0) {
       parts.push(article.link)
@@ -1771,13 +1915,13 @@ export class CitationService {
     }
     parts.push('(' + CitationService.yearStr(article.year) + ').')
     if (article.title.length > 0) {
-      parts.push(article.title + '.')
+      parts.push(CitationService.sentence(article.title))
     }
-    if (article.publisher.length > 0) {
-      parts.push(article.publisher + '.')
+    if (article.publisher.trim().length > 0) {
+      parts.push(CitationService.sentence(article.publisher.trim()))
     }
     if (article.doi.length > 0) {
-      parts.push('https://doi.org/' + article.doi)
+      parts.push('https://doi.org/' + CitationService.doi(article.doi))
     } else if (article.link.length > 0) {
       parts.push(article.link)
     }
@@ -1795,7 +1939,7 @@ export class CitationService {
       parts.push(CitationService.formatAuthorListMla(authors) + '.')
     }
     if (article.title.length > 0) {
-      parts.push('"' + article.title + '."')
+      parts.push('"' + CitationService.sentence(article.title) + '"')
     }
     const containerParts: string[] = []
     if (article.publication.length > 0) {
@@ -1814,10 +1958,10 @@ export class CitationService {
       containerParts.push('pp. ' + article.pages)
     }
     if (containerParts.length > 0) {
-      parts.push(containerParts.join(', ') + '.')
+      parts.push(CitationService.sentence(containerParts.join(', ')))
     }
     if (article.doi.length > 0) {
-      parts.push('https://doi.org/' + article.doi + '.')
+      parts.push('https://doi.org/' + CitationService.doi(article.doi) + '.')
     } else if (article.link.length > 0) {
       parts.push(article.link + '.')
     }
@@ -1831,11 +1975,11 @@ export class CitationService {
       parts.push(CitationService.formatAuthorListMla(authors) + '.')
     }
     if (article.title.length > 0) {
-      parts.push(article.title + '.')
+      parts.push(CitationService.sentence(article.title))
     }
-    if (article.publisher.length > 0) {
+    if (article.publisher.trim().length > 0) {
       const pubYear: string = article.year > 0 ? ', ' + article.year.toString() : ''
-      parts.push(article.publisher + pubYear + '.')
+      parts.push(CitationService.sentence(article.publisher.trim() + pubYear))
     } else if (article.year > 0) {
       parts.push(article.year.toString() + '.')
     }
@@ -1849,18 +1993,18 @@ export class CitationService {
       parts.push(CitationService.formatAuthorListMla(authors) + '.')
     }
     if (article.title.length > 0) {
-      parts.push('"' + article.title + '."')
+      parts.push('"' + CitationService.sentence(article.title) + '"')
     }
     if (article.publication.length > 0) {
       let bookPart: string = article.publication
       if (article.pages.length > 0) {
         bookPart += ', pp. ' + article.pages
       }
-      parts.push(bookPart + '.')
+      parts.push(CitationService.sentence(bookPart))
     }
-    if (article.publisher.length > 0) {
+    if (article.publisher.trim().length > 0) {
       const pubYear: string = article.year > 0 ? ', ' + article.year.toString() : ''
-      parts.push(article.publisher + pubYear + '.')
+      parts.push(CitationService.sentence(article.publisher.trim() + pubYear))
     }
     return parts.join(' ')
   }
@@ -1872,11 +2016,11 @@ export class CitationService {
       parts.push(CitationService.formatAuthorListMla(authors) + '.')
     }
     if (article.title.length > 0) {
-      parts.push('"' + article.title + '."')
+      parts.push('"' + CitationService.sentence(article.title) + '"')
     }
     const confName: string = article.conference.length > 0 ? article.conference : article.publication
     if (confName.length > 0) {
-      parts.push(confName + '.')
+      parts.push(CitationService.sentence(confName))
     }
     if (article.year > 0) {
       parts.push(article.year.toString() + '.')
@@ -1894,10 +2038,10 @@ export class CitationService {
       parts.push(CitationService.formatAuthorListMla(authors) + '.')
     }
     if (article.title.length > 0) {
-      parts.push('"' + article.title + '."')
+      parts.push('"' + CitationService.sentence(article.title) + '"')
     }
     if (article.publication.length > 0) {
-      parts.push(article.publication + '.')
+      parts.push(CitationService.sentence(article.publication))
     }
     if (article.link.length > 0) {
       parts.push(article.link + '.')
@@ -1921,7 +2065,7 @@ export class CitationService {
       parts.push(article.year.toString() + '.')
     }
     if (article.title.length > 0) {
-      parts.push('"' + article.title + '."')
+      parts.push('"' + CitationService.sentence(article.title) + '"')
     }
     // Build publication: Journal Vol, no. Issue: Pages.
     let pubStr: string = ''
@@ -1933,16 +2077,16 @@ export class CitationService {
       pubStr += (pubStr.length > 0 ? ' ' : '') + article.volume
     }
     if (article.issue.length > 0) {
-      pubStr += ', no. ' + article.issue
+      pubStr += (pubStr.length > 0 ? ', ' : '') + 'no. ' + article.issue
     }
     if (article.pages.length > 0) {
-      pubStr += ': ' + article.pages
+      pubStr += (pubStr.length > 0 ? ': ' : '') + article.pages
     }
     if (pubStr.length > 0) {
-      parts.push(pubStr + '.')
+      parts.push(CitationService.sentence(pubStr))
     }
     if (article.doi.length > 0) {
-      parts.push('https://doi.org/' + article.doi + '.')
+      parts.push('https://doi.org/' + CitationService.doi(article.doi) + '.')
     }
     return parts.join(' ')
   }
@@ -1958,13 +2102,13 @@ export class CitationService {
       parts.push(article.year.toString() + '.')
     }
     if (article.title.length > 0) {
-      parts.push(article.title + '.')
+      parts.push(CitationService.sentence(article.title))
     }
-    if (article.publisher.length > 0) {
-      parts.push(article.publisher + '.')
+    if (article.publisher.trim().length > 0) {
+      parts.push(CitationService.sentence(article.publisher.trim()))
     }
     if (article.doi.length > 0) {
-      parts.push('https://doi.org/' + article.doi + '.')
+      parts.push('https://doi.org/' + CitationService.doi(article.doi) + '.')
     }
     return parts.join(' ')
   }
@@ -1980,18 +2124,18 @@ export class CitationService {
       parts.push(article.year.toString() + '.')
     }
     if (article.title.length > 0) {
-      parts.push('"' + article.title + '."')
+      parts.push('"' + CitationService.sentence(article.title) + '"')
     }
     if (article.publication.length > 0) {
       const inPart: string = 'In ' + article.publication
       if (article.pages.length > 0) {
         parts.push(inPart + ', ' + article.pages + '.')
       } else {
-        parts.push(inPart + '.')
+        parts.push(CitationService.sentence(inPart))
       }
     }
-    if (article.publisher.length > 0) {
-      parts.push(article.publisher + '.')
+    if (article.publisher.trim().length > 0) {
+      parts.push(CitationService.sentence(article.publisher.trim()))
     }
     return parts.join(' ')
   }
@@ -2007,11 +2151,11 @@ export class CitationService {
       parts.push(article.year.toString() + '.')
     }
     if (article.title.length > 0) {
-      parts.push('"' + article.title + '."')
+      parts.push('"' + CitationService.sentence(article.title) + '"')
     }
     const confName: string = article.conference.length > 0 ? article.conference : article.publication
     if (confName.length > 0) {
-      parts.push('Paper presented at ' + confName + '.')
+      parts.push(CitationService.sentence('Paper presented at ' + confName))
     }
     return parts.join(' ')
   }
@@ -2027,13 +2171,13 @@ export class CitationService {
       parts.push(article.year.toString() + '.')
     }
     if (article.title.length > 0) {
-      parts.push('"' + article.title + '."')
+      parts.push('"' + CitationService.sentence(article.title) + '"')
     }
-    const school: string = article.publisher.length > 0 ? article.publisher : article.publication
+    const school: string = article.publisher.trim() || article.publication.trim()
     if (school.length > 0) {
-      parts.push('PhD diss., ' + school + '.')
+      parts.push(CitationService.sentence((LiteratureItem.canonicalType(article.itemType) === 'mastersthesis' ? "Master's thesis, " : LiteratureItem.canonicalType(article.itemType) === 'unclassifiedThesis' ? 'Thesis, ' : 'PhD diss., ') + school))
     } else {
-      parts.push('PhD diss.')
+      parts.push(LiteratureItem.canonicalType(article.itemType) === 'mastersthesis' ? "Master's thesis" : LiteratureItem.canonicalType(article.itemType) === 'unclassifiedThesis' ? 'Thesis' : 'PhD diss.')
     }
     return parts.join(' ')
   }
@@ -2049,10 +2193,10 @@ export class CitationService {
       parts.push(article.year.toString() + '.')
     }
     if (article.title.length > 0) {
-      parts.push('"' + article.title + '."')
+      parts.push('"' + CitationService.sentence(article.title) + '"')
     }
     if (article.publication.length > 0) {
-      parts.push(article.publication + '.')
+      parts.push(CitationService.sentence(article.publication))
     }
     if (article.link.length > 0) {
       parts.push(article.link + '.')
@@ -2072,7 +2216,7 @@ export class CitationService {
     }
     parts.push('(' + CitationService.yearStr(article.year) + ')')
     if (article.title.length > 0) {
-      parts.push(CitationService.sentenceCase(article.title) + '.')
+      parts.push(CitationService.sentence(CitationService.sentenceCase(article.title)))
     }
     if (article.publication.length > 0) {
       // Harvard uses full journal name, NOT abbreviated
@@ -2088,11 +2232,11 @@ export class CitationService {
       parts.push('pp. ' + article.pages + '.')
     }
     if (article.doi.length > 0) {
-      parts.push('Available at: https://doi.org/' + article.doi + '.')
+      parts.push('Available at: https://doi.org/' + CitationService.doi(article.doi) + '.')
     } else if (article.link.length > 0) {
       parts.push('Available at: ' + article.link + '.')
     }
-    return parts.join(' ')
+    return CitationService.finishOptionalFields(parts.join(' '))
   }
 
   private static harvardBook(article: LiteratureItem): string {
@@ -2103,10 +2247,10 @@ export class CitationService {
     }
     parts.push('(' + CitationService.yearStr(article.year) + ')')
     if (article.title.length > 0) {
-      parts.push(article.title + '.')
+      parts.push(CitationService.sentence(article.title))
     }
-    if (article.publisher.length > 0) {
-      parts.push(article.publisher + '.')
+    if (article.publisher.trim().length > 0) {
+      parts.push(CitationService.sentence(article.publisher.trim()))
     }
     return parts.join(' ')
   }
@@ -2119,18 +2263,18 @@ export class CitationService {
     }
     parts.push('(' + CitationService.yearStr(article.year) + ')')
     if (article.title.length > 0) {
-      parts.push(CitationService.sentenceCase(article.title) + '.')
+      parts.push(CitationService.sentence(CitationService.sentenceCase(article.title)))
     }
     if (article.publication.length > 0) {
       const inPart: string = 'In: ' + article.publication
       if (article.pages.length > 0) {
         parts.push(inPart + ', pp. ' + article.pages + '.')
       } else {
-        parts.push(inPart + '.')
+        parts.push(CitationService.sentence(inPart))
       }
     }
-    if (article.publisher.length > 0) {
-      parts.push(article.publisher + '.')
+    if (article.publisher.trim().length > 0) {
+      parts.push(CitationService.sentence(article.publisher.trim()))
     }
     return parts.join(' ')
   }
@@ -2143,11 +2287,11 @@ export class CitationService {
     }
     parts.push('(' + CitationService.yearStr(article.year) + ')')
     if (article.title.length > 0) {
-      parts.push(CitationService.sentenceCase(article.title) + '.')
+      parts.push(CitationService.sentence(CitationService.sentenceCase(article.title)))
     }
     const confName: string = article.conference.length > 0 ? article.conference : article.publication
     if (confName.length > 0) {
-      parts.push('Paper presented at ' + confName + '.')
+      parts.push(CitationService.sentence('Paper presented at ' + confName))
     }
     return parts.join(' ')
   }
@@ -2160,10 +2304,10 @@ export class CitationService {
     }
     parts.push('(' + CitationService.yearStr(article.year) + ')')
     if (article.title.length > 0) {
-      parts.push(article.title + '.')
+      parts.push(CitationService.sentence(article.title))
     }
     if (article.publication.length > 0) {
-      parts.push(article.publication + '.')
+      parts.push(CitationService.sentence(article.publication))
     }
     if (article.link.length > 0) {
       parts.push('Available at: ' + article.link + '.')
@@ -2182,30 +2326,28 @@ export class CitationService {
       parts.push(CitationService.formatAuthorListVancouver(authors) + '.')
     }
     if (article.title.length > 0) {
-      parts.push(CitationService.sentenceCase(article.title) + '.')
+      parts.push(CitationService.sentence(CitationService.sentenceCase(article.title)))
     }
     // Vancouver format: Journal. Year;Vol(Issue):Pages.
     let pubStr: string = ''
     if (article.publication.length > 0) {
-      pubStr += CitationService.abbreviateJournal(article.publication) + '.'
+      pubStr += CitationService.sentence(CitationService.abbreviateJournal(article.publication))
     }
     if (article.year > 0) {
       pubStr += (pubStr.length > 0 ? ' ' : '') + article.year.toString()
     }
-    if (article.volume.length > 0) {
-      pubStr += ';' + article.volume
-      if (article.issue.length > 0) {
-        pubStr += '(' + article.issue + ')'
-      }
+    const volumeIssue: string = CitationService.volumeIssue(article)
+    if (volumeIssue.length > 0) {
+      pubStr += (article.year > 0 ? ';' : pubStr.length > 0 ? ' ' : '') + volumeIssue
     }
     if (article.pages.length > 0) {
-      pubStr += ':' + article.pages
+      pubStr += (volumeIssue.length > 0 || article.year > 0 ? ':' : pubStr.length > 0 ? ' ' : '') + article.pages
     }
     if (pubStr.length > 0) {
-      parts.push(pubStr + '.')
+      parts.push(CitationService.sentence(pubStr))
     }
     if (article.doi.length > 0) {
-      parts.push('doi:' + article.doi)
+      parts.push('doi:' + CitationService.doi(article.doi))
     }
     return parts.join(' ')
   }
@@ -2217,15 +2359,15 @@ export class CitationService {
       parts.push(CitationService.formatAuthorListVancouver(authors) + '.')
     }
     if (article.title.length > 0) {
-      parts.push(article.title + '.')
+      parts.push(CitationService.sentence(article.title))
     }
-    if (article.publisher.length > 0) {
-      parts.push(article.publisher + ';')
+    if (article.publisher.trim().length > 0) {
+      parts.push(article.publisher.trim() + ';')
     }
     if (article.year > 0) {
       parts.push(article.year.toString() + '.')
     }
-    return parts.join(' ')
+    return CitationService.finishOptionalFields(parts.join(' '))
   }
 
   private static vancouverBookChapter(article: LiteratureItem): string {
@@ -2235,23 +2377,23 @@ export class CitationService {
       parts.push(CitationService.formatAuthorListVancouver(authors) + '.')
     }
     if (article.title.length > 0) {
-      parts.push(CitationService.sentenceCase(article.title) + '.')
+      parts.push(CitationService.sentence(CitationService.sentenceCase(article.title)))
     }
     if (article.publication.length > 0) {
       const inPart: string = 'In: ' + article.publication
       if (article.pages.length > 0) {
-        parts.push(inPart + '. p. ' + article.pages + '.')
+        parts.push(CitationService.sentence(inPart) + ' p. ' + CitationService.sentence(article.pages))
       } else {
-        parts.push(inPart + '.')
+        parts.push(CitationService.sentence(inPart))
       }
     }
-    if (article.publisher.length > 0) {
-      parts.push(article.publisher + ';')
+    if (article.publisher.trim().length > 0) {
+      parts.push(article.publisher.trim() + ';')
     }
     if (article.year > 0) {
       parts.push(article.year.toString() + '.')
     }
-    return parts.join(' ')
+    return CitationService.finishOptionalFields(parts.join(' '))
   }
 
   private static vancouverConference(article: LiteratureItem): string {
@@ -2261,7 +2403,7 @@ export class CitationService {
       parts.push(CitationService.formatAuthorListVancouver(authors) + '.')
     }
     if (article.title.length > 0) {
-      parts.push(CitationService.sentenceCase(article.title) + '.')
+      parts.push(CitationService.sentence(CitationService.sentenceCase(article.title)))
     }
     const confName: string = article.conference.length > 0 ? article.conference : article.publication
     if (confName.length > 0) {
@@ -2270,7 +2412,7 @@ export class CitationService {
     if (article.year > 0) {
       parts.push(article.year.toString() + '.')
     }
-    return parts.join(' ')
+    return CitationService.finishOptionalFields(parts.join(' '))
   }
 
   private static vancouverThesis(article: LiteratureItem): string {
@@ -2280,16 +2422,16 @@ export class CitationService {
       parts.push(CitationService.formatAuthorListVancouver(authors) + '.')
     }
     if (article.title.length > 0) {
-      parts.push(article.title + '.')
+      parts.push(CitationService.sentence(article.title))
     }
-    const school: string = article.publisher.length > 0 ? article.publisher : article.publication
+    const school: string = article.publisher.trim() || article.publication.trim()
     if (school.length > 0) {
-      parts.push('[' + (article.itemType === 'thesis' ? 'dissertation' : 'thesis') + ']. ' + school + ';')
+      parts.push('[' + (LiteratureItem.canonicalType(article.itemType) === 'mastersthesis' ? "master's thesis" : LiteratureItem.canonicalType(article.itemType) === 'unclassifiedThesis' ? 'thesis' : 'dissertation') + ']. ' + school + ';')
     }
     if (article.year > 0) {
       parts.push(article.year.toString() + '.')
     }
-    return parts.join(' ')
+    return CitationService.finishOptionalFields(parts.join(' '))
   }
 
   private static vancouverWebpage(article: LiteratureItem): string {
@@ -2299,10 +2441,10 @@ export class CitationService {
       parts.push(CitationService.formatAuthorListVancouver(authors) + '.')
     }
     if (article.title.length > 0) {
-      parts.push(article.title + '.')
+      parts.push(CitationService.sentence(article.title))
     }
     if (article.publication.length > 0) {
-      parts.push(article.publication + '.')
+      parts.push(CitationService.sentence(article.publication))
     }
     if (article.link.length > 0) {
       parts.push(article.link)
@@ -2321,7 +2463,7 @@ export class CitationService {
       parts.push(CitationService.formatAuthorListIeee(authors) + ',')
     }
     if (article.title.length > 0) {
-      parts.push('"' + article.title + ',"')
+      parts.push('"' + CitationService.sentence(article.title, ',') + '"')
     }
     const pubParts: string[] = []
     if (article.publication.length > 0) {
@@ -2340,10 +2482,10 @@ export class CitationService {
       pubParts.push(article.year.toString())
     }
     if (pubParts.length > 0) {
-      parts.push(pubParts.join(', ') + '.')
+      parts.push(CitationService.sentence(pubParts.join(', ')))
     }
     if (article.doi.length > 0) {
-      parts.push('doi: ' + article.doi + '.')
+      parts.push('doi: ' + CitationService.doi(article.doi) + '.')
     }
     return parts.join(' ')
   }
@@ -2355,11 +2497,11 @@ export class CitationService {
       parts.push(CitationService.formatAuthorListIeee(authors) + ',')
     }
     if (article.title.length > 0) {
-      parts.push(article.title + '.')
+      parts.push(CitationService.sentence(article.title))
     }
-    if (article.publisher.length > 0) {
+    if (article.publisher.trim().length > 0) {
       const pubYear: string = article.year > 0 ? ', ' + article.year.toString() : ''
-      parts.push(article.publisher + pubYear + '.')
+      parts.push(CitationService.sentence(article.publisher.trim() + pubYear))
     }
     return parts.join(' ')
   }
@@ -2371,7 +2513,7 @@ export class CitationService {
       parts.push(CitationService.formatAuthorListIeee(authors) + ',')
     }
     if (article.title.length > 0) {
-      parts.push('"' + article.title + '."')
+      parts.push('"' + CitationService.sentence(article.title) + '"')
     }
     if (article.publication.length > 0) {
       parts.push('In ' + article.publication + ',')
@@ -2379,11 +2521,11 @@ export class CitationService {
     if (article.pages.length > 0) {
       parts.push('pp. ' + article.pages + '.')
     }
-    if (article.publisher.length > 0) {
+    if (article.publisher.trim().length > 0) {
       const pubYear: string = article.year > 0 ? ', ' + article.year.toString() : ''
-      parts.push(article.publisher + pubYear + '.')
+      parts.push(CitationService.sentence(article.publisher.trim() + pubYear))
     }
-    return parts.join(' ')
+    return CitationService.finishOptionalFields(parts.join(' '))
   }
 
   private static ieeeConference(article: LiteratureItem): string {
@@ -2393,7 +2535,7 @@ export class CitationService {
       parts.push(CitationService.formatAuthorListIeee(authors) + ',')
     }
     if (article.title.length > 0) {
-      parts.push('"' + article.title + ',"')
+      parts.push('"' + CitationService.sentence(article.title, ',') + '"')
     }
     const confName: string = article.conference.length > 0 ? article.conference : article.publication
     if (confName.length > 0) {
@@ -2406,9 +2548,9 @@ export class CitationService {
       parts.push(article.year.toString() + '.')
     }
     if (article.doi.length > 0) {
-      parts.push('doi: ' + article.doi + '.')
+      parts.push('doi: ' + CitationService.doi(article.doi) + '.')
     }
-    return parts.join(' ')
+    return CitationService.finishOptionalFields(parts.join(' '))
   }
 
   private static ieeeThesis(article: LiteratureItem): string {
@@ -2418,16 +2560,16 @@ export class CitationService {
       parts.push(CitationService.formatAuthorListIeee(authors) + ',')
     }
     if (article.title.length > 0) {
-      parts.push('"' + article.title + ',"')
+      parts.push('"' + CitationService.sentence(article.title, ',') + '"')
     }
-    const school: string = article.publisher.length > 0 ? article.publisher : article.publication
+    const school: string = article.publisher.trim() || article.publication.trim()
     if (school.length > 0) {
-      parts.push('Ph.D. dissertation, ' + school + ',')
+      parts.push((LiteratureItem.canonicalType(article.itemType) === 'mastersthesis' ? "Master's thesis, " : LiteratureItem.canonicalType(article.itemType) === 'unclassifiedThesis' ? 'Thesis, ' : 'Ph.D. dissertation, ') + school + ',')
     }
     if (article.year > 0) {
       parts.push(article.year.toString() + '.')
     }
-    return parts.join(' ')
+    return CitationService.finishOptionalFields(parts.join(' '))
   }
 
   private static ieeeWebpage(article: LiteratureItem): string {
@@ -2437,7 +2579,7 @@ export class CitationService {
       parts.push(CitationService.formatAuthorListIeee(authors) + ',')
     }
     if (article.title.length > 0) {
-      parts.push('"' + article.title + '."')
+      parts.push('"' + CitationService.sentence(article.title) + '"')
     }
     if (article.link.length > 0) {
       parts.push(article.link + '.')
@@ -2457,7 +2599,7 @@ export class CitationService {
       parts.push(CitationService.acsEnsurePeriod(CitationService.formatAuthorListAcs(authors)))
     }
     if (article.title.length > 0) {
-      parts.push(article.title + '.')
+      parts.push(CitationService.sentence(article.title))
     }
     if (article.publication.length > 0) {
       let journalPart: string = CitationService.abbreviateJournal(article.publication)
@@ -2470,10 +2612,10 @@ export class CitationService {
       if (article.pages.length > 0) {
         journalPart += ', ' + article.pages
       }
-      parts.push(journalPart + '.')
+      parts.push(CitationService.sentence(journalPart))
     }
     if (article.doi.length > 0) {
-      parts.push('doi: ' + article.doi)
+      parts.push('doi: ' + CitationService.doi(article.doi))
     }
     return parts.join(' ')
   }
@@ -2490,11 +2632,11 @@ export class CitationService {
       parts.push(CitationService.acsEnsurePeriod(CitationService.formatAuthorListAcs(authors)))
     }
     if (article.title.length > 0) {
-      parts.push(article.title + '.')
+      parts.push(CitationService.sentence(article.title))
     }
-    if (article.publisher.length > 0) {
+    if (article.publisher.trim().length > 0) {
       const pubYear: string = article.year > 0 ? ', ' + article.year.toString() : ''
-      parts.push(article.publisher + pubYear + '.')
+      parts.push(CitationService.sentence(article.publisher.trim() + pubYear))
     }
     return parts.join(' ')
   }
@@ -2506,19 +2648,19 @@ export class CitationService {
       parts.push(CitationService.acsEnsurePeriod(CitationService.formatAuthorListAcs(authors)))
     }
     if (article.title.length > 0) {
-      parts.push(article.title + '.')
+      parts.push(CitationService.sentence(article.title))
     }
     if (article.publication.length > 0) {
       const inPart: string = 'In ' + article.publication
       if (article.pages.length > 0) {
         parts.push(inPart + '; pp ' + article.pages + '.')
       } else {
-        parts.push(inPart + '.')
+        parts.push(CitationService.sentence(inPart))
       }
     }
-    if (article.publisher.length > 0) {
+    if (article.publisher.trim().length > 0) {
       const pubYear: string = article.year > 0 ? ', ' + article.year.toString() : ''
-      parts.push(article.publisher + pubYear + '.')
+      parts.push(CitationService.sentence(article.publisher.trim() + pubYear))
     }
     return parts.join(' ')
   }
@@ -2530,7 +2672,7 @@ export class CitationService {
       parts.push(CitationService.acsEnsurePeriod(CitationService.formatAuthorListAcs(authors)))
     }
     if (article.title.length > 0) {
-      parts.push(article.title + '.')
+      parts.push(CitationService.sentence(article.title))
     }
     const confName: string = article.conference.length > 0 ? article.conference : article.publication
     if (confName.length > 0) {
@@ -2539,7 +2681,7 @@ export class CitationService {
     if (article.year > 0) {
       parts.push(article.year.toString() + '.')
     }
-    return parts.join(' ')
+    return CitationService.finishOptionalFields(parts.join(' '))
   }
 
   // ════════════════════════════════════════════════════════════
@@ -2552,7 +2694,7 @@ export class CitationService {
     if (authors.length > 0) {
       parts.push(CitationService.formatAuthorListGbt(authors))
     }
-    const marker: string = CitationService.gbtTypeMarker(article.itemType, isOnline)
+    const marker: string = CitationService.gbtTypeMarker(CitationService.citationType(article), isOnline)
     if (article.title.length > 0) {
       parts.push(article.title + marker)
     } else {
@@ -2567,14 +2709,14 @@ export class CitationService {
       pubStr += (pubStr.length > 0 ? ', ' : '') + article.year.toString()
     }
     if (article.volume.length > 0) {
-      pubStr += ', ' + article.volume
+      pubStr += (pubStr.length > 0 ? ', ' : '') + article.volume
       if (article.issue.length > 0) {
         pubStr += '(' + article.issue + ')'
       }
     }
     if (article.pages.length > 0) {
       // GB/T 7714: pages preceded by colon, not comma
-      pubStr += ': ' + article.pages
+      pubStr += (pubStr.length > 0 ? ': ' : '') + article.pages
     }
     if (pubStr.length > 0) {
       parts.push(pubStr)
@@ -2582,7 +2724,7 @@ export class CitationService {
     if (isOnline && article.link.length > 0) {
       parts.push(article.link)
     }
-    return parts.join('. ') + '.'
+    return CitationService.joinSentences(parts)
   }
 
   private static gbtBook(article: LiteratureItem, isOnline: boolean): string {
@@ -2591,14 +2733,14 @@ export class CitationService {
     if (authors.length > 0) {
       parts.push(CitationService.formatAuthorListGbt(authors))
     }
-    const marker: string = CitationService.gbtTypeMarker(article.itemType, isOnline)
+    const marker: string = CitationService.gbtTypeMarker(CitationService.citationType(article), isOnline)
     if (article.title.length > 0) {
       parts.push(article.title + marker)
     } else {
       parts.push(marker)
     }
-    if (article.publisher.length > 0) {
-      parts.push(article.publisher)
+    if (article.publisher.trim().length > 0) {
+      parts.push(article.publisher.trim())
     }
     if (article.year > 0) {
       parts.push(article.year.toString())
@@ -2606,7 +2748,7 @@ export class CitationService {
     if (isOnline && article.link.length > 0) {
       parts.push(article.link)
     }
-    return parts.join('. ') + '.'
+    return CitationService.joinSentences(parts)
   }
 
   private static gbtBookChapter(article: LiteratureItem, isOnline: boolean): string {
@@ -2615,7 +2757,7 @@ export class CitationService {
     if (authors.length > 0) {
       parts.push(CitationService.formatAuthorListGbt(authors))
     }
-    const marker: string = CitationService.gbtTypeMarker(article.itemType, isOnline)
+    const marker: string = CitationService.gbtTypeMarker(CitationService.citationType(article), isOnline)
     if (article.title.length > 0) {
       parts.push(article.title + marker)
     } else {
@@ -2627,8 +2769,8 @@ export class CitationService {
     if (article.pages.length > 0) {
       parts.push(article.pages)
     }
-    if (article.publisher.length > 0) {
-      parts.push(article.publisher)
+    if (article.publisher.trim().length > 0) {
+      parts.push(article.publisher.trim())
     }
     if (article.year > 0) {
       parts.push(article.year.toString())
@@ -2636,7 +2778,7 @@ export class CitationService {
     if (isOnline && article.link.length > 0) {
       parts.push(article.link)
     }
-    return parts.join('. ') + '.'
+    return CitationService.joinSentences(parts)
   }
 
   private static gbtConference(article: LiteratureItem, isOnline: boolean): string {
@@ -2645,7 +2787,7 @@ export class CitationService {
     if (authors.length > 0) {
       parts.push(CitationService.formatAuthorListGbt(authors))
     }
-    const marker: string = CitationService.gbtTypeMarker(article.itemType, isOnline)
+    const marker: string = CitationService.gbtTypeMarker(CitationService.citationType(article), isOnline)
     if (article.title.length > 0) {
       parts.push(article.title + marker)
     } else {
@@ -2655,8 +2797,8 @@ export class CitationService {
     if (confName.length > 0) {
       parts.push(confName)
     }
-    if (article.publisher.length > 0) {
-      parts.push(article.publisher)
+    if (article.publisher.trim().length > 0) {
+      parts.push(article.publisher.trim())
     }
     if (article.year > 0) {
       parts.push(article.year.toString())
@@ -2667,7 +2809,7 @@ export class CitationService {
     if (isOnline && article.link.length > 0) {
       parts.push(article.link)
     }
-    return parts.join('. ') + '.'
+    return CitationService.joinSentences(parts)
   }
 
   private static gbtThesis(article: LiteratureItem, isOnline: boolean): string {
@@ -2676,13 +2818,13 @@ export class CitationService {
     if (authors.length > 0) {
       parts.push(CitationService.formatAuthorListGbt(authors))
     }
-    const marker: string = CitationService.gbtTypeMarker(article.itemType, isOnline)
+    const marker: string = CitationService.gbtTypeMarker(CitationService.citationType(article), isOnline)
     if (article.title.length > 0) {
       parts.push(article.title + marker)
     } else {
       parts.push(marker)
     }
-    const school: string = article.publisher.length > 0 ? article.publisher : article.publication
+    const school: string = article.publisher.trim() || article.publication.trim()
     if (school.length > 0) {
       parts.push(school)
     }
@@ -2692,7 +2834,7 @@ export class CitationService {
     if (isOnline && article.link.length > 0) {
       parts.push(article.link)
     }
-    return parts.join('. ') + '.'
+    return CitationService.joinSentences(parts)
   }
 
   private static gbtReport(article: LiteratureItem, isOnline: boolean): string {
@@ -2701,13 +2843,13 @@ export class CitationService {
     if (authors.length > 0) {
       parts.push(CitationService.formatAuthorListGbt(authors))
     }
-    const marker: string = CitationService.gbtTypeMarker(article.itemType, isOnline)
+    const marker: string = CitationService.gbtTypeMarker(CitationService.citationType(article), isOnline)
     if (article.title.length > 0) {
       parts.push(article.title + marker)
     } else {
       parts.push(marker)
     }
-    const institution: string = article.publisher.length > 0 ? article.publisher : article.publication
+    const institution: string = article.publisher.trim() || article.publication.trim()
     if (institution.length > 0) {
       parts.push(institution)
     }
@@ -2717,12 +2859,12 @@ export class CitationService {
     if (isOnline && article.link.length > 0) {
       parts.push(article.link)
     }
-    return parts.join('. ') + '.'
+    return CitationService.joinSentences(parts)
   }
 
   private static gbtStandard(article: LiteratureItem, isOnline: boolean): string {
     const parts: string[] = []
-    const marker: string = CitationService.gbtTypeMarker(article.itemType, isOnline)
+    const marker: string = CitationService.gbtTypeMarker(CitationService.citationType(article), isOnline)
     // Standard format: 标准编号, 标题[S].
     // Use publication as standard number if available
     if (article.publication.length > 0) {
@@ -2733,8 +2875,8 @@ export class CitationService {
     } else {
       parts.push(marker)
     }
-    if (article.publisher.length > 0) {
-      parts.push(article.publisher)
+    if (article.publisher.trim().length > 0) {
+      parts.push(article.publisher.trim())
     }
     if (article.year > 0) {
       parts.push(article.year.toString())
@@ -2751,19 +2893,12 @@ export class CitationService {
     if (authors.length > 0) {
       parts.push(CitationService.formatAuthorListGbt(authors))
     }
-    if (article.title.length > 0) {
-      // Patent format: 专利名称: 专利号[P]. 年.
-      const patentNo: string = article.publication.length > 0 ? article.publication : ''
-      if (patentNo.length > 0) {
-        parts.push(article.title + ': ' + patentNo + '[P]')
-      } else {
-        parts.push(article.title + '[P]')
-      }
-    }
-    if (article.year > 0) {
-      parts.push(article.year.toString())
-    }
-    return parts.join('. ') + '.'
+    const patentNumber: string = article.publication.length > 0 ? ': ' + article.publication : ''
+    const online: boolean = article.link.length > 0
+    parts.push(article.title + patentNumber + CitationService.gbtTypeMarker('patent', online))
+    if (article.year > 0) parts.push(article.year.toString())
+    if (online) parts.push(article.link)
+    return CitationService.joinSentences(parts)
   }
 
   private static gbtWebpage(article: LiteratureItem): string {
@@ -2784,13 +2919,13 @@ export class CitationService {
     if (article.link.length > 0) {
       parts.push(article.link)
     }
-    return parts.join('. ') + '.'
+    return CitationService.joinSentences(parts)
   }
 
   // ── Nature ───────────────────────────────────────────────
   static toNature(article: LiteratureItem, index: number): string {
     const prefix: string = index >= 0 ? (index + 1).toString() + '. ' : ''
-    const type: string = article.itemType
+    const type: string = CitationService.citationType(article)
     if (type === 'book') {
       return prefix + CitationService.natureBook(article)
     }
@@ -2821,7 +2956,7 @@ export class CitationService {
       result += CitationService.formatAuthorListNature(authors) + ' '
     }
     if (article.title.length > 0) {
-      result += article.title + '. '
+      result += CitationService.sentence(article.title) + ' '
     }
     const pubParts: string[] = []
     if (article.publication.length > 0) {
@@ -2840,7 +2975,7 @@ export class CitationService {
     if (article.year > 0) {
       result += '(' + article.year.toString() + ').'
     }
-    return result.trim()
+    return CitationService.finishOptionalFields(result.trim())
   }
 
   private static natureBook(article: LiteratureItem): string {
@@ -2853,7 +2988,7 @@ export class CitationService {
     if (article.title.length > 0) {
       result += article.title + ' '
     }
-    const pub: string = article.publisher.length > 0 ? article.publisher : ''
+    const pub: string = article.publisher.trim()
     const year: string = article.year > 0 ? article.year.toString() : ''
     if (pub.length > 0 || year.length > 0) {
       result += '(' + pub + (pub.length > 0 && year.length > 0 ? ', ' : '') + year + ').'
@@ -2869,12 +3004,12 @@ export class CitationService {
       result += CitationService.formatAuthorListNature(authors) + ' '
     }
     if (article.title.length > 0) {
-      result += article.title + '. '
+      result += CitationService.sentence(article.title) + ' '
     }
     if (article.publication.length > 0) {
       result += 'In ' + article.publication + ' '
     }
-    const pub: string = article.publisher.length > 0 ? article.publisher : ''
+    const pub: string = article.publisher.trim()
     const year: string = article.year > 0 ? article.year.toString() : ''
     if (pub.length > 0 || year.length > 0) {
       result += '(' + pub + (pub.length > 0 && year.length > 0 ? ', ' : '') + year + ').'
@@ -2889,7 +3024,7 @@ export class CitationService {
       result += CitationService.formatAuthorListNature(authors) + ' '
     }
     if (article.title.length > 0) {
-      result += article.title + '. '
+      result += CitationService.sentence(article.title) + ' '
     }
     const confName: string = article.conference.length > 0 ? article.conference : article.publication
     if (confName.length > 0) {
@@ -2908,9 +3043,9 @@ export class CitationService {
       result += CitationService.formatAuthorListNature(authors) + ' '
     }
     if (article.title.length > 0) {
-      result += article.title + '. '
+      result += CitationService.sentence(article.title) + ' '
     }
-    const school: string = article.publisher.length > 0 ? article.publisher : article.publication
+    const school: string = article.publisher.trim() || article.publication.trim()
     if (school.length > 0 || article.year > 0) {
       result += '(' + school + (school.length > 0 && article.year > 0 ? ', ' : '') +
         (article.year > 0 ? article.year.toString() : '') + ').'
@@ -2925,7 +3060,7 @@ export class CitationService {
       result += CitationService.formatAuthorListNature(authors) + ' '
     }
     if (article.title.length > 0) {
-      result += article.title + '. '
+      result += CitationService.sentence(article.title) + ' '
     }
     if (article.link.length > 0) {
       result += article.link + ' '
@@ -2964,7 +3099,7 @@ export class CitationService {
   // ── AIP ──────────────────────────────────────────────────
   static toAip(article: LiteratureItem, index: number): string {
     const prefix: string = index >= 0 ? (index + 1).toString() + '. ' : ''
-    const type: string = article.itemType
+    const type: string = CitationService.citationType(article)
     if (type === 'book') {
       return prefix + CitationService.aipBook(article)
     }
@@ -3006,7 +3141,7 @@ export class CitationService {
     if (article.year > 0) {
       result += '(' + article.year.toString() + ').'
     }
-    return result.trim()
+    return CitationService.finishOptionalFields(result.trim())
   }
 
   private static aipBook(article: LiteratureItem): string {
@@ -3017,14 +3152,14 @@ export class CitationService {
       result += CitationService.formatAuthorListAip(authors) + ', '
     }
     if (article.title.length > 0) {
-      result += article.title + ', '
+      result += CitationService.sentence(article.title, ',') + ' '
     }
-    const pub: string = article.publisher.length > 0 ? article.publisher : ''
+    const pub: string = article.publisher.trim()
     const year: string = article.year > 0 ? article.year.toString() : ''
     if (pub.length > 0 || year.length > 0) {
-      result += '(' + pub + (pub.length > 0 ? ', ' + year : year) + ').'
+      result += '(' + pub + (pub.length > 0 && year.length > 0 ? ', ' : '') + year + ').'
     }
-    return result.trim()
+    return CitationService.sentence(result.trim().replace(/,$/, ''))
   }
 
   private static aipBookChapter(article: LiteratureItem): string {
@@ -3039,12 +3174,12 @@ export class CitationService {
     if (article.publication.length > 0) {
       result += article.publication + ', '
     }
-    const pub: string = article.publisher.length > 0 ? article.publisher : ''
+    const pub: string = article.publisher.trim()
     const year: string = article.year > 0 ? article.year.toString() : ''
     if (pub.length > 0 || year.length > 0) {
-      result += '(' + pub + (pub.length > 0 ? ', ' + year : year) + ').'
+      result += '(' + pub + (pub.length > 0 && year.length > 0 ? ', ' : '') + year + ').'
     }
-    return result.trim()
+    return CitationService.sentence(result.trim().replace(/,$/, ''))
   }
 
   private static aipConference(article: LiteratureItem): string {
@@ -3066,7 +3201,7 @@ export class CitationService {
     if (article.year > 0) {
       result += '(' + article.year.toString() + ').'
     }
-    return result.trim()
+    return CitationService.finishOptionalFields(result.trim())
   }
 
   private static aipThesis(article: LiteratureItem): string {
@@ -3078,15 +3213,15 @@ export class CitationService {
     if (article.title.length > 0) {
       result += '"' + article.title + '", '
     }
-    result += 'Ph.D. thesis, '
-    const school: string = article.publisher.length > 0 ? article.publisher : article.publication
+    result += LiteratureItem.canonicalType(article.itemType) === 'mastersthesis' ? "Master's thesis, " : LiteratureItem.canonicalType(article.itemType) === 'unclassifiedThesis' ? 'Thesis, ' : 'Ph.D. thesis, '
+    const school: string = article.publisher.trim() || article.publication.trim()
     if (school.length > 0) {
       result += school + ', '
     }
     if (article.year > 0) {
       result += '(' + article.year.toString() + ').'
     }
-    return result.trim()
+    return CitationService.finishOptionalFields(result.trim())
   }
 
   /**
@@ -3112,7 +3247,7 @@ export class CitationService {
   // ── AMA ──────────────────────────────────────────────────
   static toAma(article: LiteratureItem, index: number): string {
     const prefix: string = index >= 0 ? (index + 1).toString() + '. ' : ''
-    const type: string = article.itemType
+    const type: string = CitationService.citationType(article)
     if (type === 'book') {
       return prefix + CitationService.amaBook(article)
     }
@@ -3124,6 +3259,9 @@ export class CitationService {
     }
     if (type === 'thesis') {
       return prefix + CitationService.amaThesis(article)
+    }
+    if (type === 'report') {
+      return prefix + CitationService.amaReport(article)
     }
     if (type === 'webpage') {
       return prefix + CitationService.amaWebpage(article)
@@ -3142,34 +3280,26 @@ export class CitationService {
     if (authors.length > 0) {
       parts.push(CitationService.formatAuthorListAma(authors) + '.')
     }
-    if (article.title.length > 0) {
-      parts.push(article.title + '.')
-    }
+    if (article.title.length > 0) parts.push(CitationService.sentence(article.title))
     if (article.publication.length > 0) {
-      const journal: string = CitationService.abbreviateJournal(article.publication)
-      if (article.year > 0 || article.volume.length > 0 || article.pages.length > 0) {
-        let pubStr: string = journal + '.'
-        if (article.year > 0) {
-          pubStr += ' ' + article.year.toString() + ';'
-        }
-        if (article.volume.length > 0) {
-          pubStr += article.volume
-          if (article.issue.length > 0) {
-            pubStr += '(' + article.issue + ')'
-          }
-        }
-        if (article.pages.length > 0) {
-          pubStr += ':' + article.pages
-        }
-        parts.push(pubStr + '.')
-      } else {
-        parts.push(journal + '.')
-      }
+      parts.push(CitationService.sentence(CitationService.abbreviateJournal(article.publication)))
     }
-    if (article.doi.length > 0) {
-      parts.push('doi:' + article.doi)
+    const year: string = article.year > 0 ? article.year.toString() : ''
+    let details: string = CitationService.volumeIssue(article)
+    if (article.pages.length > 0) details += (details.length > 0 ? ':' : '') + article.pages
+    if (year.length > 0 || details.length > 0) {
+      parts.push(CitationService.sentence(year + (year.length > 0 && details.length > 0 ? ';' : '') + details))
     }
+    if (article.doi.length > 0) parts.push('doi:' + CitationService.doi(article.doi))
+    else if (article.link.length > 0) parts.push(article.link)
     return parts.join(' ')
+  }
+
+  private static addAmaImprint(parts: string[], publisher: string, year: number): void {
+    const fields: string[] = []
+    if (publisher.trim()) fields.push(publisher.trim())
+    if (year > 0) fields.push(year.toString())
+    if (fields.length > 0) parts.push(CitationService.sentence(fields.join('; ')))
   }
 
   private static amaBook(article: LiteratureItem): string {
@@ -3180,18 +3310,9 @@ export class CitationService {
       parts.push(CitationService.formatAuthorListAma(authors) + '.')
     }
     if (article.title.length > 0) {
-      parts.push(article.title + '.')
+      parts.push(CitationService.sentence(article.title))
     }
-    if (article.publisher.length > 0 || article.year > 0) {
-      let pubStr: string = ''
-      if (article.publisher.length > 0) {
-        pubStr += article.publisher + '; '
-      }
-      if (article.year > 0) {
-        pubStr += article.year.toString() + '.'
-      }
-      parts.push(pubStr)
-    }
+    CitationService.addAmaImprint(parts, article.publisher, article.year)
     return parts.join(' ')
   }
 
@@ -3202,21 +3323,12 @@ export class CitationService {
       parts.push(CitationService.formatAuthorListAma(authors) + '.')
     }
     if (article.title.length > 0) {
-      parts.push(article.title + '.')
+      parts.push(CitationService.sentence(article.title))
     }
     if (article.publication.length > 0) {
-      parts.push('In: ' + article.publication + '.')
+      parts.push(CitationService.sentence('In: ' + article.publication))
     }
-    if (article.publisher.length > 0 || article.year > 0) {
-      let pubStr: string = ''
-      if (article.publisher.length > 0) {
-        pubStr += article.publisher + '; '
-      }
-      if (article.year > 0) {
-        pubStr += article.year.toString() + '.'
-      }
-      parts.push(pubStr)
-    }
+    CitationService.addAmaImprint(parts, article.publisher, article.year)
     return parts.join(' ')
   }
 
@@ -3227,11 +3339,11 @@ export class CitationService {
       parts.push(CitationService.formatAuthorListAma(authors) + '.')
     }
     if (article.title.length > 0) {
-      parts.push(article.title + '.')
+      parts.push(CitationService.sentence(article.title))
     }
     const confName: string = article.conference.length > 0 ? article.conference : article.publication
     if (confName.length > 0) {
-      parts.push('In: ' + confName + '.')
+      parts.push(CitationService.sentence('In: ' + confName))
     }
     if (article.year > 0) {
       parts.push(article.year.toString() + '.')
@@ -3249,19 +3361,38 @@ export class CitationService {
       parts.push(CitationService.formatAuthorListAma(authors) + '.')
     }
     if (article.title.length > 0) {
-      parts.push(article.title + '.')
+      parts.push(CitationService.sentence(article.title))
     }
-    parts.push('[dissertation].')
-    const school: string = article.publisher.length > 0 ? article.publisher : article.publication
-    if (school.length > 0 || article.year > 0) {
-      let pubStr: string = ''
-      if (school.length > 0) {
-        pubStr += school + '; '
-      }
-      if (article.year > 0) {
-        pubStr += article.year.toString() + '.'
-      }
-      parts.push(pubStr)
+    parts.push(LiteratureItem.canonicalType(article.itemType) === 'mastersthesis' ? "[master's thesis]." : LiteratureItem.canonicalType(article.itemType) === 'unclassifiedThesis' ? '[thesis].' : '[dissertation].')
+    const school: string = article.publisher.trim() || article.publication.trim()
+    CitationService.addAmaImprint(parts, school, article.year)
+    return parts.join(' ')
+  }
+
+  private static amaReport(article: LiteratureItem): string {
+    const parts: string[] = []
+    const authors: AuthorName[] = CitationService.getAuthors(article)
+    if (authors.length > 0) {
+      parts.push(CitationService.formatAuthorListAma(authors) + '.')
+    }
+    if (article.title.length > 0) {
+      parts.push(CitationService.sentence(article.title))
+    }
+    // Imported reports may store the issuing institution in either field.
+    const institution: string = article.publisher.trim() || article.publication.trim()
+    const imprint: string[] = []
+    if (institution.length > 0) imprint.push(institution)
+    if (article.year > 0) imprint.push(article.year.toString())
+    const series: string = article.publication.trim()
+    if (series.length > 0 && series !== institution) parts.push(CitationService.sentence(series))
+    if (imprint.length > 0) parts.push(CitationService.sentence(imprint.join('; ')))
+    let details: string = CitationService.volumeIssue(article)
+    if (article.pages.length > 0) details += (details.length > 0 ? ':' : '') + article.pages
+    if (details.length > 0) parts.push(CitationService.sentence(details))
+    if (article.doi.length > 0) {
+      parts.push('doi:' + CitationService.doi(article.doi))
+    } else if (article.link.length > 0) {
+      parts.push(article.link)
     }
     return parts.join(' ')
   }
@@ -3273,10 +3404,10 @@ export class CitationService {
       parts.push(CitationService.formatAuthorListAma(authors) + '.')
     }
     if (article.title.length > 0) {
-      parts.push(article.title + '.')
+      parts.push(CitationService.sentence(article.title))
     }
-    if (article.publisher.length > 0) {
-      parts.push(article.publisher + '.')
+    if (article.publisher.trim().length > 0) {
+      parts.push(CitationService.sentence(article.publisher.trim()))
     }
     if (article.link.length > 0) {
       parts.push(article.link + '.')
@@ -3328,7 +3459,7 @@ export class CitationService {
   // ── Chicago Notes ────────────────────────────────────────
   static toChicagoNotes(article: LiteratureItem, index: number): string {
     const noteNum: string = index >= 0 ? (index + 1).toString() + '. ' : ''
-    const type: string = article.itemType
+    const type: string = CitationService.citationType(article)
     if (type === 'book') {
       return noteNum + CitationService.chicagoNotesBook(article)
     }
@@ -3356,7 +3487,7 @@ export class CitationService {
       parts.push(CitationService.formatAuthorListChicagoNotes(authors))
     }
     if (article.title.length > 0) {
-      parts.push('"' + article.title + ',"')
+      parts.push('"' + CitationService.sentence(article.title, ',') + '"')
     }
     // Build publication string: Journal Vol, no. Issue (Year): Pages.
     let pubStr: string = ''
@@ -3369,16 +3500,16 @@ export class CitationService {
     }
     if (article.issue.length > 0) {
       // Chicago Notes: "12, no. 3" — comma before "no."
-      pubStr += ', no. ' + article.issue
+      pubStr += (pubStr.length > 0 ? ', ' : '') + 'no. ' + article.issue
     }
     if (article.year > 0) {
-      pubStr += ' (' + article.year.toString() + ')'
+      pubStr += (pubStr.length > 0 ? ' ' : '') + '(' + article.year.toString() + ')'
     }
     if (article.pages.length > 0) {
-      pubStr += ': ' + article.pages
+      pubStr += (pubStr.length > 0 ? ': ' : '') + article.pages
     }
     if (pubStr.length > 0) {
-      parts.push(pubStr + '.')
+      parts.push(CitationService.sentence(pubStr))
     }
     return parts.join(' ')
   }
@@ -3391,12 +3522,18 @@ export class CitationService {
       parts.push(CitationService.formatAuthorListChicagoNotes(authors))
     }
     if (article.title.length > 0) {
-      parts.push(article.title)
+      parts.push(article.title.trimEnd())
     }
-    if (article.publisher.length > 0 || article.year > 0) {
-      const pub: string = article.publisher.length > 0 ? article.publisher : ''
+    if (article.publisher.trim().length > 0 || article.year > 0) {
+      const pub: string = article.publisher.trim()
       const year: string = article.year > 0 ? article.year.toString() : ''
-      parts.push('(' + pub + (pub.length > 0 && year.length > 0 ? ', ' : '') + year + ').')
+      const details: string = '(' + pub + (pub.length > 0 && year.length > 0 ? ', ' : '') + year + ').'
+      if (article.title.length > 0) {
+        const last: number = parts.length - 1
+        parts[last] = CitationService.sentence(parts[last], ',') + ' ' + details
+      } else {
+        parts.push(details)
+      }
     }
     return parts.join(', ')
   }
@@ -3404,19 +3541,18 @@ export class CitationService {
   private static chicagoNotesBookChapter(article: LiteratureItem): string {
     const authors: AuthorName[] = CitationService.getAuthors(article)
     const parts: string[] = []
-    if (authors.length > 0) {
-      parts.push(CitationService.formatAuthorListChicagoNotes(authors))
-    }
-    if (article.title.length > 0) {
-      parts.push('"' + article.title + ',"')
-    }
-    if (article.publication.length > 0) {
-      parts.push('In ' + article.publication)
-    }
-    if (article.publisher.length > 0 || article.year > 0) {
-      const pub: string = article.publisher.length > 0 ? article.publisher : ''
-      const year: string = article.year > 0 ? article.year.toString() : ''
-      parts.push('(' + pub + (pub.length > 0 && year.length > 0 ? ', ' : '') + year + ').')
+    if (authors.length > 0) parts.push(CitationService.formatAuthorListChicagoNotes(authors))
+    const details: string[] = []
+    if (article.publication.trim()) details.push('In ' + article.publication.trim())
+    const pub: string = article.publisher.trim()
+    const year: string = article.year > 0 ? article.year.toString() : ''
+    if (pub || year) details.push('(' + pub + (pub && year ? ', ' : '') + year + ')')
+    const tail: string = CitationService.sentence(details.join(', '))
+    if (article.title.trim()) {
+      const title: string = CitationService.sentence(article.title.trim(), tail ? ',' : '.')
+      parts.push('"' + title + '"' + (tail ? ' ' + tail : ''))
+    } else if (tail) {
+      parts.push(tail)
     }
     return parts.join(', ')
   }
@@ -3428,11 +3564,11 @@ export class CitationService {
       parts.push(CitationService.formatAuthorListChicagoNotes(authors))
     }
     if (article.title.length > 0) {
-      parts.push('"' + article.title + ',"')
+      parts.push('"' + CitationService.sentence(article.title, ',') + '"')
     }
     const confName: string = article.conference.length > 0 ? article.conference : article.publication
     if (confName.length > 0) {
-      parts.push(confName + '.')
+      parts.push(CitationService.sentence(confName))
     }
     if (article.year > 0) {
       parts.push(article.year.toString() + '.')
@@ -3447,17 +3583,17 @@ export class CitationService {
       parts.push(CitationService.formatAuthorListChicagoNotes(authors))
     }
     if (article.title.length > 0) {
-      parts.push('"' + article.title + ',"')
+      parts.push('"' + CitationService.sentence(article.title, ',') + '"')
     }
-    const school: string = article.publisher.length > 0 ? article.publisher : article.publication
-    parts.push('Ph.D. diss.,')
+    const school: string = article.publisher.trim() || article.publication.trim()
+    parts.push(LiteratureItem.canonicalType(article.itemType) === 'mastersthesis' ? "Master's thesis," : LiteratureItem.canonicalType(article.itemType) === 'unclassifiedThesis' ? 'Thesis,' : 'Ph.D. diss.,')
     if (school.length > 0) {
       parts.push(school + ',')
     }
     if (article.year > 0) {
       parts.push(article.year.toString() + '.')
     }
-    return parts.join(' ')
+    return CitationService.finishOptionalFields(parts.join(' '))
   }
 
   /**
@@ -3488,7 +3624,7 @@ export class CitationService {
 
   // ── GB/T 7714 Author-Date ────────────────────────────────
   static toGbtAuthorDate(article: LiteratureItem): string {
-    const type: string = article.itemType
+    const type: string = CitationService.citationType(article)
     if (type === 'book') {
       return CitationService.gbtAuthorDateBook(article)
     }
@@ -3514,7 +3650,7 @@ export class CitationService {
     // GB/T Author-Date: 张三. 2023. 示例论文[J]. 自然, 12(3): 1-10.
     const parts: string[] = []
     const authors: AuthorName[] = CitationService.getAuthors(article)
-    const marker: string = CitationService.gbtTypeMarker(article.itemType, false)
+    const marker: string = CitationService.gbtTypeMarker(CitationService.citationType(article), article.link.length > 0)
     if (authors.length > 0) {
       parts.push(CitationService.formatAuthorListGbt(authors))
     }
@@ -3526,26 +3662,20 @@ export class CitationService {
     } else {
       parts.push(marker)
     }
-    if (article.publication.length > 0) {
-      let pubStr: string = article.publication + ','
-      if (article.volume.length > 0) {
-        pubStr += ' ' + article.volume
-        if (article.issue.length > 0) {
-          pubStr += '(' + article.issue + ')'
-        }
-      }
-      if (article.pages.length > 0) {
-        pubStr += ': ' + article.pages
-      }
-      parts.push(pubStr)
-    }
-    return parts.join('. ') + '.'
+    let source: string = article.publication
+    const volume: string = CitationService.volumeIssue(article)
+    if (volume.length > 0) source += (source.length > 0 ? ', ' : '') + volume
+    if (article.pages.length > 0) source += (source.length > 0 ? ': ' : '') + article.pages
+    if (source.length > 0) parts.push(source)
+    if (article.link.length > 0) parts.push(article.link)
+    else if (article.doi.length > 0) parts.push('DOI:' + CitationService.doi(article.doi))
+    return CitationService.joinSentences(parts)
   }
 
   private static gbtAuthorDateBook(article: LiteratureItem): string {
     const parts: string[] = []
     const authors: AuthorName[] = CitationService.getAuthors(article)
-    const marker: string = CitationService.gbtTypeMarker(article.itemType, false)
+    const marker: string = CitationService.gbtTypeMarker(CitationService.citationType(article), false)
     if (authors.length > 0) {
       parts.push(CitationService.formatAuthorListGbt(authors))
     }
@@ -3557,21 +3687,21 @@ export class CitationService {
     } else {
       parts.push(marker)
     }
-    if (article.publisher.length > 0) {
+    if (article.publisher.trim().length > 0) {
       const place: string = '' // No place field in LiteratureItem
       if (place.length > 0) {
-        parts.push(place + ': ' + article.publisher)
+        parts.push(place + ': ' + article.publisher.trim())
       } else {
-        parts.push(article.publisher)
+        parts.push(article.publisher.trim())
       }
     }
-    return parts.join('. ') + '.'
+    return CitationService.joinSentences(parts)
   }
 
   private static gbtAuthorDateBookChapter(article: LiteratureItem): string {
     const parts: string[] = []
     const authors: AuthorName[] = CitationService.getAuthors(article)
-    const marker: string = CitationService.gbtTypeMarker(article.itemType, false)
+    const marker: string = CitationService.gbtTypeMarker(CitationService.citationType(article), false)
     if (authors.length > 0) {
       parts.push(CitationService.formatAuthorListGbt(authors))
     }
@@ -3586,19 +3716,19 @@ export class CitationService {
     if (article.publication.length > 0) {
       parts.push('// ' + article.publication)
     }
-    if (article.publisher.length > 0) {
-      parts.push(article.publisher)
+    if (article.publisher.trim().length > 0) {
+      parts.push(article.publisher.trim())
     }
     if (article.pages.length > 0) {
       parts.push(article.pages)
     }
-    return parts.join('. ') + '.'
+    return CitationService.joinSentences(parts)
   }
 
   private static gbtAuthorDateConference(article: LiteratureItem): string {
     const parts: string[] = []
     const authors: AuthorName[] = CitationService.getAuthors(article)
-    const marker: string = CitationService.gbtTypeMarker(article.itemType, false)
+    const marker: string = CitationService.gbtTypeMarker(CitationService.citationType(article), false)
     if (authors.length > 0) {
       parts.push(CitationService.formatAuthorListGbt(authors))
     }
@@ -3614,19 +3744,19 @@ export class CitationService {
     if (confName.length > 0) {
       parts.push('//' + confName)
     }
-    if (article.publisher.length > 0) {
-      parts.push(article.publisher)
+    if (article.publisher.trim().length > 0) {
+      parts.push(article.publisher.trim())
     }
     if (article.pages.length > 0) {
       parts.push(article.pages)
     }
-    return parts.join('. ') + '.'
+    return CitationService.joinSentences(parts)
   }
 
   private static gbtAuthorDateThesis(article: LiteratureItem): string {
     const parts: string[] = []
     const authors: AuthorName[] = CitationService.getAuthors(article)
-    const marker: string = CitationService.gbtTypeMarker(article.itemType, false)
+    const marker: string = CitationService.gbtTypeMarker(CitationService.citationType(article), false)
     if (authors.length > 0) {
       parts.push(CitationService.formatAuthorListGbt(authors))
     }
@@ -3638,17 +3768,17 @@ export class CitationService {
     } else {
       parts.push(marker)
     }
-    const school: string = article.publisher.length > 0 ? article.publisher : article.publication
+    const school: string = article.publisher.trim() || article.publication.trim()
     if (school.length > 0) {
       parts.push(school)
     }
-    return parts.join('. ') + '.'
+    return CitationService.joinSentences(parts)
   }
 
   private static gbtAuthorDateReport(article: LiteratureItem): string {
     const parts: string[] = []
     const authors: AuthorName[] = CitationService.getAuthors(article)
-    const marker: string = CitationService.gbtTypeMarker(article.itemType, false)
+    const marker: string = CitationService.gbtTypeMarker(CitationService.citationType(article), false)
     if (authors.length > 0) {
       parts.push(CitationService.formatAuthorListGbt(authors))
     }
@@ -3660,11 +3790,11 @@ export class CitationService {
     } else {
       parts.push(marker)
     }
-    const institution: string = article.publisher.length > 0 ? article.publisher : article.publication
+    const institution: string = article.publisher.trim() || article.publication.trim()
     if (institution.length > 0) {
       parts.push(institution)
     }
-    return parts.join('. ') + '.'
+    return CitationService.joinSentences(parts)
   }
 
   private static gbtAuthorDateWebpage(article: LiteratureItem): string {
@@ -3685,10 +3815,11 @@ export class CitationService {
     if (article.link.length > 0) {
       parts.push(article.link)
     }
-    return parts.join('. ') + '.'
+    return CitationService.joinSentences(parts)
   }
 
-  private static makeCiteKey(article: LiteratureItem): string {
+  // Preserve the original identifiers for existing libraries and CSL JSON.
+  static makeCiteKey(article: LiteratureItem): string {
     if (article.author.length > 0) {
       const authors: AuthorName[] = AuthorName.parseAuthors(article.author)
       if (authors.length > 0) {
@@ -3714,7 +3845,8 @@ export class CitationService {
     return 'cite' + article.id.toString()
   }
 
-  private static formatSingle(article: LiteratureItem, formatIndex: number, index: number, useAbbrev: boolean = false): string {
+  static formatSingle(article: LiteratureItem, formatIndex: number, index: number,
+    useAbbrev: boolean = false, cslId: string = ''): string {
     switch (formatIndex) {
       case 0: return CitationService.toBibtex(article, useAbbrev)
       case 1: return CitationService.toApa(article)
@@ -3727,7 +3859,7 @@ export class CitationService {
       case 8: return CitationService.toGbt7714(article)
       case 9: return CitationService.toRis(article, useAbbrev)
       case 10: return CitationService.toEndnoteXml(article, useAbbrev)
-      case 11: return CitationService.toCslJson(article, useAbbrev)
+      case 11: return CitationService.toCslJson(article, useAbbrev, cslId)
       case 12: return CitationService.toRefer(article, useAbbrev)
       case 13: return CitationService.toRefWorks(article, useAbbrev)
       case 14: return CitationService.toMods(article, useAbbrev)

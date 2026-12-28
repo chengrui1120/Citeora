@@ -1,3 +1,4 @@
+import { LayoutMetrics } from '../utils/LayoutMetrics'
 interface SceneShadow {
   radius: number;
   color: ResourceStr;
@@ -20,6 +21,7 @@ interface SceneStyles {
 
 @Component
 export struct EmptyState {
+  @StorageProp('layoutMetrics') ui: LayoutMetrics = new LayoutMetrics()
   @StorageLink('themeBrandPrimary') brandPrimary: string = ''
   @StorageLink('themeBrandShadow') brandShadow: string = ''
   @StorageLink('themeAccentBackground') accentBackground: string = ''
@@ -215,7 +217,7 @@ export struct EmptyState {
 
       if (this.showAction && this.onAction !== null) {
         Button(this.actionLabel, { type: this.getSceneButtonStyle() })
-          .fontSize(15)
+          .fontSize(this.ui.title)
           .fontWeight(FontWeight.Medium)
           .fontColor(this.getSceneStyles().buttonTextColor)
           .backgroundColor(this.getSceneStyles().buttonStyle === 'filled' ? this.getSceneStyles().buttonColor : this.transparent)

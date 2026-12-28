@@ -41,12 +41,6 @@
               "ohos.want.action.sendData"
             ]
           }
-        ],
-        "metadata": [
-          {
-            "name": "ohos.ability.window.isMaximize",
-            "value": "true"
-          }
         ]
       }
     ],

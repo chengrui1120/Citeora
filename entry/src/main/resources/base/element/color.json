@@ -2,7 +2,11 @@
   "color": [
     {
       "name": "start_window_background",
-      "value": "#F6F7F9"
+      "value": "#EAF1FF"
+    },
+    {
+      "name": "launch_glow",
+      "value": "#FCFCFF"
     },
     {
       "name": "page_background",

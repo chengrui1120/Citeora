@@ -1,3 +1,4 @@
+import { FoldInsets, LayoutMetrics } from '../utils/LayoutMetrics'
 import { hilog } from '@kit.PerformanceAnalysisKit'
 import { webview } from '@kit.ArkWeb'
 
@@ -7,6 +8,8 @@ const TAG: string = 'MindmapDialog'
 /** Full-screen mindmap viewer reusing the reference plugin's markmap page. */
 @CustomDialog
 struct MindmapDialog {
+  @StorageProp('foldInsets') fold: FoldInsets = new FoldInsets()
+  @StorageProp('layoutMetrics') ui: LayoutMetrics = new LayoutMetrics()
   controller?: CustomDialogController
   @State markdown: string = ''
   @State pageReady: boolean = false
@@ -16,10 +19,19 @@ struct MindmapDialog {
   private webController: webview.WebviewController = new webview.WebviewController()
 
   build() {
+    Stack() {
+      Row().width('100%').height('100%').onClick(() => { this.controller?.close() })
+      this.dialogContent()
+    }.width('100%').height('100%')
+      .padding({ left: this.fold.left, right: this.fold.right, top: this.fold.top, bottom: this.fold.bottom })
+  }
+
+  @Builder
+  private dialogContent() {
     Column() {
       Row() {
         Text($r('app.string.mindmap_title'))
-          .fontSize(15)
+          .fontSize(this.ui.title)
           .fontWeight(FontWeight.Medium)
           .fontColor(this.fontPrimary)
           .layoutWeight(1)

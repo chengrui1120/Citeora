@@ -47,7 +47,7 @@ export class HttpClient {
 
   private static readonly DEFAULT_RETRY_DELAY_MS: number = 800
   private static readonly MAX_RETRIES: number = 2
-  private static readonly DEFAULT_USER_AGENT: string = 'Citeora/2.1 (+https://citeora.cn)'
+  private static readonly DEFAULT_USER_AGENT: string = 'Citeora/2.5.1 (+https://citeora.cn)'
 
   private static activeRequests: Set<http.HttpRequest> = new Set<http.HttpRequest>()
 

@@ -1,8 +1,10 @@
+import { FoldInsets, LayoutMetrics } from '../utils/LayoutMetrics'
 import { common, Want } from '@kit.AbilityKit'
 import { deviceInfo } from '@kit.BasicServicesKit'
 
 @CustomDialog
 export struct HelpGuideDialog {
+  @StorageProp('layoutMetrics') ui: LayoutMetrics = new LayoutMetrics()
   @Prop firstRun: boolean = false
   @State currentPage: number = 0
   private isPcDevice: boolean = deviceInfo.deviceType === '2in1' || deviceInfo.deviceType === 'pc'
@@ -25,18 +27,45 @@ export struct HelpGuideDialog {
     builder: HelpGuideDialog()
   })
 
+  initialPage: number = 0
+  @StorageProp('foldInsets') fold: FoldInsets = new FoldInsets()
+  @State panelWidth: number = 0
+  @State panelHeight: number = 0
+  private contentScroll: Scroller = new Scroller()
+  private topics: Resource[] = [$r('app.string.help_quick_start'), $r('app.string.help_import_migration'),
+    $r('app.string.help_organization'), $r('app.string.help_websites_subscriptions'),
+    $r('app.string.help_pdf_reading'), $r('app.string.help_files_trash'), $r('app.string.help_faq')]
+
+  aboutToAppear(): void {
+    this.currentPage = this.initialPage
+  }
+
+  private selectTopic(index: number): void {
+    if (index < 0 || index >= this.topics.length) return
+    this.currentPage = index
+    this.contentScroll.scrollEdge(Edge.Top)
+  }
+
   build() {
+    Stack() {
+      this.Panel()
+    }.width('100%').height('100%')
+    .padding({ left: this.fold.left, right: this.fold.right, top: this.fold.top, bottom: this.fold.bottom })
+  }
+
+  @Builder
+  private Panel() {
     Column() {
       Row() {
         Column() {
           Row({ space: 8 }) {
             Text($r('app.string.dialog_help_title'))
-              .fontSize(20)
+              .fontSize(this.ui.heading)
               .fontWeight(FontWeight.Bold)
               .fontColor(this.fontPrimary)
-            if (this.firstRun) {
+            if (this.firstRun && this.panelWidth >= 400) {
               Text($r('app.string.help_first_run_badge'))
-                .fontSize(10)
+                .fontSize(this.ui.caption)
                 .fontColor(this.fontAccent)
                 .backgroundColor(this.accentBackground)
                 .borderRadius(10)
@@ -45,22 +74,25 @@ export struct HelpGuideDialog {
           }
           .width('100%')
 
+          if (this.panelHeight >= 400) {
           Text($r('app.string.help_subtitle'))
-            .fontSize(12)
+            .fontSize(this.ui.caption)
             .fontColor(this.fontSecondary)
             .margin({ top: 5 })
             .width('100%')
+          }
         }
         .layoutWeight(1)
         .alignItems(HorizontalAlign.Start)
 
         Row() {
           Text('✕')
-            .fontSize(13)
+            .fontSize(this.ui.secondary)
             .fontColor(this.fontSecondary)
         }
-        .width(28)
-        .height(28)
+        .width(this.ui.control)
+        .height(this.ui.control)
+        .accessibilityText($r('app.string.btn_close'))
         .borderRadius(14)
         .backgroundColor(this.accentBackground)
         .justifyContent(FlexAlign.Center)
@@ -71,31 +103,29 @@ export struct HelpGuideDialog {
         })
       }
       .width('100%')
-      .margin({ bottom: 16 })
+      .margin({ bottom: 8 })
 
       Divider().color(this.dividerColor)
 
+      if (this.panelWidth < 620) {
+        Select(this.topics.map((topic: Resource): SelectOption => ({ value: topic })))
+          .menuAlign(this.ui.selectAlignment).avoidance(this.ui.selectAvoidance)
+          .selected(this.currentPage).value(this.topics[this.currentPage])
+          .font({ size: this.ui.secondary }).fontColor(this.fontPrimary).backgroundColor(this.accentBackground)
+          .width('100%').height(this.ui.control).margin({ top: 6 }).onSelect((index: number) => this.selectTopic(index))
+      }
       Row() {
-        Column({ space: 6 }) {
-          this.NavButton($r('app.string.help_quick_start'), 0)
-          this.NavButton($r('app.string.help_import_migration'), 1)
-          this.NavButton($r('app.string.help_organization'), 2)
-          this.NavButton($r('app.string.help_websites_subscriptions'), 3)
-          this.NavButton($r('app.string.help_pdf_reading'), 4)
-          this.NavButton($r('app.string.help_files_trash'), 5)
-          this.NavButton($r('app.string.help_faq'), 6)
+        if (this.panelWidth >= 620) {
+          Scroll() {
+            Column({ space: 6 }) {
+              ForEach(this.topics, (topic: Resource, index: number) => {
+                this.NavButton(topic, index)
+              }, (topic: Resource) => topic.id.toString())
+            }.width('100%').padding({ top: 12, right: 12, bottom: 12 })
+          }.width(186).height('100%').align(Alignment.Top).scrollBar(BarState.Auto)
+          Divider().vertical(true).height('100%').color(this.dividerColor)
         }
-        .width(148)
-        .height('100%')
-        .padding({ top: 14, right: 14 })
-        .alignItems(HorizontalAlign.Start)
-
-        Divider()
-          .vertical(true)
-          .height('100%')
-          .color(this.dividerColor)
-
-        Scroll() {
+        Scroll(this.contentScroll) {
           Column() {
             if (this.currentPage === 0) {
               this.QuickStartPage()
@@ -115,7 +145,7 @@ export struct HelpGuideDialog {
           }
           .width('100%')
           .alignItems(HorizontalAlign.Start)
-          .padding({ left: 22, right: 8, top: 14, bottom: 20 })
+          .padding({ left: this.panelWidth >= 620 ? 22 : 0, right: 8, top: 14, bottom: 20 })
         }
         .layoutWeight(1)
         .height('100%')
@@ -123,12 +153,15 @@ export struct HelpGuideDialog {
         .edgeEffect(EdgeEffect.None)
       }
       .width('100%')
-      .height(470)
-
+      .layoutWeight(1)
     }
-    .width('90%')
-    .constraintSize({ minWidth: 300, maxWidth: 760 })
-    .padding({ left: 24, right: 24, top: 22, bottom: 10 })
+    .width(this.ui.compactWindow ? '100%' : '94%').height('94%')
+    .constraintSize({ maxWidth: 820, maxHeight: 660 })
+    .onAreaChange((_old: Area, area: Area) => {
+      this.panelWidth = Number(area.width)
+      this.panelHeight = Number(area.height)
+    })
+    .padding({ left: this.ui.gutter, right: this.ui.gutter, top: 10, bottom: 10 })
     .backgroundColor(this.dialogBackground)
     .borderRadius(16)
   }
@@ -136,30 +169,29 @@ export struct HelpGuideDialog {
   @Builder
   private NavButton(label: ResourceStr, page: number) {
     Button(label)
-      .fontSize(12)
+      .fontSize(this.ui.caption)
       .fontWeight(this.currentPage === page ? FontWeight.Medium : FontWeight.Normal)
       .fontColor(this.currentPage === page ? this.fontAccent : this.fontSecondary)
       .backgroundColor(this.currentPage === page ? this.accentBackground : this.transparent)
       .borderRadius(6)
-      .height(34)
+      .height(this.ui.control)
       .width('100%')
       .padding({ left: 12, right: 8 })
       .onClick(() => {
-        this.currentPage = page
+        this.selectTopic(page)
       })
   }
 
   @Builder
   private PageTitle(title: ResourceStr, subtitle: ResourceStr) {
     Text(title)
-      .fontSize(18)
+      .fontSize(this.ui.heading)
       .fontWeight(FontWeight.Bold)
       .fontColor(this.fontPrimary)
       .width('100%')
     Text(subtitle)
-      .fontSize(12)
+      .fontSize(this.ui.caption)
       .fontColor(this.fontSecondary)
-      .lineHeight(19)
       .width('100%')
       .margin({ top: 5, bottom: 16 })
   }
@@ -167,7 +199,7 @@ export struct HelpGuideDialog {
   @Builder
   private SectionTitle(title: ResourceStr) {
     Text(title)
-      .fontSize(14)
+      .fontSize(this.ui.body)
       .fontWeight(FontWeight.Medium)
       .fontColor(this.fontPrimary)
       .width('100%')
@@ -177,7 +209,7 @@ export struct HelpGuideDialog {
   @Builder
   private GuideText(text: ResourceStr) {
     Text(text)
-      .fontSize(12)
+      .fontSize(this.ui.caption)
       .fontColor(this.fontSecondary)
       .lineHeight(20)
       .width('100%')
@@ -188,7 +220,7 @@ export struct HelpGuideDialog {
   private Step(number: string, title: ResourceStr, detail: ResourceStr) {
     Row() {
       Text(number)
-        .fontSize(11)
+        .fontSize(this.ui.caption)
         .fontWeight(FontWeight.Medium)
         .fontColor(this.fontOnBrand)
         .textAlign(TextAlign.Center)
@@ -199,14 +231,13 @@ export struct HelpGuideDialog {
         .margin({ right: 10, top: 1 })
       Column() {
         Text(title)
-          .fontSize(13)
+          .fontSize(this.ui.secondary)
           .fontWeight(FontWeight.Medium)
           .fontColor(this.fontPrimary)
           .width('100%')
         Text(detail)
-          .fontSize(12)
+          .fontSize(this.ui.caption)
           .fontColor(this.fontSecondary)
-          .lineHeight(19)
           .width('100%')
           .margin({ top: 3 })
       }
@@ -222,14 +253,13 @@ export struct HelpGuideDialog {
   private Notice(title: ResourceStr, detail: ResourceStr, warning: boolean = false) {
     Column() {
       Text(title)
-        .fontSize(12)
+        .fontSize(this.ui.caption)
         .fontWeight(FontWeight.Medium)
         .fontColor(warning ? this.fontWarning : this.fontAccent)
         .width('100%')
       Text(detail)
-        .fontSize(11)
+        .fontSize(this.ui.caption)
         .fontColor(this.fontSecondary)
-        .lineHeight(18)
         .width('100%')
         .margin({ top: 3 })
     }

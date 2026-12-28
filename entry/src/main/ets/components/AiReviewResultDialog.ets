@@ -1,9 +1,12 @@
+import { FoldInsets, LayoutMetrics } from '../utils/LayoutMetrics'
 import { MarkdownLite } from '../utils/MarkdownLite'
 import { pasteboard } from '@kit.BasicServicesKit'
 
 /** Shows the generated literature review with copy support. */
 @CustomDialog
 export struct AiReviewResultDialog {
+  @StorageProp('foldInsets') fold: FoldInsets = new FoldInsets()
+  @StorageProp('layoutMetrics') ui: LayoutMetrics = new LayoutMetrics()
   @Link reviewText: string
   @Link reviewHeading: string
 
@@ -37,16 +40,25 @@ export struct AiReviewResultDialog {
   }
 
   build() {
+    Stack() {
+      Row().width('100%').height('100%').onClick(() => { this.controller?.close() })
+      this.dialogContent()
+    }.width('100%').height('100%')
+      .padding({ left: this.fold.left, right: this.fold.right, top: this.fold.top, bottom: this.fold.bottom })
+  }
+
+  @Builder
+  private dialogContent() {
     Column() {
       Row() {
         Column() {
           Text('📚 文献综述')
-            .fontSize(15)
+            .fontSize(this.ui.title)
             .fontWeight(FontWeight.Bold)
             .fontColor(this.fontPrimary)
           if (this.reviewHeading.length > 0) {
             Text(this.reviewHeading)
-              .fontSize(10)
+              .fontSize(this.ui.caption)
               .fontColor(this.fontTertiary)
               .maxLines(1)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -58,7 +70,7 @@ export struct AiReviewResultDialog {
 
         Row() {
           Text('✕')
-            .fontSize(13)
+            .fontSize(this.ui.secondary)
             .fontColor(this.fontSecondary)
         }
         .width(28)
@@ -101,11 +113,11 @@ export struct AiReviewResultDialog {
 
       Row() {
         Text('已保存为独立笔记，可在笔记中继续编辑')
-          .fontSize(10)
+          .fontSize(this.ui.caption)
           .fontColor(this.fontTertiary)
           .layoutWeight(1)
         Text('⧉ 复制全文')
-          .fontSize(11)
+          .fontSize(this.ui.caption)
           .fontWeight(FontWeight.Medium)
           .fontColor('#667eea')
           .padding({ left: 12, right: 12, top: 6, bottom: 6 })
@@ -116,7 +128,7 @@ export struct AiReviewResultDialog {
             this.copyAll()
           })
         Text('关闭')
-          .fontSize(11)
+          .fontSize(this.ui.caption)
           .fontColor(this.fontSecondary)
           .padding({ left: 12, right: 12, top: 6, bottom: 6 })
           .borderRadius(6)
@@ -133,8 +145,8 @@ export struct AiReviewResultDialog {
       .border({ width: { top: 1 }, color: this.dividerColor })
       .alignItems(VerticalAlign.Center)
     }
-    .width('90%')
-    .constraintSize({ maxWidth: 820, minWidth: 300 })
+    .width(this.ui.compactWindow ? '94%' : '90%')
+    .constraintSize({ maxWidth: 820 })
     .height('86%')
     .backgroundColor(this.pageBackground)
     .borderRadius(14)

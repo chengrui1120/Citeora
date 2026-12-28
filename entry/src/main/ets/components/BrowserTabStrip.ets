@@ -1,3 +1,4 @@
+import { LayoutMetrics } from '../utils/LayoutMetrics'
 import { BrowserTab } from '../model/BrowserTab'
 
 /** Second-level tab strip inside the websites workspace context:
@@ -5,6 +6,7 @@ import { BrowserTab } from '../model/BrowserTab'
  * Mirrors the TabBar strip form. */
 @Component
 export struct BrowserTabStrip {
+  @StorageProp('layoutMetrics') ui: LayoutMetrics = new LayoutMetrics()
   @StorageLink('themeBrandPrimary') brandPrimary: string = ''
   @StorageLink('themeFontSecondary') fontSecondary: string = ''
   @StorageLink('themeFontAccent') fontAccent: string = ''
@@ -27,7 +29,7 @@ export struct BrowserTabStrip {
           ForEach(this.tabs, (tab: BrowserTab) => {
             Row() {
               Text(tab.title.length > 0 ? tab.title : $r('app.string.browser_new_tab_title'))
-                .fontSize(12)
+                .fontSize(this.ui.caption)
                 .fontColor(this.activeId === tab.id ? this.fontAccent : this.fontPrimary)
                 .maxLines(1)
                 .textOverflow({ overflow: TextOverflow.Ellipsis })

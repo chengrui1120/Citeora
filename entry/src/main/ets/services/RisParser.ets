@@ -6,9 +6,14 @@ const TAG: string = 'RisParser'
 
 export class RisRecord {
   type: string = ''
+  workType: string = ''
+  place: string = ''
+  edition: string = ''
+  accessDate: string = ''
   authors: string[] = []
   title: string = ''
   journal: string = ''
+  conference: string = ''
   doi: string = ''
   year: string = ''
   volume: string = ''
@@ -44,6 +49,13 @@ export class RisParser {
         continue
       }
 
+      // Empty ER markers lose their trailing space on trim.
+      if (/^ER\s+-\s*$/.test(line)) {
+        if (current) records.push(current)
+        current = null
+        currentTag = ''
+        continue
+      }
       const tagEnd: number = line.indexOf('  - ')
       if (tagEnd < 0 || tagEnd > 6) {
         // RIS permits wrapped values on following indented/non-tag lines.
@@ -59,6 +71,7 @@ export class RisParser {
       const value: string = line.substring(tagEnd + 4).trim()
 
       if (tag === 'TY') {
+        if (current) records.push(current)
         current = new RisRecord()
         current.type = value
         currentTag = tag
@@ -110,7 +123,7 @@ export class RisParser {
       return 'book'
     }
     if (upper === 'CHAP' || upper === 'BOOK SECTION') {
-      return 'bookSection'
+      return 'bookChapter'
     }
     if (upper === 'CONF' || upper === 'CPAPER' || upper === 'CONFERENCE PAPER') {
       return 'conferencePaper'
@@ -121,6 +134,13 @@ export class RisParser {
     if (upper === 'RPRT' || upper === 'REPORT') {
       return 'report'
     }
+    if (upper === 'DATA') return 'dataset'
+    if (upper === 'COMP') return 'software'
+    if (upper === 'UNPB') return 'preprint'
+    if (upper === 'PAT') return 'patent'
+    if (upper === 'STD') return 'standard'
+    if (upper === 'ELEC') return 'webpage'
+    if (upper === 'GEN') return 'misc'
     // Default to journalArticle for unknown types
     return 'journalArticle'
   }
@@ -137,9 +157,17 @@ export class RisParser {
     item.volume = record.volume
     item.issue = record.issue
     item.publisher = record.publisher
+    item.place = record.place
+    item.edition = record.edition
+    item.accessDate = record.accessDate
     item.keywords = record.keywords.join(', ')
     item.summary = record.abstract
     item.itemType = RisParser.risTypeToItemType(record.type)
+    if (item.itemType === 'conferencePaper') item.conference = record.conference || record.journal
+    if (item.itemType === 'thesis') {
+      item.itemType = /master|硕士/i.test(record.workType) ? 'mastersthesis' :
+        /ph\.?\s?d|doctor|博士/i.test(record.workType) ? 'thesis' : 'unclassifiedThesis'
+    }
     item.link = record.url
 
     // Pages: combine startPage-endPage
@@ -165,8 +193,13 @@ export class RisParser {
   }
 
   private static applyTag(record: RisRecord, tag: string, value: string): void {
-    if (tag === 'AU' || tag === 'A1' || tag === 'A2' || tag === 'A3' || tag === 'A4') {
+    if (tag === 'CY') record.place = value
+    else if (tag === 'ET') record.edition = value
+    else if (tag === 'Y2') record.accessDate = value
+    else if (tag === 'AU' || tag === 'A1' || tag === 'A2' || tag === 'A3' || tag === 'A4') {
       record.authors.push(value)
+    } else if (tag === 'T3' && RisParser.risTypeToItemType(record.type) === 'conferencePaper') {
+      record.conference = value
     } else if (tag === 'TI' || tag === 'T1' || tag === 'T2' || tag === 'T3') {
       // T1 = primary title; T2/T3 = secondary/tertiary — only set title once
       if (tag === 'TI' || tag === 'T1') {
@@ -177,6 +210,8 @@ export class RisParser {
       }
     } else if (tag === 'JO' || tag === 'JF' || tag === 'JA') {
       record.journal = value
+    } else if (tag === 'M3') {
+      record.workType = value
     } else if (tag === 'DO') {
       record.doi = value
     } else if (tag === 'Y1' || tag === 'PY') {
@@ -209,6 +244,8 @@ export class RisParser {
     if (value.length === 0) return
     if (tag === 'TI' || tag === 'T1') {
       record.title = RisParser.appendText(record.title, value)
+    } else if (tag === 'T3' && record.conference.length > 0) {
+      record.conference = RisParser.appendText(record.conference, value)
     } else if (tag === 'T2' || tag === 'T3' || tag === 'JO' || tag === 'JF' || tag === 'JA') {
       record.journal = RisParser.appendText(record.journal, value)
     } else if (tag === 'AB' || tag === 'N2') {

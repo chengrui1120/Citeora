@@ -1,0 +1,101 @@
+'use strict'
+// Two in-memory SQLite libraries. The catalog and the reader state use the
+// production JSONL importer and exporter. No real files or cloud accounts.
+const {test}=require('node:test')
+const assert=require('node:assert/strict')
+const {readFileSync}=require('node:fs')
+const {join}=require('node:path')
+const harness=name=>readFileSync(join(__dirname,name+'.cjs'),'utf8')
+const {device,reading}=Function('require','__dirname',harness('auto-cloud-archive')
+  .split("test('only unchanged pinned")[0]+'\nreturn {device,reading}')(require,__dirname)
+const {sample,extra}=Function('require','__dirname',harness('cloud-preserved-pdf')
+  .split("test('a revised supplement")[0]+'\nreturn {sample,extra}')(require,__dirname)
+const row=archive=>archive.text.trim().split('\n').map(JSON.parse).find(r=>r.recordType==='item').item
+const pending=a=>[...a.db.legacyReceiptValues('pdfVersion:1:pending:').values()].map(JSON.parse)
+const book={title:'Paper',doi:'10.1234/version'}
+const versions=p=>p.pdfVersions.map(v=>v.digest).sort()
+
+test('a later remote primary supersedes the previous download without losing its reader state',async t=>{
+  const a=device(t), b=device(t), c=device(t)
+  a.add(book);c.add(book)
+  const old=a.pdf(1,'11111111'),fresh=c.pdf(1,'22222222')
+  a.state.reading=reading(12)
+  c.state.reading=reading(77)
+  await b.receive(await a.saveCatalog())
+  await b.receive(await c.saveCatalog())
+  const queue=pending(b)
+  assert.deepEqual(queue.filter(x=>x.cloud).map(v=>v.digest),[fresh.promotionDigest])
+  assert.equal(queue.find(x=>x.digest===old.promotionDigest).reading.currentPage,12)
+  const out=row(await b.saveCatalog())
+  assert.equal(out.activeDigest,fresh.promotionDigest)
+  assert.deepEqual(versions(out),[old.promotionDigest,fresh.promotionDigest].sort())
+  assert.ok(!JSON.stringify(out).includes(b.scope))
+})
+
+test('publishing a local metadata edit cannot point the cloud back to an older PDF',async t=>{
+  const a=device(t), b=device(t)
+  a.add(book);b.add(book)
+  const fresh=a.pdf(1,'22222222'),old=b.pdf(1,'11111111')
+  a.state.reading=reading(77)
+  b.state.reading=reading(12)
+  await b.receive(await a.saveCatalog())
+  const out=row(await b.saveCatalog())
+  assert.equal(out.activeDigest,fresh.promotionDigest)
+  assert.equal(b.attachments.length,1)
+  assert.equal(b.attachments[0].promotionDigest,old.promotionDigest)
+  assert.equal(out.pdfVersions.find(v=>v.digest===old.promotionDigest).reading.currentPage,12)
+  assert.equal(out.pdfVersions.find(v=>v.digest===fresh.promotionDigest).reading.currentPage,77)
+  assert.ok(!JSON.stringify(out).includes(b.scope))
+  b.scope='webdav|other|'
+  assert.equal(row(await b.saveCatalog()).activeDigest,old.promotionDigest)
+  b.scope='huawei|'
+  b.attachments.splice(0)
+  const replacement=b.pdf(1,'33333333')
+  assert.equal(row(await b.saveCatalog()).activeDigest,replacement.promotionDigest)
+})
+
+test('a supplement without reader history changes the catalog and queues only its missing digest',async t=>{
+  const a=device(t), b=device(t)
+  a.add(book);b.add(book)
+  a.pdf(1,'11111111');b.pdf(1,'11111111')
+  const before=await a.saveCatalog()
+  await b.receive(before)
+  assert.deepEqual(pending(b),[])
+  const extra=a.pdf(1,'22222222',false)
+  const changed=await a.saveCatalog()
+  assert.notEqual(before.hash,changed.hash)
+  assert.deepEqual(row(changed).supplementDigests,[extra.promotionDigest])
+  await b.receive(changed)
+  assert.deepEqual(pending(b).filter(v=>v.cloud).map(v=>v.digest),[extra.promotionDigest])
+  assert.deepEqual(row(await b.saveCatalog()).supplementDigests,[extra.promotionDigest])
+  b.pdf(1,'22220000',false)
+  await b.receive(changed)
+  assert.deepEqual(pending(b),[])
+  assert.deepEqual(row(await b.saveCatalog()).supplementDigests,[extra.promotionDigest])
+})
+
+test('ordinary unpinned supplementary PDFs advertise byte digests and never local paths',async t=>{
+  const a=device(t)
+  a.add(book);a.pdf(1,'11111111')
+  const extra=a.pdf(1,'22222222',false), hash=extra.promotionDigest
+  extra.promotionDigest=''
+  const catalog=await a.saveCatalog()
+  assert.deepEqual(row(catalog).supplementDigests,[hash])
+  assert.ok(!catalog.text.includes(extra.path))
+  const strict=await a.saveCatalog(null)
+  assert.equal(strict.hash,catalog.hash)
+})
+
+test('a changed preserved package can be distinguished before a receiver republishes the previous proof',async t=>{
+  const {a,b,cloud,restore}=await sample(t)
+  await b.receive(cloud)
+  const restored=await restore()
+  assert.ok(restored.success,restored.message)
+  const second=a.attachments.find(x=>!x.isPrimary)
+  a.files.set(second.path,extra.replaceAll('B','C'))
+  const current=await a.save()
+  const result=await b.receive(current)
+  assert.equal(result.cloudOriginalOffers.get(1),row(current).preservedPdfProof)
+  assert.notEqual(result.cloudOriginalOffers.get(1),row(await b.save()).preservedPdfProof)
+  assert.equal(b.attachments.length,2)
+})

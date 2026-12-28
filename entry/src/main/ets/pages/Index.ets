@@ -1,12 +1,20 @@
+import { KeyCode } from '@kit.InputKit'
+import { FrameCallback } from '@kit.ArkUI'
 import { applyThemeToAppStorage, DEFAULT_SCHEME_ID, resolveIsDark } from '../utils/ThemePalette'
+import { deviceInfo } from '@kit.BasicServicesKit'
+import { FoldInsets, LayoutMetrics } from '../utils/LayoutMetrics'
+import { TransferTaskOverlay } from '../components/TransferTaskOverlay'
 import { CollectionTree } from '../components/CollectionTree'
 import { ArticleTable } from '../components/ArticleTable'
 import { ArticleDetail } from '../components/ArticleDetail'
 import { LocalArticleTable } from '../components/LocalArticleTable'
 import { LocalArticleDetail } from '../components/LocalArticleDetail'
 import { WorkspaceHeader } from '../components/WorkspaceHeader'
+import { LaunchSignature } from '../components/LaunchSignature'
 import { NotesSidePanel } from '../components/NotesSidePanel'
-import { PdfReaderView } from '../components/PdfReaderView'
+import { PdfReaderView, readerReadyForReplacement } from '../components/PdfReaderView'
+import { PdfVersionDialog } from '../components/PdfVersionDialog'
+import { PdfVersionPreview, PdfVersionService } from '../services/PdfVersionService'
 import { EmptyState } from '../components/EmptyState'
 import { BrowserView } from '../components/BrowserView'
 import { FtsSearchDialog } from '../components/FtsSearchDialog'
@@ -15,17 +23,18 @@ import { RssFeed } from '../model/RssFeed'
 import { RssArticle } from '../model/RssArticle'
 import { LocalArticle } from '../model/LocalArticle'
 import { LiteratureItem } from '../model/LiteratureItem'
+import { MetadataDraft } from '../model/MetadataDraft'
 import { Attachment } from '../model/Attachment'
 import { ReadStatus } from '../model/ReadStatus'
 import { Collection } from '../model/Collection'
 import { WorkspaceTab } from '../model/WorkspaceTab'
 import { Note } from '../model/Note'
 import { MindmapDialog } from '../components/MindmapDialog'
-import { AiStreamDialog } from '../components/AiStreamDialog'
+import { AiAssistantPanel, AiStreamDialog } from '../components/AiStreamDialog'
 import { AiTaskQueueDialog, AiTaskRec } from '../components/AiTaskQueueDialog'
 import { LlmMessage, LlmService, LlmUsage, RoundPrompt } from '../services/llm/LlmService'
 import { AiReviewResultDialog } from '../components/AiReviewResultDialog'
-import { DBHelper } from '../model/DBHelper'
+import { DBHelper, PdfVersionSwitch } from '../model/DBHelper'
 import { DoiService } from '../services/DoiService'
 import { RssParser } from '../services/RssParser'
 import { WorkspaceSessionManager as TabManager } from '../services/WorkspaceSessionManager'
@@ -36,7 +45,7 @@ import { AddWebsiteDialog } from '../components/AddWebsiteDialog'
 import { PreferencesUtil } from '../utils/PreferencesUtil'
 import { PdfTextCache } from '../utils/PdfTextCache'
 import { CookieManager } from '../services/CookieManager'
-import { SmartImportService } from '../services/SmartImportService'
+import { BrowserImportRequest, SmartImportResult, SmartImportService } from '../services/SmartImportService'
 import { IeeeService } from '../services/IeeeService'
 import { StorageService } from '../services/StorageService'
 import { CloudSyncResult, CloudSyncService } from '../services/CloudSyncService'
@@ -44,9 +53,10 @@ import { ManualPdfImportResult, ManualPdfImportService } from '../services/Manua
 import { TrashCleanupResult, TrashService } from '../services/TrashService'
 import { MigrationService } from '../services/MigrationService'
 import { StorageSettingsDialog, WelcomeStorageDialog } from '../components/StorageSettingsDialog'
-import { CloudSyncDialog } from '../components/CloudSyncDialog'
+import { CloudSyncOverlay } from '../components/CloudSyncOverlay'
 import { HelpGuideDialog } from '../components/HelpGuideDialog'
 import { CitationExportDialog } from '../components/CitationExportDialog'
+import { BibKeyRules } from '../components/BibKeyRules'
 import { common } from '@kit.AbilityKit'
 import { ConfigurationConstant } from '@kit.AbilityKit'
 import { hilog } from '@kit.PerformanceAnalysisKit'
@@ -62,11 +72,26 @@ const LOCAL_ARTICLE_PAGE_SIZE: number = 200
 const RSS_ARTICLE_PAGE_SIZE: number = 200
 const MAX_INTERACTIVE_CITATION_EXPORT_ITEMS: number = 5000
 
+class AfterReaderClose extends FrameCallback {
+  private done: () => void
+  constructor(done: () => void) {
+    super()
+    this.done = done
+  }
+
+  onIdle(_time: number): void {
+    this.done()
+  }
+}
+
 @Entry
 @Component
 struct Index {
   @State @Watch('onLeftOpenChanged') isLeftOpen: boolean = true
   @State @Watch('onRightOpenChanged') isRightOpen: boolean = false
+  // A temporary reading layout. Keep both panel preferences and mounted
+  // editors intact while the document takes the entire workspace.
+  @State pdfFocused: boolean = false
   // Phone adaptation: below this width the left sidebar becomes an overlay
   // drawer instead of a push-layout column.
   @State isNarrowLayout: boolean = false
@@ -74,8 +99,17 @@ struct Index {
    * both are open on a phone. */
   @State topDrawerSide: string = 'right'
   @State contentAreaWidth: number = 0
+  @State windowHeight: number = 0
+  @StorageProp('foldInsets') fold: FoldInsets = new FoldInsets()
+  @StorageLink('uiDensity') @Watch('publishMetrics') density: number = 0
+  @StorageLink('uiText') @Watch('publishMetrics') textSize: number = 0
+  @StorageLink('layoutMetrics') ui: LayoutMetrics = new LayoutMetrics()
+  private desktop: boolean = deviceInfo.deviceType === '2in1' || deviceInfo.deviceType === 'pc'
+  private resizeStart: number = 0
+  @State resizingPane: boolean = false
   @StorageLink('prefsReady') @Watch('onPrefsReady') prefsReady: number = 0
   @StorageLink('dbReady') @Watch('onDbReady') dbReady: number = 0
+  @StorageLink('playLaunchSignature') playLaunchSignature: boolean = false
   @StorageLink('dbInitError') @Watch('onDbInitError') dbInitError: string = ''
   @StorageLink('storageInitError') @Watch('onStorageInitError') storageInitError: string = ''
   @StorageLink('externalPermissionLost') @Watch('onExternalPermissionLost') externalPermissionLost: boolean = false
@@ -94,12 +128,22 @@ struct Index {
   @State isRefreshing: boolean = false
   @State isLoadingArticles: boolean = false
   @State rssHasMore: boolean = false
+  @State rssFilter: number = 0
+  @StorageProp('rssInBackground') @Watch('rssVisibilityChanged') rssInBackground: boolean = false
+  @StorageProp('cloudTaskOpen') @Watch('rssVisibilityChanged') rssCloudBlock: boolean = false
+  @StorageProp('transferTaskOpen') @Watch('rssVisibilityChanged') rssTransferBlock: boolean = false
+  // Pause the reading timer while the RSS detail owns an import or classification dialog.
+  @State @Watch('rssVisibilityChanged') rssReadPanel: boolean = false
+  @State @Watch('rssVisibilityChanged') rssDrawer: boolean = false
+  private rssManualUnread: number = 0
+  private rssOffsets: Map<string, number> = new Map<string, number>()
+  @State rssAnchor: number = 0
   @State rssLoadingMore: boolean = false
   @State loadErrorMessage: string = ''
   @State isFirstLaunch: boolean = true
   @StorageLink('localDataVersion') @Watch('onLocalDataVersionChanged') localDataVersion: number = 0
+  @StorageLink('bibKeyVersion') @Watch('onBibKeyVersionChanged') bibKeyVersion: number = 0
   @StorageLink('cloudSyncDataVersion') @Watch('onCloudSyncDataVersionChanged') cloudSyncDataVersion: number = 0
-  @StorageLink('pdfStoreReadyVersion') @Watch('onPdfStoreReadyVersionChanged') pdfStoreReadyVersion: number = 0
   @StorageLink('localUnreadCount') localUnreadCount: number = 0
   @State localArticles: Array<LocalArticle> = []
   @State localHasMore: boolean = false
@@ -115,9 +159,7 @@ struct Index {
   @State browserCurrentUrl: string = ''
   @State fetchPdfTrigger: number = 0
 
-  @State fetchPdfUrl: string = ''
-  @State pendingImportUrl: string = ''
-  @State pendingArticleId: number = 0
+  private importRequest: number = 0
   @State tabBarVersion: number = 0
   @StorageLink('pendingSmartImport') @Watch('onPendingSmartImport') pendingSmartImport: string = ''
   @StorageLink('openHelpGuide') @Watch('onHelpGuideRequested') openHelpGuideTrigger: number = 0
@@ -130,49 +172,76 @@ struct Index {
   @StorageLink('themePageBackground') pageBackground: string = ''
   @StorageLink('themeHoverOverlay') hoverOverlay: string = ''
   @StorageLink('themeBrandPrimary') brandPrimary: string = ''
+  @StorageLink('themeRowSelected') rowSelected: string = ''
   @StorageLink('themeComponentBackground') componentBackground: string = ''
   @StorageLink('themeShadowColor') shadowColor: string = ''
   @StorageLink('themeSidebarBackground') sidebarBackground: string = ''
   @StorageLink('themeFontWarning') fontWarning: string = ''
   @StorageLink('themeWarningBackground') warningBackground: string = ''
   @StorageProp('currentColorMode') currentColorMode: number = 1
-  @State smartImportDoi: string = ''
+  private websiteImportController: CustomDialogController | null = null
   @State searchFocusTrigger: number = 0
   @State pdfSearchFocusTrigger: number = 0
-  @State resetSearchTrigger: number = 0
-  @State showCitationDialog: boolean = false
-  @State showInitialStorage: boolean = false
+  @State localSearchQuery: string = ''
+  @State localYearOrder: number = 0
+  private localSearchTimer: number = -1
+  private libraryScope: string = ''
+  private globalPreviewId: number = 0
+  private selectionToken: number = 0
+  private pendingLibrarySelection: number = 0
+  @State @Watch('rssVisibilityChanged') showCitationDialog: boolean = false
+  @State @Watch('rssVisibilityChanged') showBibRules: boolean = false
+  @State @Watch('rssVisibilityChanged') showInitialStorage: boolean = false
+  @StorageProp('detailEditorOpen') detailEditorOpen: boolean = false
   @State rightPaneMode: string = 'detail'
   @StorageLink('themeButtonSecondaryBg') rpaneSecondaryBg: string = ''
-  @State showSettings: boolean = false
-  @State showCloudSync: boolean = false
+  @State @Watch('rssVisibilityChanged') showSettings: boolean = false
+  @State @Watch('rssVisibilityChanged') showCloudSync: boolean = false
+  @StorageLink('cloudAutoPolicyVersion') @Watch('onAutoPolicyChanged') cloudAutoPolicyVersion: number = 0
   @State showPermissionBanner: boolean = false
+  @State storageEntry: boolean = false
+  private settingsNavigation: ((destination: number | null) => void) | null = null
+  private openingPaper: number = 0
+  @State private closedCount: number = 0
+  private undoCloseTimer: number = -1
   @State isDragOver: boolean = false
   @State citationArticles: Array<LiteratureItem> = []
+  private citationRequest: number = 0
+  @State citationCollection: number = -1
   @State articleDeleteAnimActive: boolean = false
   @State articleDeleteAnimX: number = 0
   @State articleDeleteAnimY: number = 0
   @State articleDeleteAnimKey: number = 0
-  smartImportController: CustomDialogController = new CustomDialogController({
-    builder: SmartImportDialog({
-      onImported: (articleId: number): void => {
-        this.handleSmartImported(articleId)
-      }
-    }),
-    alignment: DialogAlignment.Center,
-    customStyle: true
-  })
+  private get importAlignment(): DialogAlignment {
+    return this.ui.compactWindow ? DialogAlignment.Bottom : DialogAlignment.Center
+  }
+  private smartImportController: CustomDialogController | null = null
+  private pdfVersionController: CustomDialogController | null = null
+  private reviewPdfReplacement = (item: LiteratureItem, old: Attachment, file: Attachment): Promise<PdfVersionSwitch | null> =>
+    this.reviewPdf(item, old, file)
+  private migrateOldPdf = async (item: LiteratureItem, context: common.UIAbilityContext): Promise<boolean> => {
+    if (!await this.checkPdfVersionReady(item.id) || !await MigrationService.migrateItem(item, context)) return false
+    this.localDataVersion++
+    return true
+  }
+  private searchBack: (() => boolean) | null = null
   ftsSearchController: CustomDialogController = new CustomDialogController({
     builder: FtsSearchDialog({
+      registerBack: (fn: (() => boolean) | null): void => { this.searchBack = fn },
+      getQuery: (): string => this.isLibraryView && this.activeTabId !== 'col_trash' ? this.localSearchQuery : '',
       onArticleClick: (articleId: number): void => {
-        this.handleLocalArticleClick(articleId)
+        this.selectSearchResult(articleId)
       },
       onArticleDoubleClick: (articleId: number): void => {
         this.handleLocalArticleDoubleClick(articleId)
       }
     }),
     alignment: DialogAlignment.Center,
-    customStyle: true
+    customStyle: true,
+    onWillDismiss: (action: DismissDialogAction) => {
+      if (action.reason === DismissReason.PRESS_BACK && this.searchBack && this.searchBack()) return
+      action.dismiss()
+    }
   })
   helpGuideController: CustomDialogController = new CustomDialogController({
     builder: HelpGuideDialog({
@@ -205,28 +274,51 @@ struct Index {
     customStyle: true
   })
 
-  private leftWidth: number = 260
-  private rightWidth: number = 320
+  @State leftWidth: number = 260
+  @State rightWidth: number = 320
   private refreshTimerId: number = -1
   private autoRefreshRunning: boolean = false
   private autoCloudSyncTimerId: number = -1
   private autoCloudSyncRunning: boolean = false
   private autoCloudSyncAppOpen: boolean = false
   private autoCloudSyncPending: boolean = false
+  // In-memory fallback when a catalog change cannot be persisted. The
+  // service owns the durable marker and acknowledges it on publication.
+  private autoCatalogDirty: boolean = false
+  private autoCatalogTarget: string = ''
+  private autoCloudRetryUntil: number = 0
+  private autoCloudRetryTarget: string = ''
+  private feedViewToken: number = 0
+  private refreshingFeedId: number = 0
+  private feedRefreshToken: number = 0
+  private pendingEmptyFeedView: number = 0
+  private feedRefreshPass: Promise<void> | undefined = undefined
+  private refreshingAllFull: boolean = false
+  private feedDownloads: Map<number, string> | undefined = undefined
   private localLoadToken: number = 0
   private rssLoadToken: number = 0
   private localMutationRunning: boolean = false
   private manualPdfImportRunning: boolean = false
   private aiSummaryRunning: boolean = false
   @State mindmapMarkdown: string = ''
+  @StorageProp('aiEnabled') @Watch('aiAvailabilityChanged') aiEnabled: boolean = false
+  @State assistantOpen: boolean = false
+  @State notesExpanded: boolean = false
+  @State aiPageRequest: number = 0
+  @State aiPageSource: string = ''
+  @State aiStreamSourceId: string = ''
+  private aiJumpToken: number = 0
+  private versionReturnPending: boolean = false
   @State aiStreamArticleId: number = 0
   @State aiStreamTitle: string = ''
   @State aiStreamAbstract: string = ''
   aiStreamController: CustomDialogController = new CustomDialogController({
     builder: AiStreamDialog({
       articleId: $aiStreamArticleId,
+      expectedSource: this.aiStreamSourceId,
       articleTitle: $aiStreamTitle,
       articleAbstract: $aiStreamAbstract,
+      onPage: (id: number, page: number, source?: string) => { this.jumpToSource(id, page, source) },
       onFinished: (): void => {
         this.localDataVersion++
       }
@@ -355,6 +447,7 @@ struct Index {
     }
     TabManager.setCallbacks(
       (): void => {
+        this.closedCount = 0
         this.syncMountedPdfTabs()
         this.tabBarVersion++
       },
@@ -390,6 +483,13 @@ struct Index {
   }
 
   aboutToDisappear(): void {
+    this.aiJumpToken++
+    this.expireClosed()
+    this.openingPaper++
+    this.exportIntent++
+    this.citationRequest++
+    this.cancelLocalSearch()
+    this.selectionToken++
     if (this.refreshTimerId !== -1) {
       clearInterval(this.refreshTimerId)
       this.refreshTimerId = -1
@@ -404,9 +504,51 @@ struct Index {
   }
 
   private onActiveTabChanged(tab: WorkspaceTab): void {
+    if (tab.type !== 'pdf') this.pdfFocused = false
+    this.openingPaper++
+    this.exportIntent++
+    if (tab.type !== 'pdf' || tab.articleId !== this.aiStreamArticleId) {
+      this.assistantOpen = false
+      this.aiJumpToken++
+      this.aiPageSource = ''
+      this.aiPageRequest = 0
+    }
+    this.notesExpanded = false
+    this.feedViewToken++
+    this.rssDrawer = false
+    this.rssReadPanel = false
+    this.rssFilter = 0
+    this.rssAnchor = this.rssOffsets.get(tab.id + ':' + this.rssFilter) ?? 0
+    if (tab.type === 'feed' || tab.type === 'subscription') {
+      if (this.isNarrowLayout) this.isLeftOpen = false
+      this.rssManualUnread = 0
+      this.rightPaneMode = 'detail'
+      this.selectedArticleId = 0
+      this.selectedArticle = new RssArticle()
+      this.articles = []
+      this.isRightOpen = false
+    }
+    this.rssLoadToken++
+    this.rssLoadingMore = false
+    this.isLoadingArticles = false
+    this.cancelLocalSearch()
+    this.localSearchQuery = ''
+    this.globalPreviewId = 0
+    this.selectionToken++
+    this.clearArticleReadTimer()
     if (tab.type === 'library' || tab.type === 'collection') {
       this.selectedFeedId = 0
       const nodeId: string = tab.id === 'library' ? 'root_library' : tab.id
+      if (this.libraryScope !== nodeId) {
+        this.libraryScope = nodeId
+        // The previous page must not remain clickable during an async query.
+        this.localArticles = []
+        this.localFeedTitle = ''
+        if (this.selectedLocalArticleId > 0) this.clearLibrarySelection()
+      } else if (this.selectedLocalArticleId > 0 && !this.visibleLibrarySelection()) {
+        this.clearLibrarySelection()
+      }
+      this.localYearOrder = PreferencesUtil.getLayoutNumber('libraryOrder.' + nodeId, nodeId === 'col_reading' ? -4 : 0)
       PreferencesUtil.setSelectedNodeId(nodeId)
       this.bumpSelectedNodeVersion()
       this.loadLocalArticles()
@@ -462,13 +604,56 @@ struct Index {
 
   private localArticleRestored: boolean = false
 
+  private clearLibrarySelection(): void {
+    this.globalPreviewId = 0
+    this.selectedLocalArticleId = 0
+    this.selectedLocalArticle = new LocalArticle()
+    if (this.isRightOpen && this.rightPaneMode === 'detail' && this.detailFloats()) this.isRightOpen = false
+  }
+
+  private visibleLibrarySelection(): boolean {
+    const id = this.selectedLocalArticleId
+    if (id <= 0) return false
+    // The old inspector stays visible until the requested row is loaded.
+    // A shortcut in that interval must not export the previous selection.
+    if (this.pendingLibrarySelection > 0 && this.pendingLibrarySelection === this.selectionToken) return false
+    // Global search offers an explicit inspector for results outside the
+    // current category or page. That exception ends when the preview closes.
+    if (this.globalPreviewId === id && this.isRightOpen && this.rightPaneMode === 'detail') return true
+    const row = this.findLocalArticleById(id)
+    const query = this.localSearchQuery.trim().toLowerCase()
+    return !!row && (!query || DBHelper.matchesLibrarySearch(row, query))
+  }
+
+  private async savedInScope(id: number): Promise<boolean> {
+    if (this.activeTabId === 'col_trash') return false
+    if (this.activeTabId === 'col_recent' || this.activeTabId === 'col_reading') {
+      const rows = this.activeTabId === 'col_recent' ? await DBHelper.queryRecentLocalArticles(50) :
+        await DBHelper.queryRecentlyReadArticles(50)
+      return rows.some((row: LiteratureItem): boolean => row.id === id)
+    }
+    const collection = this.getCurrentCollectionId()
+    if (!collection && this.activeTabId !== 'col_unfiled') return true
+    const groups = await DBHelper.queryCollectionIdsByArticleId(id)
+    return collection > 0 ? groups.includes(collection) : !groups.length
+  }
+
   private async restoreSelectedLocalArticle(): Promise<void> {
     if (this.localArticleRestored) return
     this.localArticleRestored = true
     const savedId: number = PreferencesUtil.getSelectedLocalArticleId()
     if (savedId <= 0) return
     try {
-      const article: LiteratureItem | null = await DBHelper.queryLiteratureItemById(savedId)
+      const token: number = this.selectionToken
+      const version: number = this.localDataVersion
+      const article: LiteratureItem | null = await this.savedInScope(savedId) ?
+        await DBHelper.queryActiveLiteratureItemById(savedId) : null
+      if (version !== this.localDataVersion && token === this.selectionToken) {
+        this.localArticleRestored = false
+        this.restoreSelectedLocalArticle()
+        return
+      }
+      if (token !== this.selectionToken) return
       if (article === null) {
         PreferencesUtil.setSelectedLocalArticleId(0)
         return
@@ -477,11 +662,10 @@ struct Index {
       this.selectedLocalArticle = article
       // Only auto-open the detail panel on wide screens; on phones the
       // floating drawer would cover most of the content area.
-      if (!this.isNarrowLayout) {
+      if (PreferencesUtil.getIsRightOpen() && !this.detailFloats()) {
         this.isRightOpen = true
         this.topDrawerSide = 'right'
       }
-      this.topDrawerSide = 'right'
     } catch (e) {
       hilog.warn(DOMAIN, TAG, `restoreSelectedLocalArticle failed: ${(e as Error).message}`)
     }
@@ -493,81 +677,219 @@ struct Index {
       this.selectedLocalArticle = new LocalArticle()
       return
     }
-    try {
-      const article: LiteratureItem | null = await DBHelper.queryLiteratureItemById(articleId)
-      // Ignore a late query response after the user has already switched to another PDF.
-      if (article === null || this.activeTabType !== 'pdf' || this.activePdfArticleId !== articleId) {
-        return
-      }
-      this.selectedLocalArticleId = articleId
-      this.selectedLocalArticle = article
-    } catch (e) {
-      hilog.error(DOMAIN, TAG, `loadPdfInspector failed: ${(e as Error).message}`)
-    }
+    await this.refreshArticleSnapshot(articleId)
+  }
+
+  private editorVisible(): boolean {
+    return this.detailEditorOpen && this.isRightOpen && this.rightPaneMode === 'detail'
   }
 
   private drawerWidth(): number {
-    return Math.min(300, Math.max(240, this.contentAreaWidth * 0.78))
+    return LayoutMetrics.drawer(this.contentAreaWidth, true)
+  }
+
+  private rssView(): boolean {
+    return this.activeTabType === 'feed' || this.activeTabType === 'subscription'
+  }
+
+  private inspectorWidth(): number {
+    if (this.rssView() && this.contentAreaWidth >= 640 && (this.fold.expanded || this.contentAreaWidth < 1024)) {
+      return Math.floor(this.contentAreaWidth / 2)
+    }
+    return this.rightWidth
   }
 
   private detailDrawerWidth(): number {
-    return Math.min(360, Math.max(280, this.contentAreaWidth * 0.86))
+    if (this.activeTabType === 'feed' || this.activeTabType === 'subscription') return this.contentAreaWidth
+    if (this.notesExpanded && this.rightPaneMode === 'notes') return this.fold.expanded ? this.contentAreaWidth : Math.min(960, this.contentAreaWidth)
+    if (this.contentAreaWidth <= 520 && (this.activeTabType === 'library' ||
+      this.activeTabType === 'collection' || this.activeTabType === 'pdf')) return this.contentAreaWidth
+    return LayoutMetrics.drawer(this.contentAreaWidth, false)
   }
 
   private detailDrawerX(): number {
     return Math.max(0, this.contentAreaWidth - this.detailDrawerWidth())
   }
 
+  private publishMetrics(): void {
+    const next = new LayoutMetrics(this.contentAreaWidth, this.windowHeight, this.density, this.textSize, this.desktop)
+    if (next.desktop !== this.ui.desktop || next.compactWindow !== this.ui.compactWindow || next.gutter !== this.ui.gutter ||
+      next.control !== this.ui.control || next.toolbar !== this.ui.toolbar ||
+      next.body !== this.ui.body || next.rowPadding !== this.ui.rowPadding) this.ui = next
+  }
+
+  // In a two-pane window temporarily yield the navigation pane to the inspector.
+  // Do not persist a change to the user's desktop sidebar preference.
+  private rssNeedsDrawer(): boolean {
+    return this.rssView() && this.isRightOpen && (this.fold.expanded ||
+      this.contentAreaWidth < 1024 || this.contentAreaWidth - this.leftWidth - this.rightWidth < 320)
+  }
+
+  private navigationFloats(): boolean {
+    return this.isNarrowLayout || this.rssNeedsDrawer()
+  }
+
+  private openNavigation(): void {
+    if (this.assistantOpen) {
+      this.assistantOpen = false
+      this.isLeftOpen = true
+    } else if (this.rssNeedsDrawer()) {
+      this.rssDrawer = !this.navigationVisible()
+      this.isLeftOpen = this.rssDrawer
+    } else if (!this.navigationVisible() && !this.isNarrowLayout && this.isRightOpen &&
+      this.contentAreaWidth - this.rightWidth - this.leftWidth < LayoutMetrics.minCenter(false)) {
+      this.isLeftOpen = true
+      this.isRightOpen = false
+    } else if (this.isLeftOpen && !this.navigationVisible()) {
+      this.isRightOpen = false
+    } else {
+      this.isLeftOpen = !this.isLeftOpen
+    }
+    if (this.isLeftOpen) this.topDrawerSide = 'left'
+  }
+
+  private navigationVisible(): boolean {
+    if (this.pdfFocused || this.assistantOpen) return false
+    if (this.rssNeedsDrawer()) return !!this.rssDrawer && this.isLeftOpen
+    if (!this.isLeftOpen || !this.isRightOpen || this.isNarrowLayout ||
+      (this.activeTabType !== 'library' && this.activeTabType !== 'collection')) return this.isLeftOpen
+    const center = this.contentAreaWidth - this.rightWidth
+    return center < LayoutMetrics.minCenter(false) || center - this.leftWidth >= LayoutMetrics.minCenter(false)
+  }
+
+  private detailFloats(): boolean {
+    if (this.activeTabType === 'feed' || this.activeTabType === 'subscription') return this.contentAreaWidth < 640
+    return (this.notesExpanded && this.rightPaneMode === 'notes') || this.isNarrowLayout || this.contentAreaWidth -
+      (this.navigationVisible() ? this.leftWidth : 0) - this.rightWidth < LayoutMetrics.minCenter(this.activeTabType === 'pdf')
+  }
+
+  private measureWorkspace(area: Area): void {
+    if (typeof area.width !== 'number' || typeof area.height !== 'number' ||
+      area.width <= 0 || area.height <= 0) return
+    const width = Math.floor(area.width)
+    const height = Math.floor(area.height)
+    if (width === this.contentAreaWidth && height === this.windowHeight) return
+    const previous = this.contentAreaWidth
+    const wasDocked = !this.detailFloats()
+    this.contentAreaWidth = width
+    this.windowHeight = height
+    if (this.rssDrawer && !this.rssNeedsDrawer()) this.rssDrawer = false
+    const compact = width < this.leftWidth + LayoutMetrics.minCenter(false)
+    if (compact !== this.isNarrowLayout) {
+      this.isNarrowLayout = compact
+      this.isLeftOpen = !compact && this.prefsInitialized && PreferencesUtil.getIsLeftOpen()
+    }
+    // A previously docked inspector must not suddenly cover a shrinking workspace.
+    if (!this.pdfFocused && (wasDocked || previous === 0) && this.detailFloats() && !this.detailEditorOpen) {
+      this.isRightOpen = false
+    }
+    this.publishMetrics()
+  }
+
+  @Builder
+  paneHandle(left: boolean) {
+    Column() {
+      Column().width(3).height(36).borderRadius(2).backgroundColor(this.fontSecondary)
+    }
+    .width(10).height('100%').justifyContent(FlexAlign.Center)
+    .position({ x: (left ? this.leftWidth : this.contentAreaWidth - this.rightWidth) - 5, y: 0 })
+    .zIndex(2)
+    .gesture(PanGesture({ direction: PanDirection.Horizontal, distance: 3 })
+      .onActionStart(() => {
+        this.resizingPane = true
+        this.resizeStart = left ? this.leftWidth : this.rightWidth
+      })
+      .onActionUpdate((event: GestureEvent) => {
+        const other = left ? (this.isRightOpen && !this.detailFloats() ? this.rightWidth : 0) :
+          (this.navigationVisible() ? this.leftWidth : 0)
+        const max = this.contentAreaWidth - other - LayoutMetrics.minCenter(this.activeTabType === 'pdf')
+        const next = LayoutMetrics.sidebar(Math.min(max, this.resizeStart + (left ? 1 : -1) * event.offsetX), left)
+        if (left) this.leftWidth = next
+        else this.rightWidth = next
+      })
+      .onActionCancel(() => {
+        if (left) this.leftWidth = this.resizeStart
+        else this.rightWidth = this.resizeStart
+        this.resizingPane = false
+      })
+      .onActionEnd(() => {
+        this.resizingPane = false
+        PreferencesUtil.setLayoutNumber(left ? 'leftWidth' : 'rightWidth', left ? this.leftWidth : this.rightWidth)
+      }))
+    .parallelGesture(TapGesture({ count: 2 }).onAction(() => {
+      const room = this.contentAreaWidth - LayoutMetrics.minCenter(this.activeTabType === 'pdf') -
+        (left ? (this.isRightOpen && !this.detailFloats() ? this.rightWidth : 0) :
+          (this.navigationVisible() ? this.leftWidth : 0))
+      const value = LayoutMetrics.sidebar(Math.min(room, left ? 260 : 350), left)
+      if (left) this.leftWidth = value
+      else this.rightWidth = value
+      PreferencesUtil.setLayoutNumber(left ? 'leftWidth' : 'rightWidth', value)
+    }))
+  }
+
   @Builder
   detailPanelContent() {
-    Row({ space: 8 }) {
-      Column() {
-        Text($r('app.string.rpane_detail'))
-          .fontSize(12)
-          .fontColor(this.rightPaneMode !== 'notes' ? Color.White : this.fontSecondary)
-      }
-      .layoutWeight(1)
-      .alignItems(HorizontalAlign.Center)
-      .padding({ top: 6, bottom: 6 })
-      .borderRadius(8)
-      .backgroundColor(this.rightPaneMode !== 'notes' ? this.brandPrimary : this.rpaneSecondaryBg)
-      .onClick(() => {
-        this.rightPaneMode = 'detail'
-        PreferencesUtil.setRightPaneMode('detail')
-      })
+    if (!this.rssView() && (this.rightPaneMode === 'notes' || this.selectedLocalArticleId <= 0 ||
+      !(this.isLibraryView || (this.activeTabType === 'pdf' && this.selectedLocalArticleId === this.activePdfArticleId)))) {
+      Row({ space: 8 }) {
+        Column() {
+          Text($r('app.string.rpane_detail'))
+            .fontSize(this.ui.caption)
+            .fontColor(this.rightPaneMode !== 'notes' ? Color.White : this.fontSecondary)
+        }
+        .layoutWeight(1)
+        .alignItems(HorizontalAlign.Center)
+        .padding({ top: 6, bottom: 6 })
+        .borderRadius(8)
+        .backgroundColor(this.rightPaneMode !== 'notes' ? this.brandPrimary : this.rpaneSecondaryBg)
+        .onClick(() => {
+          this.notesExpanded = false
+          this.rightPaneMode = 'detail'
+          PreferencesUtil.setRightPaneMode('detail')
+        })
 
-      Column() {
-        Text($r('app.string.rpane_notes'))
-          .fontSize(12)
-          .fontColor(this.rightPaneMode === 'notes' ? Color.White : this.fontSecondary)
+        Column() {
+          Text($r('app.string.rpane_notes'))
+            .fontSize(this.ui.caption)
+            .fontColor(this.rightPaneMode === 'notes' ? Color.White : this.fontSecondary)
+        }
+        .layoutWeight(1)
+        .alignItems(HorizontalAlign.Center)
+        .padding({ top: 6, bottom: 6 })
+        .borderRadius(8)
+        .backgroundColor(this.rightPaneMode === 'notes' ? this.brandPrimary : this.rpaneSecondaryBg)
+        .onClick(() => {
+          this.notesExpanded = this.contentAreaWidth >= 620
+          this.rightPaneMode = 'notes'
+          PreferencesUtil.setRightPaneMode('notes')
+        })
       }
-      .layoutWeight(1)
-      .alignItems(HorizontalAlign.Center)
-      .padding({ top: 6, bottom: 6 })
-      .borderRadius(8)
-      .backgroundColor(this.rightPaneMode === 'notes' ? this.brandPrimary : this.rpaneSecondaryBg)
-      .onClick(() => {
-        this.rightPaneMode = 'notes'
-        PreferencesUtil.setRightPaneMode('notes')
-      })
+      .width('100%')
+      .padding(8)
+      .backgroundColor(this.componentBackground)
     }
-    .width('100%')
-    .padding(8)
-    .backgroundColor(this.componentBackground)
 
     // Wrapper takes the height remaining below the toggle row; the panels
     // inside size to '100%' of it. Without this wrapper the panel's own
     // height('100%') overflows by the toggle-row height and the bottom of the
     // detail (tags/notes) is clipped off-screen.
     Column() {
-      if (this.rightPaneMode === 'notes') {
+      if (this.rightPaneMode === 'notes' && !this.rssView()) {
         NotesSidePanel({
           currentArticleId: this.selectedLocalArticleId,
-          currentArticleTitle: this.selectedLocalArticle.title
+          currentArticleTitle: this.selectedLocalArticle.title,
+          expanded: this.notesExpanded,
+          onExpand: (expanded: boolean) => { this.notesExpanded = expanded },
+          onClose: () => { this.notesExpanded = false; this.isRightOpen = false }
         })
-      } else if (this.activeTabType === 'feed' && this.selectedArticleId > 0) {
+      } else if ((this.activeTabType === 'feed' || this.activeTabType === 'subscription') &&
+        this.selectedArticleId > 0) {
         ArticleDetail({
           article: this.selectedArticle,
+          onClose: () => { this.isRightOpen = false },
+          aggregate: this.activeTabType === 'subscription',
+          onSource: () => { this.openArticleFeed() },
+          onClassification: (open: boolean) => { this.rssReadPanel = open },
           onOpenLink: (url: string, title: string): void => {
             this.openUrl(url, title)
           },
@@ -580,13 +902,28 @@ struct Index {
         ((this.activeTabType as string) === 'pdf' && this.activePdfArticleId > 0 &&
           this.selectedLocalArticleId === this.activePdfArticleId)) {
         LocalArticleDetail({
+          onAttachVersion: (id: number): void => { this.attachPdfToArticle(id) },
+          onRestoreVersion: (current: Attachment, history: Attachment): void => { this.restorePdf(current, history) },
+          onDownloadVersion: (id: number, digest: string): void => { this.downloadVersion(id, digest) },
+          onCollapse: () => { this.isRightOpen = false },
+          onAllNotes: () => {
+            this.notesExpanded = this.contentAreaWidth >= 620
+            this.rightPaneMode = 'notes'
+            PreferencesUtil.setRightPaneMode('notes')
+          },
           article: this.selectedLocalArticle,
+          onExport: (item: LiteratureItem) => {
+            this.citationRequest++
+            this.citationCollection = -1
+            this.citationArticles = [item]
+            this.showCitationDialog = true
+          },
           selectedArticleId: this.selectedLocalArticleId,
           onOpenLink: (url: string, title: string): void => {
-            this.openUrl(url, title, this.selectedLocalArticleId)
+            this.openUrl(url, title, this.selectedLocalArticleId, this.selectedLocalArticle.doi)
           },
-          onArticleUpdated: (): void => {
-            this.handleLocalArticleUpdated()
+          onArticleUpdated: (articleId?: number): void => {
+            this.handleLocalArticleUpdated(articleId)
           }
         })
       } else if (this.isRightOpen) {
@@ -605,9 +942,31 @@ struct Index {
     .layoutWeight(1)
   }
 
+  // Direct links and task overlays use the same mounted settings editor.
+  // Only its leave handler can approve replacing a form with unsaved edits.
+  private openSettings(section: number = -1): void {
+    if (this.showSettings) {
+      if (section >= 0) this.settingsNavigation?.(section)
+      return
+    }
+    this.storageEntry = section === 1
+    this.showCloudSync = section === 5
+    this.showSettings = true
+  }
+
+  private closeSettings(): void {
+    this.showCloudSync = false
+    this.showSettings = false
+    this.storageEntry = false
+    this.settingsNavigation = null
+  }
+
   @Builder
   sidebarContent() {
     CollectionTree({
+      viewportWidth: this.contentAreaWidth,
+      onRefreshAllFeeds: (): Promise<void> => this.refreshCurrentFeed(true),
+      onFeedRefreshed: (feed: RssFeed): void => this.clearManualRssRetry(feed),
       onExportCollectionCitations: (collectionId: number): void => {
         this.exportCollectionCitations(collectionId)
       },
@@ -617,106 +976,145 @@ struct Index {
       onEmptyTrash: (): void => {
         this.confirmEmptyTrash()
       },
-      onOpenSettings: (): void => {
-        this.showSettings = true
+      onOpenSettings: (): void => this.openSettings()
+    })
+  }
+
+  private expireClosed(): void {
+    if (this.undoCloseTimer !== -1) clearTimeout(this.undoCloseTimer)
+    this.undoCloseTimer = -1
+    this.closedCount = 0
+    TabManager.clearClosed()
+  }
+
+  private notifyDismiss(count: number): void {
+    if (count <= 0) return
+    if (this.undoCloseTimer !== -1) clearTimeout(this.undoCloseTimer)
+    this.closedCount = count
+    this.undoCloseTimer = setTimeout(() => this.expireClosed(), 6000)
+  }
+
+  private async undoDismiss(): Promise<void> {
+    if (!this.closedCount) return
+    this.closedCount = 0
+    const timer = this.undoCloseTimer
+    if (timer !== -1) clearTimeout(timer)
+    const ok = await TabManager.undoDismiss()
+    if (timer !== this.undoCloseTimer) return
+    this.expireClosed()
+    if (!ok) this.showToast(PreferencesUtil.isAppLanguageZh() ? '文献或标签已变化，无法恢复' :
+      'Documents or tabs changed. Unable to reopen.')
+  }
+
+  build() {
+    Stack({ alignContent: Alignment.Bottom }) {
+      this.workspace()
+      if (this.closedCount > 0) {
+        Row({ space: 12 }) {
+          Text(PreferencesUtil.isAppLanguageZh() ? '已关闭 ' + this.closedCount + ' 篇 PDF' :
+            'PDFs closed: ' + this.closedCount)
+            .fontSize(this.ui.secondary).fontColor(this.fontPrimary)
+          Button(PreferencesUtil.isAppLanguageZh() ? '撤销' : 'Undo')
+            .height(this.ui.control).fontSize(this.ui.secondary).fontColor(this.brandPrimary)
+            .backgroundColor(Color.Transparent).onClick(() => { this.undoDismiss() })
+        }.padding({ left: 16, right: 4, top: 3, bottom: 3 }).borderRadius(14).margin({ bottom: 18 })
+          .backgroundColor(this.componentBackground).shadow({ radius: 12, color: this.hoverOverlay })
+      }
+      // Keep the workspace mounted: tabs and the library start immediately under the animation.
+      if (this.playLaunchSignature) {
+        LaunchSignature({ inBackground: this.rssInBackground, onDone: (): void => this.finishLaunchSignature() })
+      }
+    }
+    .width('100%').height('100%')
+    .onKeyEvent((event: KeyEvent) => this.workspaceKey(event))
+    .padding({ left: this.fold.left, right: this.fold.right, top: this.fold.top, bottom: this.fold.bottom })
+    .backgroundColor(this.pageBackground)
+  }
+
+  @Builder
+  sidebarToggle(left: boolean) {
+    Button({ type: ButtonType.Normal }) {
+      SymbolGlyph((left ? this.navigationVisible() : !this.isRightOpen) ?
+        $r('sys.symbol.open_sidebar') : $r('sys.symbol.close_sidebar'))
+        .fontSize(18)
+        .fontColor([this.brandPrimary])
+    }
+    .width(this.ui.control).height(this.ui.control)
+    .padding(0).borderRadius(8)
+    .backgroundColor((left ? this.navigationVisible() : this.isRightOpen) ? this.rowSelected : Color.Transparent)
+    .hoverEffect(HoverEffect.Highlight).focusable(true)
+    .bindTips(left ? $r('app.string.tip_toggle_sidebar') : $r('app.string.tip_toggle_detail'))
+    .accessibilityText(left ? $r('app.string.tip_toggle_sidebar') : $r('app.string.tip_toggle_detail'))
+    .accessibilitySelected(left ? this.navigationVisible() : this.isRightOpen)
+    .visibility(this.pdfFocused ? Visibility.None : Visibility.Visible)
+    .onClick(() => {
+      if (left) {
+        this.openNavigation()
+      } else {
+        this.assistantOpen = false
+        this.isRightOpen = !this.isRightOpen
+        if (this.isRightOpen) this.topDrawerSide = 'right'
       }
     })
   }
 
-  build() {
+  @Builder
+  workspace() {
     Stack() {
     Column() {
       Row() {
-        Stack() {
-          Column()
-            .width(32)
-            .height(32)
-            .borderRadius(16)
-            .backgroundColor(this.hoverOverlay)
-          SymbolGlyph(this.isLeftOpen ? $r('sys.symbol.open_sidebar') : $r('sys.symbol.close_sidebar'))
-            .fontSize(16)
-            .fontColor([this.fontSecondary])
-        }
-        .bindTips($r('app.string.tip_toggle_sidebar'))
-        .accessibilityText($r('app.string.tip_toggle_sidebar'))
-        .onClick(() => {
-          this.isLeftOpen = !this.isLeftOpen
-          if (this.isLeftOpen) this.topDrawerSide = 'left'
-        })
+        this.sidebarToggle(true)
 
-        WorkspaceHeader({ version: this.tabBarVersion })
+        WorkspaceHeader({ version: this.tabBarVersion, windowWidth: this.contentAreaWidth,
+          onDismissed: (count: number) => { this.notifyDismiss(count) } })
 
-        if (this.showPermissionBanner) {
-          this.PermissionLostBanner()
+        if (this.activeTabType === 'pdf' && (this.contentAreaWidth >= 520 || this.pdfFocused)) {
+          Button(this.pdfFocused ? $r('app.string.reader_adapt_exit_focus') : $r('app.string.reader_adapt_focus'))
+            .height(this.ui.control).width(this.pdfFocused ? 86 : 60).padding({ left: 4, right: 4 })
+            .fontSize(this.ui.secondary).fontColor(this.brandPrimary)
+            .labelStyle({ maxLines: 2, minFontSize: 11, maxFontSize: this.ui.secondary })
+            .backgroundColor(this.hoverOverlay).borderRadius(8).margin({ left: 4, right: 4 })
+            .onClick(() => { this.pdfFocused = !this.pdfFocused })
         }
 
-        Blank()
-
-        Stack() {
-          Column()
-            .width(32)
-            .height(32)
-            .borderRadius(16)
-            .backgroundColor(this.hoverOverlay)
-          SymbolGlyph(this.isRightOpen ? $r('sys.symbol.close_sidebar') : $r('sys.symbol.open_sidebar'))
-            .fontSize(16)
-            .fontColor([this.fontSecondary])
-        }
-        .bindTips($r('app.string.tip_toggle_detail'))
-        .accessibilityText($r('app.string.tip_toggle_detail'))
-        .onClick(() => {
-          this.isRightOpen = !this.isRightOpen
-          if (this.isRightOpen) this.topDrawerSide = 'right'
-        })
+        this.sidebarToggle(false)
       }
       .width('100%')
-      .height(48)
+      .height(this.activeTabType === 'pdf' && this.ui.desktop ? Math.max(44, this.ui.control + 4) : this.ui.toolbar)
+      .enabled(!this.editorVisible())
       .padding({ left: 8, right: 8 })
       .alignItems(VerticalAlign.Center)
       .backgroundColor(this.pageBackground)
       .shadow({ radius: 2, color: this.hoverOverlay, offsetY: 1 })
 
+      if (this.showPermissionBanner) {
+        this.PermissionLostBanner()
+      }
+
       Row() {
-        if (this.isNarrowLayout) {
-          if (this.isLeftOpen) {
-            // Phone drawer: scrim + floating panel over the content. The
-            // drawer is taken out of flow via position() so the content
-            // keeps full width underneath.
-            Column()
-              .position({ x: 0, y: 0 })
-              .width('100%')
-              .height('100%')
-              .backgroundColor('rgba(0,0,0,0.32)')
-              .zIndex(this.topDrawerSide === 'left' ? 92 : 90)
-              .transition(TransitionEffect.OPACITY.animation({ duration: 220, curve: Curve.EaseOut }))
-              .onClick(() => {
-                this.isLeftOpen = false
-              })
-            Column() {
-              this.sidebarContent()
-            }
-            .width(this.drawerWidth())
-            .height('100%')
-            .clip(true)
-            .backgroundColor(this.sidebarBackground)
-            .shadow({ radius: 24, color: 'rgba(0,0,0,0.25)', offsetY: 4 })
-            .position({ x: 0, y: 0 })
-            .zIndex(this.topDrawerSide === 'left' ? 93 : 91)
-            .transition(TransitionEffect.asymmetric(
-              TransitionEffect.translate({ x: -320 }).animation({ duration: 240, curve: Curve.EaseOut }),
-              TransitionEffect.translate({ x: -320 }).animation({ duration: 200, curve: Curve.EaseIn })
-            ))
-          }
-        } else {
-          Column() {
-            this.sidebarContent()
-          }
-          .width(this.isLeftOpen ? this.leftWidth : 0)
-          .height('100%')
-          .clip(true)
-          .backgroundColor(this.sidebarBackground)
-          .animation({ duration: SIDEBAR_ANIM_DURATION, curve: SIDEBAR_ANIM_CURVE })
+        // Keep the same panel mounted when folding or resizing so form drafts survive.
+        Row().width(this.navigationVisible() && !this.navigationFloats() ? this.leftWidth : 0)
+          .animation({ duration: this.resizingPane ? 0 : SIDEBAR_ANIM_DURATION, curve: SIDEBAR_ANIM_CURVE })
+        if (this.navigationFloats() && this.navigationVisible()) {
+          Column().width('100%').height('100%').position({ x: 0, y: 0 })
+            .backgroundColor('rgba(0,0,0,0.32)')
+            .zIndex(this.topDrawerSide === 'left' ? 92 : 90)
+            .transition(TransitionEffect.OPACITY.animation({ duration: 220, curve: Curve.EaseOut }))
+            .onClick(() => { this.isLeftOpen = false })
         }
+        Column() {
+          this.sidebarContent()
+        }
+        .enabled(!this.editorVisible())
+        .width(this.navigationFloats() ? this.drawerWidth() : this.leftWidth)
+        .height('100%').clip(true).alignItems(HorizontalAlign.Start)
+        .backgroundColor(this.sidebarBackground)
+        .position({ x: 0, y: 0 })
+        .visibility(this.navigationVisible() ? Visibility.Visible : Visibility.Hidden)
+        .translate({ x: this.navigationVisible() ? 0 : '-100%' })
+        .shadow({ radius: this.navigationFloats() && this.navigationVisible() ? 24 : 0, color: this.shadowColor, offsetY: 4 })
+        .zIndex(this.navigationFloats() ? (this.topDrawerSide === 'left' ? 93 : 91) : 1)
+        .animation({ duration: this.resizingPane ? 0 : SIDEBAR_ANIM_DURATION, curve: SIDEBAR_ANIM_CURVE })
 
         Stack() {
           Column() {
@@ -730,6 +1128,11 @@ struct Index {
           } else if (this.activeTabType === 'feed') {
             ArticleTable({
               articles: $articles,
+              firstVisible: this.rssAnchor,
+              onPosition: (first: number) => {
+                this.rssAnchor = first
+                this.rssOffsets.set(this.activeTabId + ':' + this.rssFilter, first)
+              },
               selectedArticleId: this.selectedArticleId,
               isRefreshing: this.isRefreshing,
               isLoading: this.isLoadingArticles,
@@ -743,15 +1146,7 @@ struct Index {
               onArticleDoubleClick: (id: number): void => {
                 this.handleArticleDoubleClick(id)
               },
-              onRefresh: (): void => {
-                this.refreshCurrentFeed()
-              },
-              onMarkAllRead: (): void => {
-                this.markAllRead()
-              },
-              onMarkArticleRead: (id: number): void => {
-                this.markSingleArticleRead(id)
-              },
+              onRetry: (): void => { this.refreshCurrentFeed() },
               onViewArticleOnline: (id: number): void => {
                 this.viewArticleOnline(id)
               },
@@ -799,8 +1194,16 @@ struct Index {
               onEditArticle: (id: number): void => {
                 this.editLocalArticle(id)
               },
-              onMoveToCollection: (articleId: number, collectionId: number): void => {
-                this.moveArticleToCollection(articleId, collectionId)
+              recentlyRead: this.activeTabId === 'col_reading',
+              initialYearOrder: this.localYearOrder,
+              onGlobalSearch: (): void => { this.ftsSearchController.open() },
+              databaseTitleOrder: this.activeTabId !== 'col_recent' && this.activeTabId !== 'col_reading',
+              onOrderChange: (order: number): void => {
+                const nodeId = this.activeTabId === 'library' ? 'root_library' : this.activeTabId
+                PreferencesUtil.setLayoutNumber('libraryOrder.' + nodeId, order)
+                this.localYearOrder = order
+                this.cancelLocalSearch()
+                this.loadLocalArticles()
               },
               onOpenContainingFolder: (id: number): void => {
                 this.openContainingFolder(id)
@@ -822,7 +1225,10 @@ struct Index {
               },
               currentCollectionId: this.getCurrentCollectionId(),
               focusSearchTrigger: this.searchFocusTrigger,
-              resetSearchTrigger: this.resetSearchTrigger
+              searchQuery: this.localSearchQuery,
+              onSearchChange: (value: string): void => {
+                this.onLocalSearchChange(value)
+              }
             })
           } else if (this.activeTabType === 'subscription') {
             if (this.feedCount === 0) {
@@ -845,6 +1251,11 @@ struct Index {
               // data source differs (see loadAggregateFeedData).
               ArticleTable({
                 articles: $articles,
+                firstVisible: this.rssAnchor,
+                onPosition: (first: number) => {
+                  this.rssAnchor = first
+                  this.rssOffsets.set(this.activeTabId + ':' + this.rssFilter, first)
+                },
                 selectedArticleId: this.selectedArticleId,
                 isRefreshing: this.isRefreshing,
                 isLoading: this.isLoadingArticles,
@@ -858,15 +1269,7 @@ struct Index {
                 onArticleDoubleClick: (id: number): void => {
                   this.handleArticleDoubleClick(id)
                 },
-                onRefresh: (): void => {
-                  this.refreshCurrentFeed()
-                },
-                onMarkAllRead: (): void => {
-                  this.markAllRead()
-                },
-                onMarkArticleRead: (id: number): void => {
-                  this.markSingleArticleRead(id)
-                },
+                onRetry: (): void => { this.refreshCurrentFeed() },
                 onViewArticleOnline: (id: number): void => {
                   this.viewArticleOnline(id)
                 },
@@ -878,14 +1281,17 @@ struct Index {
           } else if (this.activeTabType === 'websites') {
             BrowserView({
               fetchPdfTrigger: this.fetchPdfTrigger,
-              onImportClicked: (): void => {
-                this.handleWebsiteImport()
+              onImportClicked: (request: BrowserImportRequest): Promise<number> => {
+                return this.handleWebsiteImport(request)
               },
               onActiveTabUrlChanged: (url: string): void => {
                 this.browserCurrentUrl = url
               },
-              onPdfFetchComplete: (filePath: string, hexId: string): void => {
-                this.handlePdfFetchComplete(filePath, hexId)
+              onPdfFetchComplete: (filePath: string, hexId: string, articleId: number,
+                request: BrowserImportRequest | null): void => {
+                this.handlePdfFetchComplete(filePath, hexId, articleId, request).catch((e: Error): void => {
+                  this.handlePdfFetchError(e.message)
+                })
               },
               onPdfFetchError: (message: string): void => {
                 this.handlePdfFetchError(message)
@@ -926,9 +1332,33 @@ struct Index {
           ForEach(this.mountedPdfTabs, (tab: WorkspaceTab) => {
             PdfReaderView({
               articleId: tab.articleId,
+              inspectorTitle: this.selectedLocalArticleId === tab.articleId ? this.selectedLocalArticle.title : '',
               isActive: this.activeTabType === 'pdf' && this.activePdfArticleId === tab.articleId,
               showBackButton: false,
+              focusMode: this.pdfFocused,
+              onFocusMode: (enabled: boolean): void => {
+                if (this.activeTabType === 'pdf' && tab.articleId === this.activePdfArticleId &&
+                  (!enabled || !this.editorVisible())) {
+                  this.pdfFocused = enabled
+                }
+              },
+              pageSource: this.aiPageSource,
+              onRestoreVersion: (current: Attachment, history: Attachment): void => {
+                this.changeReaderVersion(tab.articleId, current, history)
+              },
+              onDownloadVersion: (id: number, digest: string): void => {
+                this.changeReaderVersion(id, null, null, digest)
+              },
+              pageRequest: this.activePdfArticleId === tab.articleId && this.aiStreamArticleId === tab.articleId ?
+                this.aiPageRequest : 0,
+              assistantEnabled: this.aiEnabled,
+              onAssistant: () => {
+                if (this.assistantOpen) this.assistantOpen = false
+                else this.runAiSummaryForArticle(tab.articleId)
+              },
               searchFocusTrigger: this.pdfSearchFocusTrigger,
+              readerInsetLeft: this.navigationVisible() && !this.isNarrowLayout ? this.leftWidth : 0,
+              workspaceWidth: this.contentAreaWidth,
               onBack: (): void => {
                 TabManager.switchToContext()
               }
@@ -989,6 +1419,7 @@ struct Index {
         }
         .layoutWeight(1)
         .height('100%')
+        .enabled(!this.editorVisible())
         .id('article_list_container')
         .allowDrop([uniformTypeDescriptor.UniformDataType.FILE, uniformTypeDescriptor.UniformDataType.PLAIN_TEXT])
         .onDragEnter(() => {
@@ -1002,74 +1433,61 @@ struct Index {
           this.handlePdfDrop(event)
         })
 
-        if (this.isNarrowLayout) {
-          if (this.isRightOpen) {
-            // Phone drawer: detail panel floats over the full-width content
-            // instead of being squeezed/clipped off the screen edge.
-            Column()
-              .position({ x: 0, y: 0 })
-              .width('100%')
-              .height('100%')
-              .backgroundColor('rgba(0,0,0,0.32)')
-              .zIndex(this.topDrawerSide === 'right' ? 92 : 90)
-              .transition(TransitionEffect.OPACITY.animation({ duration: 220, curve: Curve.EaseOut }))
-              .onClick(() => {
-                this.isRightOpen = false
-              })
-            Column() {
-              this.detailPanelContent()
-            }
-            .width(this.detailDrawerWidth())
-            .height('100%')
-            .alignItems(HorizontalAlign.Start)
-            .justifyContent(FlexAlign.Start)
-            .clip(true)
-            .backgroundColor(this.sidebarBackground)
-            .shadow({ radius: 24, color: 'rgba(0,0,0,0.25)', offsetY: 4 })
-            .position({ x: this.detailDrawerX(), y: 0 })
-            .zIndex(this.topDrawerSide === 'right' ? 93 : 91)
-            .transition(TransitionEffect.asymmetric(
-              TransitionEffect.translate({ x: 360 }).animation({ duration: 240, curve: Curve.EaseOut }),
-              TransitionEffect.translate({ x: 360 }).animation({ duration: 200, curve: Curve.EaseIn })
-            ))
-          }
-        } else {
+        // Keep the same panel mounted when folding or resizing so form drafts survive.
+        if (this.assistantOpen) {
+          Row().width(!this.pdfFocused && this.contentAreaWidth >= 700 ? this.assistantWidth() : 0)
           Column() {
-            this.detailPanelContent()
-          }
-          .width(this.isRightOpen ? this.rightWidth : 0)
-          .height('100%')
-          .alignItems(HorizontalAlign.Start)
-          .justifyContent(FlexAlign.Start)
-          .clip(true)
-          .backgroundColor(this.sidebarBackground)
-          .animation({ duration: SIDEBAR_ANIM_DURATION, curve: SIDEBAR_ANIM_CURVE })
+            ForEach([this.aiStreamArticleId], (id: number) => {
+              AiAssistantPanel({
+                articleId: id, articleTitle: this.aiStreamTitle, articleAbstract: this.aiStreamAbstract,
+                expectedSource: this.aiStreamSourceId,
+                onFinished: () => { this.localDataVersion++ },
+                onPage: (articleId: number, page: number, source?: string) => { this.jumpToSource(articleId, page, source) },
+                onClose: () => { this.assistantOpen = false }
+              })
+            }, (id: number) => id.toString())
+          }.width(this.assistantWidth()).height('100%').clip(true).backgroundColor(this.componentBackground)
+          .visibility(this.pdfFocused ? Visibility.Hidden : Visibility.Visible)
+          .position({ x: this.contentAreaWidth - this.assistantWidth(), y: 0 }).zIndex(94)
+        }
+
+        Row().width(!this.pdfFocused && this.isRightOpen && !this.detailFloats() ? this.inspectorWidth() : 0)
+          .animation({ duration: this.resizingPane ? 0 : SIDEBAR_ANIM_DURATION, curve: SIDEBAR_ANIM_CURVE })
+        if (!this.pdfFocused && this.detailFloats() && this.isRightOpen) {
+          Column().width('100%').height('100%').position({ x: 0, y: 0 })
+            .backgroundColor('rgba(0,0,0,0.32)')
+            .zIndex(this.topDrawerSide === 'right' ? 92 : 90)
+            .transition(TransitionEffect.OPACITY.animation({ duration: 220, curve: Curve.EaseOut }))
+            .onClick(() => {
+              if (this.editorVisible()) this.requestUi('detailBackRequest')
+              else this.isRightOpen = false
+            })
+        }
+        Column() {
+          this.detailPanelContent()
+        }
+        .width(this.detailFloats() ? this.detailDrawerWidth() : this.inspectorWidth())
+        .height('100%').clip(true).alignItems(HorizontalAlign.Start)
+        .backgroundColor(this.sidebarBackground)
+        .position({ x: this.detailFloats() ? this.detailDrawerX() : this.contentAreaWidth - this.inspectorWidth(), y: 0 })
+        .visibility(!this.pdfFocused && this.isRightOpen ? Visibility.Visible : Visibility.Hidden)
+        .translate({ x: !this.pdfFocused && this.isRightOpen ? 0 : '100%' })
+        .shadow({ radius: !this.pdfFocused && this.detailFloats() && this.isRightOpen ? 24 : 0, color: this.shadowColor, offsetY: 4 })
+        .zIndex(this.detailFloats() ? (this.topDrawerSide === 'right' ? 93 : 91) : 1)
+        .animation({ duration: this.resizingPane ? 0 : SIDEBAR_ANIM_DURATION, curve: SIDEBAR_ANIM_CURVE })
+        if (this.contentAreaWidth >= 840 && !this.navigationFloats() && this.navigationVisible()) {
+          this.paneHandle(true)
+        }
+        if (!this.pdfFocused && this.contentAreaWidth >= 840 && !this.detailFloats() && this.isRightOpen &&
+          !(this.rssView() && (this.fold.expanded || this.contentAreaWidth < 1024))) {
+          this.paneHandle(false)
         }
       }
       .width('100%')
       .layoutWeight(1)
-      .onAreaChange((_oldArea: Area, newArea: Area) => {
-        if (typeof newArea.width !== 'number' || newArea.width === this.contentAreaWidth) {
-          return
-        }
-        this.contentAreaWidth = newArea.width
-        const narrow: boolean = newArea.width > 0 && newArea.width < 600
-        if (narrow !== this.isNarrowLayout) {
-          this.isNarrowLayout = narrow
-          // Entering the drawer layout never auto-covers the content — even
-          // if the persisted state said "open" on a wider screen.
-          if (narrow) {
-            if (this.isLeftOpen) {
-              this.isLeftOpen = false
-            }
-            if (this.isRightOpen) {
-              this.isRightOpen = false
-            }
-          }
-        }
-      })
       .focusable(true)
       .keyboardShortcut('f', [ModifierKey.CTRL], () => {
+        if (this.modalOpen()) return
         if (this.activeTabType === 'pdf') {
           this.pdfSearchFocusTrigger = Date.now()
         } else {
@@ -1080,32 +1498,32 @@ struct Index {
     .width('100%')
     .height('100%')
 
-    // Global citation export dialog overlay
-    if (this.showCitationDialog) {
-      Column() {
+    if (this.showCitationDialog || this.showBibRules) {
+      Stack({ alignContent: this.contentAreaWidth < 600 ? Alignment.Bottom : Alignment.Center }) {
+        Column().width('100%').height('100%').backgroundColor($r('app.color.hover_overlay'))
+          .onClick(() => { this.dismissCitation() })
         Column() {
-          CitationExportDialog({
-            articles: this.citationArticles,
-            onClose: (): void => {
-              this.showCitationDialog = false
-              this.citationArticles = []
-            }
-          })
+          if (this.showBibRules) {
+            BibKeyRules({ folded: this.fold.expanded, onClose: () => { this.showBibRules = false } })
+          } else {
+            CitationExportDialog({
+              folded: this.fold.expanded, articles: this.citationArticles, collection: this.citationCollection,
+              prepare: (items: LiteratureItem[], collection: number): Promise<LiteratureItem[]> =>
+                MetadataDraft.prepareExport(items, collection, (key: number) => this.handleLocalArticleUpdated(key)),
+              onKeySaved: (id: number) => { this.handleLocalArticleUpdated(id) },
+              onClose: () => { this.dismissCitation() }
+            })
+          }
         }
+        .width(LayoutMetrics.dialogWidth(this.contentAreaWidth))
+        .height(LayoutMetrics.dialogHeight(this.contentAreaWidth, this.windowHeight))
+        .focusable(true)
+        .keyboardShortcut(FunctionKey.ESC, [], () => this.dismissCitation())
         .backgroundColor(this.componentBackground)
-        .borderRadius(12)
-        .width(440)
+        .borderRadius(18).clip(true)
         .shadow({ radius: 20, color: this.shadowColor, offsetY: 4 })
       }
-      .width('100%')
-      .height('100%')
-      .justifyContent(FlexAlign.Center)
-      .alignItems(HorizontalAlign.Center)
-      .backgroundColor(this.hoverOverlay)
-      .onClick(() => {
-        this.showCitationDialog = false
-        this.citationArticles = []
-      })
+      .width('100%').height('100%').zIndex(200)
     }
 
     // Global welcome dialog overlay (first-launch storage setup)
@@ -1129,8 +1547,9 @@ struct Index {
           }
         })
       }
-      .width('86%')
-      .constraintSize({ minWidth: 300, maxWidth: 480, maxHeight: '72%' })
+      .width(this.ui.compactWindow ? '94%' : '86%')
+      .height(Math.min(620, this.windowHeight * (this.windowHeight < 600 ? 0.94 : 0.80)))
+      .constraintSize({ maxWidth: 480, maxHeight: this.windowHeight < 600 ? '94%' : '80%' })
       .backgroundColor(this.componentBackground)
       .borderRadius(16)
       .shadow({ radius: 20, color: this.shadowColor, offsetY: 4 })
@@ -1144,64 +1563,57 @@ struct Index {
         .height('100%')
         .backgroundColor($r('app.color.hover_overlay'))
         .onClick(() => {
-          this.showSettings = false
+          this.requestUi('settingsBackRequest')
         })
 
       Column() {
         StorageSettingsDialog({
+          openStorage: this.storageEntry,
+          openCloud: this.showCloudSync,
+          registerNavigation: (action: ((destination: number | null) => void) | null): void => {
+            this.settingsNavigation = action
+          },
+          onSectionChange: (section: number): void => {
+            this.showCloudSync = section === 5
+            this.storageEntry = section === 1
+          },
+          onRestored: () => { this.localDataVersion++ },
+          windowWidth: this.contentAreaWidth, windowHeight: this.windowHeight,
+          onBibRules: () => {
+            this.citationRequest++
+            this.showBibRules = true
+          },
           currentColorMode: this.currentColorMode,
           onThemeModeChange: (mode: number): void => {
             this.handleThemeModeChange(mode)
           },
-          onRequestClose: (): void => {
-            this.showSettings = false
-          },
-          onOpenCloudSync: (): void => {
-            this.showSettings = false
-            this.showCloudSync = true
-          }
+          onRequestClose: (): void => this.closeSettings()
         })
       }
-      .width('86%')
-      .constraintSize({ minWidth: 300, maxWidth: 520, maxHeight: '78%' })
+      .width(this.fold.expanded ? '100%' : this.ui.compactWindow ? '96%' : LayoutMetrics.dialogWidth(this.contentAreaWidth))
+      .constraintSize({ maxWidth: 960 })
+      .height(Math.min(760, this.windowHeight * (this.windowHeight < 600 ? 0.96 : 0.92)))
       .backgroundColor($r('app.color.settings_card_bg'))
       .borderRadius(16)
       .shadow({ radius: 20, color: $r('app.color.shadow_color'), offsetY: 4 })
       .clip(true)
     }
 
-    // Cloud sync dialog overlay
-    if (this.showCloudSync) {
-      Column()
-        .width('100%')
-        .height('100%')
-        .backgroundColor($r('app.color.hover_overlay'))
-        .onClick(() => {
-          this.showCloudSync = false
-        })
-
-      Column() {
-        CloudSyncDialog({
-          onRequestClose: (): void => {
-            this.showCloudSync = false
-          },
-          onRestored: (): void => {
-            // A cloud sync changed local data — reload lists and tree.
-            this.localDataVersion++
-          }
-        })
-      }
-      .width('86%')
-      .constraintSize({ minWidth: 300, maxWidth: 460, maxHeight: '72%' })
-      .backgroundColor($r('app.color.settings_card_bg'))
-      .borderRadius(16)
-      .shadow({ radius: 20, color: $r('app.color.shadow_color'), offsetY: 4 })
-      .clip(true)
-    }
-
+    TransferTaskOverlay({ windowWidth: this.contentAreaWidth, settingsOpen: this.showSettings,
+      onMinimize: () => { this.settingsNavigation?.(null) } })
+    CloudSyncOverlay({
+      windowWidth: this.contentAreaWidth,
+      windowHeight: this.windowHeight,
+      settingsOpen: this.showSettings,
+      onMinimize: () => { this.settingsNavigation?.(null) },
+      onSettings: () => this.openSettings(5)
+    })
     }
     .width('100%')
     .height('100%')
+    .enabled(!this.playLaunchSignature)
+    .accessibilityLevel(this.playLaunchSignature ? 'no-hide-descendants' : 'auto')
+    .onAreaChange((_old: Area, area: Area) => this.measureWorkspace(area))
   }
 
   private showToast(message: ResourceStr): void {
@@ -1221,35 +1633,6 @@ struct Index {
    * Right-click "AI Summary": runs the LLM summary for the article and
    * appends it to the article's single note document (with AI source line).
    */
-  /** Remove previously generated AI summary blocks (replace strategy). */
-  private stripAiSections(content: string): string {
-    // Cursor scan: drop every META segment that carries an "## AI 总结"
-    // heading, keep other META segments (追问 / 思维导图) intact. The old
-    // loop broke out at the first non-summary segment and let stale
-    // summaries stack up on repeated runs.
-    const marker: string = '<!--AI-META:'
-    let result: string = ''
-    let cursor: number = 0
-    while (true) {
-      const start: number = content.indexOf(marker, cursor)
-      if (start < 0) {
-        result += content.substring(cursor)
-        break
-      }
-      const next: number = content.indexOf(marker, start + marker.length)
-      const segEnd: number = next >= 0 ? next : content.length
-      const seg: string = content.substring(start, segEnd)
-      result += content.substring(cursor, start)
-      if (seg.indexOf('## AI 总结') >= 0) {
-        cursor = segEnd
-      } else {
-        result += seg
-        cursor = segEnd
-      }
-    }
-    return result.trim()
-  }
-
   /** Summarize one article and write the result into its single note doc. */
   /** Generate and archive the summary for one article.
    * Returns a short usage string (e.g. "3.2k tokens") for the queue row. */
@@ -1259,6 +1642,7 @@ struct Index {
     if (item === null) {
       throw new Error('文献不存在: ' + articleId.toString())
     }
+    const sourceId = await DBHelper.aiSourceId(articleId)
     let meta: string = item.summary.length > 0 ? '摘要：' + item.summary : ''
     const fullText: string = this.pdfFullText(articleId)
     if (fullText.length > 200) {
@@ -1334,28 +1718,28 @@ struct Index {
     // view (and the dialog's restore flow) can surface it later.
     try {
       const chatId: number = await DBHelper.insertAiChat(articleId, item.title,
-        PreferencesUtil.getAiModel())
+        PreferencesUtil.getAiModel(), sourceId)
       await DBHelper.appendAiMessage(chatId, 'assistant', 'summary', answer,
         promptTokens, completionTokens)
     } catch (_historyError) {
     }
-    const rows: Array<Note> = await DBHelper.queryNotesByArticleId(articleId)
-    if (rows.length > 0) {
-      const note: Note = rows[0]
-      for (let i: number = 1; i < rows.length; i++) {
-        if (rows[i].content.trim().length > 0) {
-          note.content = note.content + '\n\n' + rows[i].content
-        }
-        await DBHelper.deleteNote(rows[i].id)
-      }
-      note.content = this.stripAiSections(note.content) + '\n\n' +
-        LlmService.metaComment() + '\n## AI 总结\n' + LlmService.sourceLine() +
-        '\n\n' + answer
-      await DBHelper.updateNote(note)
-    } else {
-      const content: string = LlmService.metaComment() + '\n## AI 总结\n' +
-        LlmService.sourceLine() + '\n\n' + answer
-      await DBHelper.insertNote(articleId, content, 0, 0, 'item')
+    if (sourceId !== await DBHelper.aiSourceId(articleId)) {
+      throw new Error('生成期间 PDF 版本已变化，未覆盖当前笔记')
+    }
+    // Replace only a complete, unedited generated summary. Never fold
+    // unrelated user notes or follow-ups into a background summary.
+    const rows: Note[] = await DBHelper.queryNotesByArticleId(articleId)
+    const content = LlmService.noteBlock('## AI 总结', answer, sourceId)
+    const prefix = '<!--AI-META:{"sourceId":' + JSON.stringify(sourceId) + ','
+    const previous = rows.find((row: Note) => row.type === 'item' && row.content.startsWith(prefix) &&
+      row.content.indexOf('<!--AI-META:', 1) < 0 &&
+      row.content.includes('## AI 总结') && !LlmService.stripAiSummaries(row.content).trim())
+    if (previous) {
+      const summary = previous.clone()
+      summary.content = content
+      await DBHelper.updateNote(summary, [], previous.content, sourceId)
+    } else if (await DBHelper.insertNote(articleId, content, 0, 0, 'item', true, sourceId) <= 0) {
+      throw new Error('Failed to save summary')
     }
     PreferencesUtil.addAiActivity('summary', item.title, true)
     const totalTokens: number = promptTokens + completionTokens
@@ -1405,7 +1789,45 @@ struct Index {
     this.aiSummaryRunning = false
   }
 
+  private assistantWidth(): number {
+    if (this.contentAreaWidth < 700) return this.contentAreaWidth
+    if (this.fold.expanded) return Math.floor(this.contentAreaWidth / 2)
+    return Math.min(480, Math.max(324, Math.round(this.contentAreaWidth * 0.41)))
+  }
+
+  private async jumpToSource(id: number, page: number, source?: string): Promise<void> {
+    if (!this.aiEnabled || id !== this.aiStreamArticleId || !Number.isInteger(page) || page < 1) return
+    const token = ++this.aiJumpToken
+    const expected = source || this.aiStreamSourceId
+    try {
+      if (!expected || await DBHelper.aiSourceId(id) !== expected) throw new Error('Source changed')
+      if (token !== this.aiJumpToken || id !== this.aiStreamArticleId) return
+      if (this.activeTabType !== 'pdf' || this.activePdfArticleId !== id) await this.handleLocalArticleDoubleClick(id)
+      if (await DBHelper.aiSourceId(id) !== expected) throw new Error('Source changed')
+      if (token !== this.aiJumpToken || this.aiStreamArticleId !== id ||
+        this.activePdfArticleId !== id || this.activeTabType !== 'pdf') return
+      this.aiPageSource = expected
+      this.aiPageRequest = this.aiPageRequest === page ? -page : page
+      if (this.contentAreaWidth < 700) this.assistantOpen = false
+    } catch (_) {
+      if (token === this.aiJumpToken) this.showToast(PreferencesUtil.isAppLanguageZh() ?
+        '原文版本已变化或不可用，请核对 PDF 版本' : 'Source changed or unavailable. Check the PDF version.')
+    }
+  }
+
+  private aiAvailabilityChanged(): void {
+    if (this.aiEnabled) return
+    this.assistantOpen = false
+    this.aiJumpToken++
+    this.aiPageSource = ''
+    this.aiPageRequest = 0
+    this.aiStreamController.close()
+  }
+
   private async runAiSummaryForArticle(articleId: number): Promise<void> {
+    if (!this.aiEnabled) return
+    const sourceTab = this.activeTabId
+    const sourceIntent = this.openingPaper
     if (this.aiSummaryRunning) {
       this.showToast($r('app.string.ai_summarizing'))
       return
@@ -1423,16 +1845,177 @@ struct Index {
         this.aiSummaryRunning = false
         return
       }
+      if (!this.aiEnabled || sourceTab !== this.activeTabId || sourceIntent !== this.openingPaper) {
+        this.aiSummaryRunning = false
+        return
+      }
+      const source = await DBHelper.aiSourceId(articleId)
+      const live = await DBHelper.queryActiveLiteratureItemById(articleId)
+      if (!live || !this.aiEnabled || sourceTab !== this.activeTabId || sourceIntent !== this.openingPaper) {
+        this.aiSummaryRunning = false
+        return
+      }
+      this.aiJumpToken++
+      this.aiStreamSourceId = source
+      this.aiPageSource = ''
+      this.aiPageRequest = 0
       this.aiStreamArticleId = articleId
-      this.aiStreamTitle = item.title
-      this.aiStreamAbstract = item.summary
+      this.aiStreamTitle = live.title
+      this.aiStreamAbstract = live.summary
       this.aiSummaryRunning = false
-      this.aiStreamController.open()
+      if (this.contentAreaWidth >= 700 && this.activeTabType === 'pdf' && this.activePdfArticleId === articleId) {
+        this.assistantOpen = true
+        this.isRightOpen = false
+      } else {
+        this.aiStreamController.open()
+      }
     } catch (e) {
       hilog.error(DOMAIN, TAG, `runAiSummaryForArticle failed: ${(e as Error).message}`)
       this.showToast((e as Error).message)
     }
     this.aiSummaryRunning = false
+  }
+
+  private async changeReaderVersion(id: number, current: Attachment | null, history: Attachment | null,
+    digest: string = ''): Promise<void> {
+    if (this.versionReturnPending || this.manualPdfImportRunning || this.activeTabType !== 'pdf' ||
+      this.activePdfArticleId !== id || (current && current.itemId !== id) || (history && history.itemId !== id)) return
+    const readerId = this.activeTabId
+    this.versionReturnPending = true
+    TabManager.switchToContext()
+    const contextId = this.activeTabId
+    const intent = this.openingPaper
+    try {
+      // Let the reader unmount and register its final queued writes before validation.
+      await new Promise<void>((resolve: () => void) => {
+        this.getUIContext().postFrameCallback(new AfterReaderClose(resolve))
+      })
+      if (this.activeTabId !== contextId || this.openingPaper !== intent || !TabManager.isTabOpen(readerId)) return
+      if (current && history) await this.restorePdf(current, history, intent)
+      else if (digest) await this.downloadVersion(id, digest, intent)
+    } catch (_) {
+      this.showToast(PreferencesUtil.isAppLanguageZh() ? '切换版本失败，请重试' : 'Unable to switch versions. Retry.')
+    } finally {
+      this.versionReturnPending = false
+      if (this.activeTabId === contextId && this.openingPaper === intent && TabManager.isTabOpen(readerId)) {
+        TabManager.switchTab(readerId)
+      }
+    }
+  }
+
+  private async checkPdfVersionReady(id: number): Promise<boolean> {
+    if (!await readerReadyForReplacement(id) || (this.activeTabType === 'pdf' && this.activePdfArticleId === id)) {
+      this.showToast(PreferencesUtil.isAppLanguageZh() ? '请先保存批注并返回文献库，再切换版本' :
+        'Save your annotations and return to the library before switching versions.')
+      return false
+    }
+    return true
+  }
+
+  private async reviewPdf(item: LiteratureItem, old: Attachment, file: Attachment): Promise<PdfVersionSwitch | null> {
+    const context = AppStorage.get<common.UIAbilityContext>('abilityContext')
+    if (!context || !await this.checkPdfVersionReady(item.id)) return null
+    const path = StorageService.resolveIncomingFilePath(file.relativePath, context, true)
+    const digest = await StorageService.sha256File(path, true)
+    if (!digest) throw new Error('无法核对新 PDF 内容')
+    const preview = await PdfVersionService.preview(context, item.title, old, file)
+    const choice = await this.chooseVersion(preview)
+    if (choice < 0 || !await this.checkPdfVersionReady(item.id)) return null
+    if (path !== preview.path || digest !== await StorageService.sha256File(path, true)) {
+      throw new Error('新 PDF 内容已变化，请重新选择')
+    }
+    return PdfVersionService.decide(context, preview, choice)
+  }
+
+  private async chooseVersion(preview: PdfVersionPreview): Promise<number> {
+    if (this.pdfVersionController) return -1
+    try {
+      return await new Promise<number>((resolve: (value: number) => void) => {
+        this.pdfVersionController = new CustomDialogController({
+          builder: PdfVersionDialog({ preview: preview, onChoose: (option: number): void => { resolve(option) } }),
+          alignment: DialogAlignment.Center, customStyle: true, autoCancel: false,
+          cancel: (): void => { resolve(-1) }
+        })
+        this.pdfVersionController.open()
+      })
+    } finally {
+      this.pdfVersionController = null
+    }
+  }
+
+  private async downloadVersion(id: number, digest: string, readerIntent?: number): Promise<void> {
+    const context = AppStorage.get<common.UIAbilityContext>('abilityContext')
+    if (!context || this.manualPdfImportRunning) {
+      this.showToast($r('app.string.msg_pdf_upload_busy'))
+      return
+    }
+    this.manualPdfImportRunning = true
+    let current: Attachment | null = null
+    let target: Attachment | null = null
+    const zh = PreferencesUtil.isAppLanguageZh()
+    try {
+      const article = await DBHelper.queryActiveLiteratureItemById(id)
+      if (!article || !await this.checkPdfVersionReady(id)) return
+      this.showToast(zh ? '正在核对云端版本…' : 'Checking cloud version…')
+      if (!await CloudSyncService.downloadPdfVersion(article, context, digest)) throw new Error('PDF changed')
+      this.localDataVersion++
+      current = await DBHelper.queryPrimaryAttachment(id)
+      for (const file of await DBHelper.queryAttachmentsByItemId(id)) {
+        if (file.isPrimary) continue
+        const data = await DBHelper.pdfVersionData(id, file.id)
+        if (data?.digest === digest) {
+          target = file
+          break
+        }
+      }
+      if (!current || !target) {
+        this.showToast(current && !target ? (zh ? '已下载并核对主 PDF' : 'Primary PDF downloaded and verified') :
+          (zh ? '已重新核对附件，请查看版本历史' : 'Check the updated files in history.'))
+      }
+    } catch (_) {
+      this.showToast(zh ? '云端版本不可用或同步占用中，请重新同步后重试' : 'Version unavailable or sync busy. Sync and retry.')
+    } finally {
+      this.manualPdfImportRunning = false
+    }
+    if (current && target && (readerIntent !== undefined ? readerIntent === this.openingPaper :
+      id === this.selectedLocalArticleId)) await this.restorePdf(current, target, readerIntent)
+  }
+
+  private async restorePdf(current: Attachment, history: Attachment, readerIntent?: number): Promise<void> {
+    const context = AppStorage.get<common.UIAbilityContext>('abilityContext')
+    if (!context || this.manualPdfImportRunning) {
+      this.showToast($r('app.string.msg_pdf_upload_busy'))
+      return
+    }
+    const zh = PreferencesUtil.isAppLanguageZh()
+    this.manualPdfImportRunning = true
+    try {
+      if (!await this.checkPdfVersionReady(current.itemId)) return
+      const article = await DBHelper.queryActiveLiteratureItemById(current.itemId)
+      if (!article) return
+      const preview = await PdfVersionService.preview(context, article.title, current, history, true)
+      if (readerIntent !== undefined && (readerIntent !== this.openingPaper ||
+        !TabManager.isTabOpen('pdf_' + current.itemId))) return
+      const choice = await this.chooseVersion(preview)
+      if (choice < 0 || !await this.checkPdfVersionReady(current.itemId)) return
+      if (readerIntent !== undefined && (readerIntent !== this.openingPaper ||
+        !TabManager.isTabOpen('pdf_' + current.itemId))) return
+      if (choice === 0) {
+        await DBHelper.acknowledgePdfVersion(current.itemId, history.id)
+        this.localDataVersion++
+        this.showToast(zh ? '已保留两版，继续使用本机版' : 'Both versions kept. Local version remains active.')
+        return
+      }
+      const synced = await PdfVersionService.restore(context, current, history, preview, choice === 1)
+      this.localDataVersion++
+      this.showToast(synced ? (zh ? '已恢复 PDF 版本' : 'PDF version restored') :
+        $r('app.string.msg_pdf_attach_sync_failed'))
+    } catch (_error) {
+      this.showToast(zh ? '无法恢复，文件不可用或版本已变化，请刷新后重试' :
+        'File unavailable or version changed. Refresh and try again.')
+    } finally {
+      this.manualPdfImportRunning = false
+    }
   }
 
   private async uploadPdfToCollection(collectionId: number): Promise<void> {
@@ -1451,6 +2034,7 @@ struct Index {
       const result: ManualPdfImportResult =
         await ManualPdfImportService.pickAndImport(collectionId, context)
       if (result.cancelled) return
+      if (this.showPdfRecovery(result)) return
       if (result.imported > 0) {
         this.localDataVersion++
       }
@@ -1490,15 +2074,16 @@ struct Index {
     this.manualPdfImportRunning = true
     try {
       const result: ManualPdfImportResult =
-        await ManualPdfImportService.pickAndAttachToArticle(articleId, context)
+        await ManualPdfImportService.pickAndAttachToArticle(articleId, context, this.reviewPdfReplacement, this.migrateOldPdf)
       if (result.cancelled) return
+      if (this.showPdfRecovery(result)) return
       if (result.imported > 0) {
         this.localDataVersion++
         this.showToast(result.syncFailed ?
           $r('app.string.msg_pdf_attach_sync_failed') :
           $r('app.string.msg_pdf_attach_success'))
       } else {
-        this.showToast($r('app.string.msg_pdf_upload_failed'))
+        this.showToast(result.errorMessage || $r('app.string.msg_pdf_upload_failed'))
       }
     } catch (e) {
       hilog.error(DOMAIN, TAG, `attachPdfToArticle failed: ${(e as Error).message}`)
@@ -1508,7 +2093,30 @@ struct Index {
     }
   }
 
+  private showPdfRecovery(result: ManualPdfImportResult): boolean {
+    if (!result.recoveryMessage) return false
+    // Retaining a file can create or update a literature record even when
+    // the requested import did not succeed.
+    this.localDataVersion++
+    let message: string = result.recoveryMessage
+    if (result.syncFailed || (result.imported > 0 && result.failed > 0)) {
+      const context: Context = this.getUIContext().getHostContext() as Context
+      const summary: string = result.syncFailed ?
+        I18nUtil.format(context, $r('app.string.msg_pdf_upload_sync_failed').id, result.imported.toString()) :
+        I18nUtil.format(context, $r('app.string.msg_pdf_upload_partial').id,
+          result.imported.toString(), result.failed.toString())
+      message = summary + '\n' + message
+    }
+    this.showToast(message)
+    return true
+  }
+
   private handlePdfDrop(event: DragEvent): void {
+    if (this.manualPdfImportRunning || !AppStorage.get<common.UIAbilityContext>('abilityContext')) {
+      event.setResult(DragResult.DRAG_FAILED)
+      this.showToast(this.manualPdfImportRunning ? $r('app.string.msg_pdf_upload_busy') : $r('app.string.msg_pdf_upload_failed'))
+      return
+    }
     let data: unifiedDataChannel.UnifiedData | null = null
     try {
       data = event.getData()
@@ -1565,6 +2173,7 @@ struct Index {
     try {
       const result: ManualPdfImportResult =
         await ManualPdfImportService.importUris(uris, collectionId, context)
+      if (this.showPdfRecovery(result)) return
       if (result.imported > 0) {
         this.localDataVersion++
       }
@@ -1590,7 +2199,116 @@ struct Index {
     }
   }
 
+  private dismissCitation(): void {
+    if (this.showBibRules || AppStorage.get<boolean>('citationRulesOpen')) {
+      AppStorage.setOrCreate<number>('bibRulesBack', (AppStorage.get<number>('bibRulesBack') ?? 0) + 1)
+      return
+    }
+    if (AppStorage.get<boolean>('citationGuard')) return
+    this.showCitationDialog = false
+    this.citationArticles = []
+  }
+
+  private requestUi(name: string): void {
+    AppStorage.setOrCreate<number>(name, (AppStorage.get<number>(name) ?? 0) + 1)
+  }
+
+  private modalOpen(): boolean {
+    return (this.isRightOpen && this.rightPaneMode === 'detail' && !!AppStorage.get<boolean>('detailEditorOpen')) || this.showSettings || this.showInitialStorage || this.showCloudSync || this.showCitationDialog ||
+      this.rssReadPanel || this.showBibRules || !!AppStorage.get<boolean>('cloudTaskOpen') || !!AppStorage.get<boolean>('transferTaskOpen')
+  }
+
+  private workspaceKey(event: KeyEvent): boolean {
+    if (this.playLaunchSignature) return true
+    if (event.type !== KeyType.Down) return false
+    if (event.keyCode === KeyCode.KEYCODE_ESCAPE) return this.onBackPress()
+    if (!event.getModifierKeyState || !event.getModifierKeyState(['Ctrl']) || this.modalOpen() || event.getModifierKeyState(['Alt'])) return false
+    if (event.keyCode === KeyCode.KEYCODE_F && event.getModifierKeyState(['Shift'])) {
+      this.ftsSearchController.open()
+    } else if (event.keyCode === KeyCode.KEYCODE_TAB) {
+      const tabs = TabManager.getTabs()
+      if (tabs.length < 2) return false
+      const index = tabs.findIndex((t: WorkspaceTab) => t.id === this.activeTabId)
+      TabManager.switchTab(tabs[(index + tabs.length + (event.getModifierKeyState(['Shift']) ? -1 : 1)) % tabs.length].id)
+    } else if (event.keyCode === KeyCode.KEYCODE_W && this.activeTabType === 'pdf') {
+      this.notifyDismiss(TabManager.dismissPdfs(this.activeTabId, 'single'))
+    } else if (event.keyCode === KeyCode.KEYCODE_I && this.isLibraryView) {
+      this.importRequest++
+      this.openLibraryImport('')
+    } else if (event.keyCode === KeyCode.KEYCODE_E && this.isLibraryView && this.activeTabId !== 'col_trash' &&
+      this.visibleLibrarySelection()) {
+      this.exportCurrent(this.selectedLocalArticleId)
+    } else if (event.keyCode === KeyCode.KEYCODE_S && !this.pdfFocused && this.isRightOpen && this.selectedLocalArticleId > 0) {
+      this.requestUi(this.rightPaneMode === 'notes' ? 'notesSaveRequest' : 'metadataSaveRequest')
+    } else return false
+    return true
+  }
+
+  onBackPress(): boolean {
+    if (this.playLaunchSignature) return true
+    if (AppStorage.get<boolean>('cloudTaskOpen')) this.requestUi('cloudTaskBack')
+    else if (AppStorage.get<boolean>('transferTaskOpen')) this.requestUi('transferTaskBack')
+    else if (this.showCitationDialog || this.showBibRules) this.dismissCitation()
+    else if (this.showCloudSync) this.requestUi('cloudBackRequest')
+    else if (this.showSettings) this.requestUi('settingsBackRequest')
+    else if (this.isRightOpen && this.rightPaneMode === 'detail' && AppStorage.get<boolean>('detailEditorOpen')) {
+      this.requestUi('detailBackRequest')
+    } else if (this.showInitialStorage) return false
+    else if (this.pdfFocused) {
+      if (AppStorage.get<boolean>('pdfReaderLayerOpen')) this.requestUi('pdfReaderLayerBack')
+      else this.pdfFocused = false
+    }
+    else if (this.assistantOpen) this.assistantOpen = false
+    else if (this.rssReadPanel) return true
+    else if (this.isLeftOpen && (this.isNarrowLayout || this.rssDrawer) &&
+      (this.topDrawerSide === 'left' || !this.isRightOpen)) {
+      this.isLeftOpen = false
+    } else if (this.isRightOpen && this.rightPaneMode === 'notes') this.requestUi('notesBackRequest')
+    else if (this.isRightOpen && this.detailFloats()) this.isRightOpen = false
+    else if (this.activeTabType === 'pdf' && AppStorage.get<boolean>('pdfReaderLayerOpen')) this.requestUi('pdfReaderLayerBack')
+    else if (this.activeTabType === 'websites') return BrowserTabManager.goBack()
+    else return false
+    return true
+  }
+
+  private exportIntent: number = 0
+
+  private async exportCurrent(id: number): Promise<void> {
+    const request = ++this.citationRequest
+    const intent = ++this.exportIntent
+    const current = (): boolean => request === this.citationRequest && intent === this.exportIntent
+    try {
+      const row = await DBHelper.queryActiveLiteratureItemById(id)
+      if (!current()) return
+      if (!row) {
+        this.showToast($r('app.string.empty_no_literature'))
+        return
+      }
+      const draft = MetadataDraft.open(row)
+      if (draft.manual || !await draft.flush((key: number) => this.handleLocalArticleUpdated(key)) || draft.dirty) {
+        if (current()) this.showToast(draft.message())
+        return
+      }
+      const latest = await DBHelper.queryActiveLiteratureItemById(id)
+      if (!current()) return
+      if (!latest || latest.dateAdded !== row.dateAdded || draft.dirty) {
+        this.showToast($r('app.string.msg_export_citation_failed'))
+        return
+      }
+      this.citationCollection = -1
+      this.citationArticles = [latest]
+      this.showCitationDialog = true
+    } catch (_) {
+      if (current()) this.showToast($r('app.string.msg_export_citation_failed'))
+    }
+  }
+
   private exportArticlesCitation(articleIds: Array<number>): void {
+    if (articleIds.length === 1 && this.isLibraryView) {
+      this.exportCurrent(articleIds[0])
+      return
+    }
+    this.citationRequest++
     const articles: Array<LiteratureItem> = []
     for (let i: number = 0; i < articleIds.length; i++) {
       const article: LiteratureItem | null = this.findLocalArticleById(articleIds[i])
@@ -1599,12 +2317,15 @@ struct Index {
       }
     }
     if (articles.length > 0) {
+      this.citationCollection = -1
       this.citationArticles = articles
       this.showCitationDialog = true
     }
   }
 
   private async exportCollectionCitations(collectionId: number): Promise<void> {
+    // A later single-item export, rule editor, or category request owns the dialog.
+    const request = ++this.citationRequest
     try {
       let articles: Array<LiteratureItem> = []
       let beforeDateAdded: number = 0
@@ -1615,6 +2336,7 @@ struct Index {
           await DBHelper.queryLiteratureItemsKeysetPage(beforeDateAdded, beforeId, pageSize) :
           await DBHelper.queryLiteratureItemsByCollectionIdKeysetPage(
             collectionId, beforeDateAdded, beforeId, pageSize)
+        if (request !== this.citationRequest) return
         if (page.length === 0) break
         articles = articles.concat(page)
         const last: LiteratureItem = page[page.length - 1]
@@ -1624,6 +2346,7 @@ struct Index {
         await new Promise<void>((resolve: () => void): void => {
           setTimeout(resolve, 0)
         })
+        if (request !== this.citationRequest) return
       }
       if (articles.length > MAX_INTERACTIVE_CITATION_EXPORT_ITEMS) {
         this.showToast($r('app.string.citation_export_selection_too_large'))
@@ -1633,9 +2356,11 @@ struct Index {
         this.showToast($r('app.string.empty_no_literature_in_category'))
         return
       }
+      this.citationCollection = collectionId
       this.citationArticles = articles
       this.showCitationDialog = true
     } catch (e) {
+      if (request !== this.citationRequest) return
       hilog.error(DOMAIN, TAG, `exportCollectionCitations failed: ${(e as Error).message}`)
       this.showToast($r('app.string.msg_export_citation_failed'))
     }
@@ -1699,7 +2424,9 @@ struct Index {
   }
 
   private onLeftOpenChanged(): void {
-    if (this.prefsInitialized) {
+    if (!this.isLeftOpen) this.rssDrawer = false
+    this.rssVisibilityChanged()
+    if (this.prefsInitialized && !this.navigationFloats()) {
       PreferencesUtil.setIsLeftOpen(this.isLeftOpen)
     }
   }
@@ -1724,7 +2451,16 @@ struct Index {
   }
 
   private onRightOpenChanged(): void {
-    if (this.prefsInitialized) {
+    const floating = this.detailFloats()
+    if (!this.isRightOpen) {
+      this.globalPreviewId = 0
+      this.notesExpanded = false
+      this.rssDrawer = false
+      this.clearArticleReadTimer()
+    }
+    if (this.isRightOpen) this.assistantOpen = false
+    this.rssVisibilityChanged()
+    if (this.prefsInitialized && !floating && !this.assistantOpen && !this.rssView()) {
       PreferencesUtil.setIsRightOpen(this.isRightOpen)
     }
   }
@@ -1735,6 +2471,7 @@ struct Index {
   // gives the feed the benefit of the doubt.
   private rssFailCount: Map<number, number> = new Map<number, number>()
   private rssRetryNotBefore: Map<number, number> = new Map<number, number>()
+  private rssRetryGeneration: Map<number, string> | undefined = undefined
 
   /** Register the RSS refresh timer + fire the on-open fetch, but only once
    * preferences AND the database are ready — queryAllFeeds on a null store
@@ -1756,7 +2493,12 @@ struct Index {
   private onPrefsReady(): void {
     if (this.prefsReady > 0 && !this.prefsInitialized) {
       this.prefsInitialized = true
-      this.isLeftOpen = PreferencesUtil.getIsLeftOpen()
+      this.leftWidth = LayoutMetrics.sidebar(PreferencesUtil.getLayoutNumber('leftWidth', 260), true)
+      this.rightWidth = LayoutMetrics.sidebar(PreferencesUtil.getLayoutNumber('rightWidth', 350), false)
+      this.density = Math.max(0, Math.min(3, Math.round(PreferencesUtil.getLayoutNumber('density', 0))))
+      this.textSize = Math.max(0, Math.min(2, Math.round(PreferencesUtil.getLayoutNumber('text', 0))))
+      this.isNarrowLayout = this.contentAreaWidth > 0 && this.contentAreaWidth < this.leftWidth + LayoutMetrics.minCenter(false)
+      this.isLeftOpen = !this.isNarrowLayout && PreferencesUtil.getIsLeftOpen()
       // First-launch state must be read here, after PreferencesUtil has
       // actually loaded — reading it in aboutToAppear races the async init
       // and made the welcome storage dialog pop on every cold start.
@@ -1776,17 +2518,23 @@ struct Index {
   }
 
   private onCloudSyncDataVersionChanged(): void {
+    CloudSyncService.cancelDeferredPullRetry()
+    this.autoCatalogTarget = PreferencesUtil.cloudTargetPrefix()
+    this.autoCatalogDirty = !PreferencesUtil.markCloudCatalogPending?.(this.autoCatalogTarget)
     this.scheduleAutoCloudSync(3500)
   }
 
-  private onPdfStoreReadyVersionChanged(): void {
-    // A background PDF pull just landed: reload the list so the green PDF
-    // icons appear immediately, without waiting for any other data change.
-    void this.loadLocalArticles(false)
+  private onAutoPolicyChanged(): void {
+    if (this.autoCatalogTarget !== PreferencesUtil.cloudTargetPrefix()) this.autoCatalogDirty = false
+    if (this.autoCloudSyncTimerId !== -1) clearTimeout(this.autoCloudSyncTimerId)
+    this.autoCloudSyncTimerId = -1
+    this.autoCloudSyncPending = false
+    if (PreferencesUtil.isCloudSyncConfigured(true)) this.scheduleAutoCloudSync(1000, true)
   }
 
-  private scheduleAutoCloudSync(delayMs: number, appOpened: boolean = false): void {    if (this.prefsReady <= 0 || this.dbReady <= 0 ||
-      !PreferencesUtil.isCloudSyncConfigured()) {
+  private scheduleAutoCloudSync(delayMs: number, appOpened: boolean = false): void {
+    if (this.prefsReady <= 0 || this.dbReady <= 0 ||
+      !PreferencesUtil.isCloudSyncConfigured(true)) {
       return
     }
     // An app-open probe must never override a data-change sync that is
@@ -1794,29 +2542,57 @@ struct Index {
     if (appOpened && this.autoCloudSyncTimerId !== -1) {
       return
     }
+    const remaining: number = this.autoCloudRetryTarget === PreferencesUtil.cloudTargetPrefix() ?
+      this.autoCloudRetryUntil - Date.now() : 0
     this.autoCloudSyncAppOpen = appOpened
     if (this.autoCloudSyncRunning) {
       this.autoCloudSyncPending = true
       return
     }
     if (this.autoCloudSyncTimerId !== -1) clearTimeout(this.autoCloudSyncTimerId)
+    const scheduledTarget = PreferencesUtil.cloudTargetPrefix()
     this.autoCloudSyncTimerId = setTimeout((): void => {
       this.autoCloudSyncTimerId = -1
+      if (scheduledTarget !== PreferencesUtil.cloudTargetPrefix()) return
       this.runAutoCloudSync(this.autoCloudSyncAppOpen)
-    }, Math.max(0, delayMs))
+    }, Math.max(0, remaining, delayMs, PreferencesUtil.getCloudPushBlockedUntil() - Date.now()))
   }
 
   private async runAutoCloudSync(appOpened: boolean = false): Promise<void> {
-    if (this.autoCloudSyncRunning || !PreferencesUtil.isCloudSyncConfigured()) return
-    if (CloudSyncService.isSyncInProgress()) {
-      this.scheduleAutoCloudSync(10000)
+    if (this.autoCloudSyncRunning || !PreferencesUtil.isCloudSyncConfigured(true)) return
+    // An earlier timer may fire after another sync has extended the provider cooldown.
+    if (PreferencesUtil.getCloudPushBlockedUntil() > Date.now()) {
+      this.scheduleAutoCloudSync(0, appOpened)
       return
     }
-    const hasPending: boolean = await DBHelper.hasPendingCloudSyncEvents()
+    if (CloudSyncService.isSyncInProgress() || AppStorage.get<boolean>('cloudEditing') === true) {
+      this.scheduleAutoCloudSync(10000, appOpened)
+      return
+    }
+    const probeTarget = PreferencesUtil.cloudTargetPrefix()
+    let hasPending: boolean = true
+    try {
+      hasPending = await DBHelper.hasPendingCloudSyncEvents()
+    } catch (_unavailable) {
+      // A failed shortcut must fall through to the guarded queue read.
+    }
+    if (appOpened && !hasPending && !this.autoCatalogDirty && typeof CloudSyncService.hasAutoCloudWork === 'function') {
+      try {
+        hasPending = await CloudSyncService.hasAutoCloudWork(probeTarget)
+      } catch (_unavailable) {
+        // Never use an inconclusive queue lookup as an all-clear.
+        hasPending = true
+      }
+    }
+    if (!PreferencesUtil.isCloudSyncConfigured(true) || probeTarget !== PreferencesUtil.cloudTargetPrefix()) return
+    if (AppStorage.get<boolean>('cloudEditing') === true) {
+      this.scheduleAutoCloudSync(10000, appOpened)
+      return
+    }
     // App-open syncs are a silent courtesy pull, not a full pass: when the
     // canonical archive has not moved since our last pull and nothing is
     // pending locally, one HEAD probe replaces the whole sync.
-    if (appOpened && !hasPending) {
+    if (appOpened && !hasPending && !this.autoCatalogDirty) {
       const storedEtag: string = PreferencesUtil.getCloudRemoteEtag()
       if (storedEtag.length > 0 &&
         !(await CloudSyncService.hasRemoteLibraryChanged())) {
@@ -1836,8 +2612,21 @@ struct Index {
     const context: common.UIAbilityContext | undefined =
       AppStorage.get<common.UIAbilityContext>('abilityContext') ?? undefined
     if (!context) return
+    if (!PreferencesUtil.isCloudSyncConfigured(true) || probeTarget !== PreferencesUtil.cloudTargetPrefix()) return
+    // A manual transfer can acquire the same lock during either of the awaits above.
+    // Leave the deferred-pull ladder intact if this attempt has to wait.
+    if (this.autoCloudSyncRunning || CloudSyncService.isSyncInProgress() ||
+      AppStorage.get<boolean>('cloudEditing') === true) {
+      this.scheduleAutoCloudSync(10000, appOpened)
+      return
+    }
+    const target: string = PreferencesUtil.cloudTargetPrefix()
+    if (appOpened) CloudSyncService.resumeAutoSyncRetries?.()
     this.autoCloudSyncRunning = true
     this.autoCloudSyncPending = false
+    const catalogDirty = this.autoCatalogDirty
+    this.autoCatalogDirty = false
+    let published: boolean = false
     try {
       hilog.info(DOMAIN, TAG,
         `Automatic cloud sync started: localPending=${hasPending}`)
@@ -1846,27 +2635,34 @@ struct Index {
       // per-file verification are reserved for manual syncs (Jianguoyun
       // rate-limits aggressive request bursts with HTTP 503).
       const result: CloudSyncResult = await CloudSyncService.uploadArchive(
-        context, (_stage: ResourceStr): void => {}, false)
+        context, (_stage: ResourceStr): void => {}, false, false, [], catalogDirty)
+      published = result.catalogPublished || result.success
       // Deferred-pull bookkeeping runs for BOTH success and failure outcomes
       // and before any early return below: only a deferred result keeps the
       // gradient retry ladder alive; a real completion (or failure) cancels
       // whatever rungs are left.
-      if (result.deferred) {
-        CloudSyncService.scheduleDeferredPullRetry()
+      if (result.moreDownloads && target === PreferencesUtil.cloudTargetPrefix()) {
+        if (!result.scanningOnly) CloudSyncService.cancelDeferredPullRetry()
+        this.autoCloudSyncPending = true
+      } else if (result.deferred && target === PreferencesUtil.cloudTargetPrefix()) {
+        CloudSyncService.scheduleDeferredPullRetry(true)
       } else {
         CloudSyncService.cancelDeferredPullRetry()
       }
+      if (result.changed) this.localDataVersion++
       if (!result.success) {
         hilog.warn(DOMAIN, TAG, `Automatic cloud sync failed: ${result.message}`)
         // Rate-limit / quota backoff: retry after a longer cooldown. Jianguoyun
         // answers 503 for request bursts and 409 when the download bandwidth
         // quota is exhausted — both are transient, so keep backing off quietly.
-        if (result.message.indexOf('503') >= 0 || result.message.indexOf('409') >= 0) {
-          this.scheduleAutoCloudSync(30 * 60 * 1000)
+        if (!result.deferred && (result.rateLimited || /\b(?:HTTP|GET|PUT)\s+(?:409|503)\b/i.test(result.message))) {
+          // Keep the deadline through finally and any new local change events.
+          this.autoCloudRetryTarget = target
+          this.autoCloudRetryUntil = Date.now() + 30 * 60 * 1000
+          this.autoCloudSyncPending = true
           return
         }
       } else if (result.changed) {
-        this.localDataVersion++
         hilog.info(DOMAIN, TAG, 'Automatic cloud sync completed with changes')
       } else {
         hilog.info(DOMAIN, TAG, 'Automatic cloud sync completed: already up to date')
@@ -1875,6 +2671,10 @@ struct Index {
       hilog.warn(DOMAIN, TAG, `Automatic cloud sync failed: ${(e as Error).message}`)
     } finally {
       this.autoCloudSyncRunning = false
+      if (catalogDirty && !published && target === PreferencesUtil.cloudTargetPrefix()) this.autoCatalogDirty = true
+      if (target === PreferencesUtil.cloudTargetPrefix() && PreferencesUtil.getCloudPushBlockedUntil() > Date.now()) {
+        this.autoCloudSyncPending = true
+      }
       if (this.autoCloudSyncPending) this.scheduleAutoCloudSync(3500)
     }
   }
@@ -1882,15 +2682,23 @@ struct Index {
   private onDbInitError(): void {
     if (this.dbInitError.length > 0) {
       this.loadErrorMessage = this.dbInitError
-      this.showToast(this.dbInitError)
+      if (!this.playLaunchSignature) this.showToast(this.dbInitError)
     }
   }
 
   private onStorageInitError(): void {
     if (this.storageInitError.length > 0) {
       this.loadErrorMessage = this.storageInitError
-      this.showToast(this.storageInitError)
+      if (!this.playLaunchSignature) this.showToast(this.storageInitError)
     }
+  }
+
+  private finishLaunchSignature(): void {
+    if (!this.playLaunchSignature) return
+    this.playLaunchSignature = false
+    const error = this.dbInitError || this.storageInitError
+    if (error) this.showToast(error)
+    if (this.pendingSmartImport) this.onPendingSmartImport()
   }
 
   private onExternalPermissionLost(): void {
@@ -1910,20 +2718,19 @@ struct Index {
         .margin({ right: 8 })
 
       Text($r('app.string.storage_permission_lost_banner'))
-        .fontSize(12)
+        .fontSize(this.ui.caption)
         .fontColor(this.fontWarning)
         .layoutWeight(1)
 
       Button($r('app.string.storage_reauthorize'))
-        .fontSize(12)
-        .height(28)
+        .fontSize(this.ui.caption)
+        .height(this.ui.control)
         .padding({ left: 12, right: 12 })
         .fontColor(Color.White)
         .backgroundColor(this.brandPrimary)
         .borderRadius(6)
         .onClick(() => {
-          AppStorage.setOrCreate('openStorageSettings', Date.now())
-          this.showPermissionBanner = false
+          this.openSettings(1)
         })
     }
     .width('100%')
@@ -1980,7 +2787,7 @@ struct Index {
   /** The Huawei transport self-healed after a warm-up outage: run a full
    * sync so data flows again without the user doing anything. */
   private onCloudSessionRecovered(): void {
-    if (this.cloudSessionRecovered <= 0) return
+    if (this.cloudSessionRecovered <= 0 || PreferencesUtil.getCloudProvider() !== 'huawei') return
     hilog.info(DOMAIN, TAG, 'cloud session recovered — triggering sync')
     this.scheduleAutoCloudSync(1000)
   }
@@ -2000,22 +2807,49 @@ struct Index {
       return
     }
     if (this.selectedFeedId > 0) {
+      // Supersede both pending initial queries as one load. A title-only
+      // refresh would skip the empty feed's first network request.
+      if (this.isLoadingArticles && this.refreshingFeedId !== this.selectedFeedId && this.activeTabType === 'feed') {
+        this.loadFeedData(this.selectedFeedId)
+        return
+      }
+      this.refreshFeedTitle(this.selectedFeedId, this.feedDataVersion)
       this.loadArticles(this.selectedFeedId)
     } else if (this.isAggregateFeedView()) {
       this.loadAggregateArticles()
     }
   }
 
+  private async refreshFeedTitle(id: number, version: number): Promise<void> {
+    try {
+      const feeds: RssFeed[] = await DBHelper.queryAllFeeds()
+      if (version !== this.feedDataVersion || this.selectedFeedId !== id || this.activeTabType !== 'feed') return
+      this.selectedFeedTitle = feeds.find((feed: RssFeed): boolean => feed.id === id)?.title ?? ''
+    } catch (e) {
+      hilog.warn(DOMAIN, TAG, 'Cannot refresh feed title: ' + (e as Error).message)
+    }
+  }
+
   // ===== Data loading =====
 
   private async loadFeedData(feedId: number): Promise<void> {
+    if (this.activeTabType !== 'feed' || this.selectedFeedId !== feedId) return
+    const view: number = ++this.feedViewToken
+    const refresh: number = this.feedRefreshToken
+    // Keep this pass's result even if the cache query finishes after refresh.
+    const downloads: Map<number, string> | undefined = this.feedDownloads
+    const version: number = this.feedDataVersion
     hilog.info(DOMAIN, TAG, `loadFeedData: feedId=${feedId}`)
     this.isLoadingArticles = true
     this.loadErrorMessage = ''
     try {
       const feeds: Array<RssFeed> = await DBHelper.queryAllFeeds()
+      if (view !== this.feedViewToken || version !== this.feedDataVersion ||
+        this.activeTabType !== 'feed' || this.selectedFeedId !== feedId) return
+      let downloadKey: string = ''
       for (let i = 0; i < feeds.length; i++) {
         if (feeds[i].id === feedId) {
+          downloadKey = RssParser.downloadKey(feeds[i])
           this.selectedFeedTitle = feeds[i].title
           break
         }
@@ -2023,17 +2857,24 @@ struct Index {
       this.selectedArticleId = 0
       this.selectedArticle = new RssArticle()
       await this.loadArticles(feedId)
+      if (view !== this.feedViewToken || version !== this.feedDataVersion ||
+        this.activeTabType !== 'feed' || this.selectedFeedId !== feedId) return
       hilog.info(DOMAIN, TAG, `loadFeedData done: title="${this.selectedFeedTitle}", articles=${this.articles.length}`)
 
-      if (this.articles.length === 0) {
-        await this.refreshCurrentFeed()
+      const covered: boolean = downloads?.get(feedId) === downloadKey
+      if (this.articles.length === 0 && refresh === this.feedRefreshToken) {
+        if (this.isRefreshing && this.refreshingFeedId !== feedId) {
+          this.pendingEmptyFeedView = view
+        } else if (!covered) {
+          await this.refreshCurrentFeed()
+        }
       }
     } catch (e) {
       const errMsg: string = (e as Error).message
       hilog.error(DOMAIN, TAG, `loadFeedData failed: ${errMsg}`)
-      this.loadErrorMessage = errMsg
+      if (view === this.feedViewToken && version === this.feedDataVersion) this.loadErrorMessage = errMsg
     } finally {
-      this.isLoadingArticles = false
+      if (view === this.feedViewToken) this.isLoadingArticles = false
     }
   }
 
@@ -2049,6 +2890,8 @@ struct Index {
    *  Subscriptions" title, clears the detail selection and loads the first
    *  page of the globally ordered mixed list. */
   private async loadAggregateFeedData(): Promise<void> {
+    if (!this.isAggregateFeedView()) return
+    const view: number = ++this.feedViewToken
     hilog.info(DOMAIN, TAG, 'loadAggregateFeedData')
     this.isLoadingArticles = true
     this.loadErrorMessage = ''
@@ -2066,24 +2909,72 @@ struct Index {
     } catch (e) {
       const errMsg: string = (e as Error).message
       hilog.error(DOMAIN, TAG, `loadAggregateFeedData failed: ${errMsg}`)
-      this.loadErrorMessage = errMsg
+      if (view === this.feedViewToken) this.loadErrorMessage = errMsg
     } finally {
-      this.isLoadingArticles = false
+      if (view === this.feedViewToken) this.isLoadingArticles = false
     }
   }
 
   /** Aggregate counterpart of loadArticles: first page of the cross-feed
    *  keyset query; stale results (view switched away or a newer load
    *  started) are discarded by the token/view guard. */
+  // A URL replacement clears the old cache while retaining the feed ID.
+  // An off-page selection is still valid until the database row is gone.
+  private async checkRssSelection(token: number): Promise<void> {
+    const id: number = this.selectedArticleId
+    if (!(id > 0)) return
+    const listed = this.articles.find((row: RssArticle) => row.id === id)
+    if (listed) {
+      this.selectedArticle = listed.clone()
+      return
+    }
+    try {
+      const selected: RssArticle | null = await DBHelper.queryArticleById(id)
+      if (token !== this.rssLoadToken || id !== this.selectedArticleId) return
+      if (selected !== null) {
+        this.selectedArticle = selected
+        return
+      }
+      this.isRightOpen = false
+      this.clearArticleReadTimer()
+      this.selectedArticleId = 0
+      this.selectedArticle = new RssArticle()
+    } catch (e) {
+      hilog.warn(DOMAIN, TAG, 'Cannot verify selected RSS article: ' + (e as Error).message)
+    }
+  }
+
+  private async restoredRssWindow(loaded: RssArticle[], token: number, feedId: number): Promise<RssArticle[]> {
+    // Rebuild through the old reading position with the same stable keyset
+    // cursor as Load more. Never assume an arbitrary OFFSET is still valid.
+    const through = Math.max(RSS_ARTICLE_PAGE_SIZE, (this.rssAnchor || 0) + 12)
+    while (token === this.rssLoadToken && loaded.length > RSS_ARTICLE_PAGE_SIZE && loaded.length <= through) {
+      const last = loaded[loaded.length - 1]
+      const rows = feedId > 0 ?
+        await DBHelper.queryArticlesByFeedIdPage(feedId, last.dateAdded, last.id, RSS_ARTICLE_PAGE_SIZE + 1, this.rssFilter) :
+        await DBHelper.queryAllFeedsArticlesPage(last.dateAdded, last.id, RSS_ARTICLE_PAGE_SIZE + 1, this.rssFilter)
+      loaded = loaded.concat(rows)
+      if (rows.length <= RSS_ARTICLE_PAGE_SIZE) {
+        if (token === this.rssLoadToken) this.rssHasMore = false
+        return loaded
+      }
+    }
+    if (token === this.rssLoadToken) this.rssHasMore = loaded.length > RSS_ARTICLE_PAGE_SIZE
+    return loaded.length > RSS_ARTICLE_PAGE_SIZE ? loaded.slice(0, -1) : loaded
+  }
+
   private async loadAggregateArticles(): Promise<void> {
+    if (!this.isAggregateFeedView()) return
     const token: number = ++this.rssLoadToken
     this.rssLoadingMore = false
     try {
       const loaded: Array<RssArticle> = await DBHelper.queryAllFeedsArticlesPage(
-        0, 0, RSS_ARTICLE_PAGE_SIZE + 1)
+        0, 0, RSS_ARTICLE_PAGE_SIZE + 1, this.rssFilter)
       if (this.isAggregateFeedView() && this.rssLoadToken === token) {
-        this.rssHasMore = loaded.length > RSS_ARTICLE_PAGE_SIZE
-        this.articles = this.rssHasMore ? loaded.slice(0, RSS_ARTICLE_PAGE_SIZE) : loaded
+        const visible = await this.restoredRssWindow(loaded, token, 0)
+        if (this.rssLoadToken !== token) return
+        this.articles = visible
+        await this.checkRssSelection(token)
       }
       hilog.info(DOMAIN, TAG, `loadAggregateArticles: count=${loaded.length}`)
     } catch (e) {
@@ -2096,14 +2987,17 @@ struct Index {
   }
 
   private async loadArticles(feedId: number): Promise<void> {
+    if (this.activeTabType !== 'feed' || this.selectedFeedId !== feedId || feedId <= 0) return
     const token: number = ++this.rssLoadToken
     this.rssLoadingMore = false
     try {
       const loaded: Array<RssArticle> = await DBHelper.queryArticlesByFeedIdPage(
-        feedId, 0, 0, RSS_ARTICLE_PAGE_SIZE + 1)
+        feedId, 0, 0, RSS_ARTICLE_PAGE_SIZE + 1, this.rssFilter)
       if (this.selectedFeedId === feedId && this.rssLoadToken === token) {
-        this.rssHasMore = loaded.length > RSS_ARTICLE_PAGE_SIZE
-        this.articles = this.rssHasMore ? loaded.slice(0, RSS_ARTICLE_PAGE_SIZE) : loaded
+        const visible = await this.restoredRssWindow(loaded, token, feedId)
+        if (this.rssLoadToken !== token) return
+        this.articles = visible
+        await this.checkRssSelection(token)
       }
       hilog.info(DOMAIN, TAG, `loadArticles: feedId=${feedId}, count=${loaded.length}`)
     } catch (e) {
@@ -2125,7 +3019,7 @@ struct Index {
       this.rssLoadingMore = true
       try {
         const loaded: Array<RssArticle> = await DBHelper.queryAllFeedsArticlesPage(
-          last.dateAdded, last.id, RSS_ARTICLE_PAGE_SIZE + 1)
+          last.dateAdded, last.id, RSS_ARTICLE_PAGE_SIZE + 1, this.rssFilter)
         if (!this.isAggregateFeedView() || this.rssLoadToken !== token) {
           return
         }
@@ -2150,7 +3044,7 @@ struct Index {
     this.rssLoadingMore = true
     try {
       const loaded: Array<RssArticle> = await DBHelper.queryArticlesByFeedIdPage(
-        feedId, last.dateAdded, last.id, RSS_ARTICLE_PAGE_SIZE + 1)
+        feedId, last.dateAdded, last.id, RSS_ARTICLE_PAGE_SIZE + 1, this.rssFilter)
       if (this.selectedFeedId !== feedId || this.rssLoadToken !== token) {
         return
       }
@@ -2182,47 +3076,85 @@ struct Index {
     }
   }
 
-  private handleArticleClick(id: number): void {
-    hilog.info(DOMAIN, TAG, `handleArticleClick: id=${id}, previous selectedArticleId=${this.selectedArticleId}`)
-    this.clearArticleReadTimer()
-    this.selectedArticleId = id
-    if (!this.isNarrowLayout) {
-      this.isRightOpen = true
-      this.topDrawerSide = 'right'
-    }
+  private rssObscured(): boolean {
+    return this.rssInBackground || this.rssDrawer || (this.isNarrowLayout && this.isLeftOpen) ||
+      this.rssReadPanel || this.showSettings || this.showCloudSync || this.showInitialStorage ||
+      this.showCitationDialog || this.showBibRules || this.rssCloudBlock || this.rssTransferBlock || this.assistantOpen
+  }
 
-    for (let i = 0; i < this.articles.length; i++) {
-      if (this.articles[i].id === id) {
-        this.selectedArticle = this.articles[i].clone()
-        if (!this.articles[i].isRead) {
-          const feedId: number = this.selectedFeedId
-          this.articleReadTimerId = setTimeout((): void => {
-            this.articleReadTimerId = -1
-            // Re-validate at fire time: the user must still be on THIS
-            // article, and it must still be unread in the current list.
-            if (this.selectedArticleId !== id) return
-            let row: RssArticle | null = null
-            for (let k = 0; k < this.articles.length; k++) {
-              if (this.articles[k].id === id) {
-                row = this.articles[k]
-                break
-              }
-            }
-            if (row === null || row.isRead) return
-            row.isRead = true
-            DBHelper.updateArticleReadStatus(id, true).catch((e: Error): void => {
-              hilog.error(DOMAIN, TAG, `Persist read state failed: ${e.message}`)
-              this.feedDataVersion++
-              if (feedId > 0) {
-                this.loadArticles(feedId)
-              }
-            })
-            this.decrementUnreadCount(row.feedId)
-          }, 1500)
-        }
-        hilog.info(DOMAIN, TAG, `handleArticleClick: selectedArticle id=${this.selectedArticle.id}, isRead=${this.selectedArticle.isRead}`)
-        break
+  private rssVisibilityChanged(): void {
+    this.clearArticleReadTimer()
+    if (this.rssObscured() || !this.isRightOpen || this.rightPaneMode !== 'detail' ||
+      (this.activeTabType !== 'feed' && this.activeTabType !== 'subscription') ||
+      this.rssManualUnread === this.selectedArticleId) return
+    const target = this.articles.find((row: RssArticle) => row.id === this.selectedArticleId)
+    if (!target || target.isRead) return
+    const view = this.feedViewToken
+    const id = target.id
+    this.articleReadTimerId = setTimeout((): void => {
+      this.articleReadTimerId = -1
+      if (this.selectedArticleId !== id || view !== this.feedViewToken || this.rssObscured() ||
+        !this.isRightOpen || this.rightPaneMode !== 'detail' || this.rssManualUnread === id ||
+        (this.activeTabType !== 'feed' && this.activeTabType !== 'subscription')) return
+      const row = this.articles.find((item: RssArticle) => item.id === id)
+      if (row && !row.isRead && row.feedId === target.feedId && row.dateAdded === target.dateAdded) {
+        this.persistRssRead(row, true)
       }
+    }, 1500)
+  }
+
+  private async openArticleFeed(): Promise<void> {
+    const article = this.selectedArticle
+    const view = this.feedViewToken
+    try {
+      const feeds = await DBHelper.queryAllFeeds()
+      if (!this.isRightOpen || this.feedViewToken !== view || this.selectedArticleId !== article.id) return
+      const feed = feeds.find((source: RssFeed) => source.id === article.feedId)
+      if (feed) TabManager.openTab(WorkspaceTab.feed(feed.id, feed.title))
+      else this.showToast($r('app.string.empty_load_failed'))
+    } catch (_) {
+      this.showToast($r('app.string.empty_load_failed'))
+    }
+  }
+
+  private reloadRssPage(): void {
+    if (this.isAggregateFeedView()) this.loadAggregateArticles()
+    else this.loadArticles(this.selectedFeedId)
+  }
+
+  private handleArticleClick(id: number): void {
+    this.clearArticleReadTimer()
+    const target = this.articles.find((row: RssArticle) => row.id === id)
+    if (!target) return
+    this.selectedArticleId = id
+    this.selectedArticle = target.clone()
+    this.rightPaneMode = 'detail'
+    this.topDrawerSide = 'right'
+    if (this.isNarrowLayout || this.rssDrawer) this.isLeftOpen = false
+    this.rssDrawer = false
+    this.rssManualUnread = 0
+    this.isRightOpen = true
+    this.rssVisibilityChanged()
+  }
+
+  private async persistRssRead(target: RssArticle, value: boolean): Promise<void> {
+    const id = target.id
+    try {
+      await DBHelper.updateArticleReadStatus(id, value)
+      const listed = this.articles.find((row: RssArticle) => row.id === id)
+      const current = listed ?? (this.selectedArticleId === id ? this.selectedArticle : target)
+      if (current.feedId !== target.feedId || current.dateAdded !== target.dateAdded) return
+      if (current.isRead !== value) {
+        const key = 'feed_' + target.feedId
+        if (value) this.decrementUnreadCount(target.feedId)
+        else this.setFeedUnreadCount(key, (this.feedUnreadCounts[key] ?? 0) + 1)
+      }
+      current.isRead = value
+      if (this.selectedArticleId === id) this.selectedArticle.isRead = value
+      if (this.rssFilter === 1) this.reloadRssPage()
+    } catch (e) {
+      this.showToast($r('app.string.msg_status_update_failed'))
+      this.feedDataVersion++
     }
   }
 
@@ -2278,22 +3210,23 @@ struct Index {
       this.openUrl(url, targetArticle.title)
     }
 
-    if (!targetArticle.isRead) {
-      await DBHelper.updateArticleReadStatus(id, true)
-      targetArticle.isRead = true
-      if (this.selectedArticleId === id) {
-        this.selectedArticle = targetArticle.clone()
-      }
-      this.decrementUnreadCount(targetArticle.feedId)
-    }
+    this.clearArticleReadTimer()
+    if (!targetArticle.isRead) await this.persistRssRead(targetArticle, true)
   }
 
   private async markAllRead(): Promise<void> {
+    if (this.rssFilter === 2 || this.rssFilter === 1) return
+    const view: number = this.feedViewToken
+    const token: number = this.rssLoadToken
     if (this.isAggregateFeedView()) {
       // Aggregate mark-all-read: one global statement (existing helper, no
       // new write path), then flip the visible rows, zero every feed badge
       // and let feedDataVersion reload the sidebar + the aggregate list.
       await DBHelper.markAllRssArticlesRead()
+      if (view !== this.feedViewToken || token !== this.rssLoadToken || !this.isAggregateFeedView()) {
+        this.feedDataVersion++
+        return
+      }
       for (let i = 0; i < this.articles.length; i++) {
         this.articles[i].isRead = true
       }
@@ -2314,48 +3247,34 @@ struct Index {
     if (this.selectedFeedId === 0) {
       return
     }
-    await DBHelper.markAllReadByFeedId(this.selectedFeedId)
-
-    for (let i = 0; i < this.articles.length; i++) {
-      this.articles[i].isRead = true
+    const feedId: number = this.selectedFeedId
+    await DBHelper.markAllReadByFeedId(feedId)
+    this.setFeedUnreadCount('feed_' + feedId.toString(), 0)
+    if (view !== this.feedViewToken || token !== this.rssLoadToken || this.selectedFeedId !== feedId) {
+      this.feedDataVersion++
+      return
     }
-
-    if (this.selectedArticleId > 0) {
+    for (let i = 0; i < this.articles.length; i++) {
+      if (this.articles[i].feedId === feedId) this.articles[i].isRead = true
+    }
+    if (this.selectedArticleId > 0 && this.selectedArticle.feedId === feedId) {
       const updated: RssArticle = this.selectedArticle.clone()
       updated.isRead = true
       this.selectedArticle = updated
     }
-
-    if (this.selectedFeedId > 0) {
-      const key: string = 'feed_' + this.selectedFeedId.toString()
-      this.setFeedUnreadCount(key, 0)
-    }
+    if (this.rssFilter === 1) this.reloadRssPage()
   }
 
   // ===== Other actions =====
 
   private markSingleArticleRead(id: number): void {
-    for (let i = 0; i < this.articles.length; i++) {
-      if (this.articles[i].id === id) {
-        const newRead: boolean = !this.articles[i].isRead
-        this.articles[i].isRead = newRead
-        DBHelper.updateArticleReadStatus(id, newRead).catch((e: Error): void => {
-          hilog.error(DOMAIN, TAG, `markSingleArticleRead: persist failed for id=${id}: ${e.message}`)
-          this.showToast($r('app.string.msg_status_update_failed'))
-        })
-        const badgeFeedId: number = this.selectedFeedId > 0 ? this.selectedFeedId : this.articles[i].feedId
-        if (badgeFeedId > 0) {
-          const key: string = 'feed_' + badgeFeedId.toString()
-          const current: number = this.feedUnreadCounts[key] ?? 0
-          const delta: number = newRead ? -1 : 1
-          this.setFeedUnreadCount(key, Math.max(0, current + delta))
-        }
-        if (this.selectedArticleId === id) {
-          this.selectedArticle = this.articles[i].clone()
-        }
-        break
-      }
+    if (this.selectedArticleId === id) {
+      this.clearArticleReadTimer()
+      this.rssManualUnread = id
     }
+    const target = this.articles.find((row: RssArticle) => row.id === id) ??
+      (this.selectedArticleId === id ? this.selectedArticle : null)
+    if (target) this.persistRssRead(target, !target.isRead)
   }
 
   private viewArticleOnline(id: number): void {
@@ -2370,7 +3289,7 @@ struct Index {
     }
   }
 
-  private openUrl(url: string, title: string, sourceArticleId: number = 0): void {
+  private openUrl(url: string, title: string, sourceArticleId: number = 0, expectedDoi?: string): void {
     // Route into the browser multi-tab session: ensure the websites workspace
     // context is open (switching into it when the browser is not active),
     // then open/activate a browser tab for the URL. Same-URL tabs are
@@ -2382,11 +3301,8 @@ struct Index {
     } else if (activeTab !== null && activeTab.type === 'pdf') {
       TabManager.switchToContext()
     }
-    BrowserTabManager.activateOrOpen(url, title)
-    // If opened from a library article (no PDF), pass source article id so
-    // SmartImportDialog can auto-attach PDF instead of showing collection picker
-    if (sourceArticleId > 0) {
-      AppStorage.setOrCreate<number>('smartImportSourceArticleId', sourceArticleId)
+    if (BrowserTabManager.activateOrOpen(url, title)) {
+      BrowserTabManager.setDownloadSource(BrowserTabManager.getActiveTabId(), sourceArticleId, expectedDoi)
     }
   }
 
@@ -2427,62 +3343,154 @@ struct Index {
     this.showToast(I18nUtil.format(this.getUIContext().getHostContext() as Context, $r('app.string.msg_theme_changed').id, modeLabel))
   }
 
-  private async refreshCurrentFeed(): Promise<void> {
-    if (this.isRefreshing) {
-      return
+  private async refreshCurrentFeed(forceAll: boolean = false, previous?: Map<number, string>): Promise<void> {
+    let completed: Map<number, string> | undefined = previous
+    while (this.isRefreshing) {
+      if (!forceAll || !this.feedRefreshPass) return
+      // Another manual request can start during the final cache check.
+      // Wait for that pass too, preserving successful bodies from both.
+      const full: boolean = this.refreshingAllFull
+      const current: Map<number, string> | undefined = this.feedDownloads
+      await this.feedRefreshPass
+      if (full) return
+      if (current) {
+        if (!completed) completed = new Map<number, string>()
+        const merged: Map<number, string> = completed
+        current.forEach((key: string, id: number): void => { merged.set(id, key) })
+      }
     }
-    if (this.isAggregateFeedView()) {
+    this.refreshingAllFull = forceAll
+    const pass: Promise<void> = this.runFeedRefresh(forceAll, completed)
+    this.feedRefreshPass = pass
+    try {
+      await pass
+    } finally {
+      if (this.feedRefreshPass === pass) this.feedRefreshPass = undefined
+    }
+  }
+
+  private async runFeedRefresh(forceAll: boolean, completed?: Map<number, string>): Promise<void> {
+    this.feedRefreshToken++
+    if (forceAll || this.isAggregateFeedView()) {
       // Aggregate refresh: sync every feed, then reload the mixed list.
       // The feedDataVersion bump also refreshes the sidebar unread badges.
       this.isRefreshing = true
       this.loadErrorMessage = ''
       try {
         const parser: RssParser = new RssParser()
-        await parser.syncAllFeeds()
+        this.feedDownloads = completed ?? new Map<number, string>()
+        await parser.syncAllFeeds(this.feedDownloads, forceAll,
+          (feed: RssFeed): void => this.clearManualRssRetry(feed))
         this.feedDataVersion++
-        await this.loadAggregateArticles()
+        if (this.isAggregateFeedView()) await this.loadAggregateArticles()
       } catch (e) {
         const errMsg: string = (e as Error).message
         hilog.error(DOMAIN, TAG, `Aggregate refresh failed: ${errMsg}`)
-        this.loadErrorMessage = errMsg
+        if (this.isAggregateFeedView()) this.loadErrorMessage = errMsg
       } finally {
-        this.isRefreshing = false
+        await this.finishFeedRefresh()
       }
       return
     }
     if (this.selectedFeedId === 0) {
       return
     }
+    const requestedFeedId: number = this.selectedFeedId
+    let requestedKey: string = ''
+    let inserted: number | undefined = undefined
+    // A sidebar refresh may join this single request before it completes.
+    // Keep the same map through a deferred fetch or a URL replacement.
+    const downloads: Map<number, string> = completed ?? new Map<number, string>()
+    this.feedDownloads = downloads
+    this.refreshingFeedId = requestedFeedId
     this.isRefreshing = true
     this.loadErrorMessage = ''
     try {
       const feeds: Array<RssFeed> = await DBHelper.queryAllFeeds()
       let targetFeed: RssFeed = new RssFeed()
       for (let i = 0; i < feeds.length; i++) {
-        if (feeds[i].id === this.selectedFeedId) {
+        if (feeds[i].id === requestedFeedId) {
           targetFeed = feeds[i]
           break
         }
       }
       if (targetFeed.id === 0) { this.showToast($r('app.string.msg_subscription_not_found')); return }
+      requestedKey = RssParser.downloadKey(targetFeed)
       const parser: RssParser = new RssParser()
       // Manual refresh always downloads the full feed: conditional-request
       // validators can be answered 304 by a stale CDN edge even when the
       // origin has newer items, which would leave the list empty.
-      const newCount: number = await parser.syncFeed(targetFeed, true)
+      inserted = await parser.syncFeed(targetFeed, true)
+      this.clearManualRssRetry(targetFeed)
+      if (!targetFeed.notModifiedStreak) downloads.set(requestedFeedId, requestedKey)
       await DBHelper.cleanupExpiredArticles(targetFeed.id, targetFeed.unreadRetentionDays, targetFeed.readRetentionDays)
-      if (newCount > 0) {
+      if (inserted > 0) {
         // New items arrived: refresh the sidebar unread badge immediately.
         this.feedDataVersion++
       }
-      await this.loadArticles(this.selectedFeedId)
+      if (this.activeTabType === 'feed' && this.selectedFeedId === requestedFeedId) {
+        await this.loadArticles(requestedFeedId)
+      }
     } catch (e) {
       const errMsg: string = (e as Error).message
       hilog.error(DOMAIN, TAG, `Refresh failed: ${errMsg}`)
-      this.loadErrorMessage = errMsg
+      const committed: number | undefined = inserted ?? RssParser.insertedBeforeFailure(e as Error)
+      if (committed !== undefined) {
+        if (committed > 0) this.feedDataVersion++
+        await this.loadArticles(requestedFeedId)
+      }
+      if (this.activeTabType === 'feed' && this.selectedFeedId === requestedFeedId) {
+        // ArticleTable's error panel replaces the list. Keep usable cached
+        // rows visible even on a later refresh where every good row is a duplicate.
+        if (committed !== undefined && this.articles.length > 0) this.showToast(errMsg)
+        else this.loadErrorMessage = errMsg
+      }
     } finally {
-      this.isRefreshing = false
+      await this.finishFeedRefresh(requestedFeedId, requestedKey)
     }
+  }
+
+  private async finishFeedRefresh(requestedId: number = 0, requestedKey: string = ''): Promise<void> {
+    const sameFeed: boolean = requestedId > 0 && this.selectedFeedId === requestedId && !!requestedKey
+    const pending: number = sameFeed ? this.feedViewToken : this.pendingEmptyFeedView
+    const downloads: Map<number, string> | undefined = this.feedDownloads
+    this.feedDownloads = undefined
+    this.pendingEmptyFeedView = 0
+    this.refreshingFeedId = 0
+    this.isRefreshing = false
+    // A previous query or an aggregate refresh may have populated the cache.
+    // Only the still-visible empty feed should make a follow-up request.
+    const feedId: number = this.selectedFeedId
+    if ((sameFeed || pending > 0) && pending === this.feedViewToken && this.activeTabType === 'feed' && feedId > 0 &&
+      this.articles.length === 0) {
+      // Another refresh can start and finish while this cache read is waiting.
+      const refresh: number = this.feedRefreshToken
+      if (!sameFeed) await this.loadArticles(feedId)
+      // The settings dialog can change the URL after the initial cache
+      // query. Compare with the subscription that is visible now.
+      if ((sameFeed || downloads?.has(feedId)) && this.articles.length === 0) {
+        try {
+          const feeds: RssFeed[] = await DBHelper.queryAllFeeds()
+          const current: RssFeed | undefined = feeds.find((feed: RssFeed): boolean => feed.id === feedId)
+          if (!current || RssParser.downloadKey(current) === (sameFeed ? requestedKey : downloads?.get(feedId))) return
+        } catch (e) {
+          hilog.warn(DOMAIN, TAG, 'Cannot recheck feed URL: ' + (e as Error).message)
+          return
+        }
+      }
+      if (pending === this.feedViewToken && this.activeTabType === 'feed' && this.selectedFeedId === feedId &&
+        this.articles.length === 0 && !this.isRefreshing && refresh === this.feedRefreshToken) {
+        await this.refreshCurrentFeed(false, downloads)
+      }
+    }
+  }
+
+  private clearManualRssRetry(feed: RssFeed): void {
+    // A delayed success from an old URL must not cancel the new feed's retry.
+    if (this.rssRetryGeneration?.get(feed.id) !== RssParser.downloadKey(feed)) return
+    this.rssFailCount.delete(feed.id)
+    this.rssRetryNotBefore.delete(feed.id)
+    this.rssRetryGeneration?.delete(feed.id)
   }
 
   private async autoRefresh(onOpen: boolean = false): Promise<void> {
@@ -2499,6 +3507,19 @@ struct Index {
       // timing out) must not delay the rest or hold the pass past the next
       // timer tick.
       const due: Array<RssFeed> = []
+      const retries: Map<number, string> = this.rssRetryGeneration ?? new Map<number, string>()
+      this.rssRetryGeneration = retries
+      // Discard a failed request's delay when the ID now represents a
+      // different URL or a newer registration of the same URL.
+      const active: Map<number, string> = new Map<number, string>()
+      for (const feed of feeds) active.set(feed.id, RssParser.downloadKey(feed))
+      retries.forEach((key: string, id: number): void => {
+        if (active.get(id) !== key) {
+          this.rssFailCount.delete(id)
+          this.rssRetryNotBefore.delete(id)
+          retries.delete(id)
+        }
+      })
       for (let i = 0; i < feeds.length; i++) {
         const feed: RssFeed = feeds[i]
         // On-open passes use a short 10-minute minimum gap so a cold start
@@ -2523,10 +3544,13 @@ struct Index {
             syncedAny = true
             this.rssFailCount.delete(feed.id)
             this.rssRetryNotBefore.delete(feed.id)
+            retries.delete(feed.id)
           } catch (e) {
+            if ((RssParser.insertedBeforeFailure(e as Error) ?? 0) > 0) syncedAny = true
             // Exponential backoff: 2→4→…→60 min, so a dead or rate-limiting
             // server is probed gently instead of every timer tick.
             const failures: number = (this.rssFailCount.get(feed.id) ?? 0) + 1
+            retries.set(feed.id, RssParser.downloadKey(feed))
             this.rssFailCount.set(feed.id, failures)
             const delayMs: number = Math.min(60 * 60000, 2 * 60000 * Math.pow(2, failures - 1))
             this.rssRetryNotBefore.set(feed.id, Date.now() + delayMs)
@@ -2570,19 +3594,67 @@ struct Index {
   }
 
   private onLocalDataVersionChanged(): void {
-    if (this.tabRestored) {
-      this.loadLocalArticles()
+    if (!this.tabRestored) return
+    if (this.isLibraryView) this.loadLocalArticles(true, true)
+    if (this.activeTabType === 'feed' || this.activeTabType === 'subscription') this.reloadRssPage()
+    // The inspector owns a separate object. Re-read by ID even when the item
+    // isn't in the current page/filter, or the user is reading a PDF.
+    const ids: Set<number> = new Set<number>()
+    if (this.selectedLocalArticleId > 0 && this.activeTabId !== 'col_trash') ids.add(this.selectedLocalArticleId)
+    if (this.activeTabType === 'pdf' && this.activePdfArticleId > 0) ids.add(this.activePdfArticleId)
+    for (const tab of TabManager.getPdfTabs()) ids.add(tab.articleId)
+    ids.forEach((id: number): void => { this.refreshArticleSnapshot(id) })
+  }
+
+  private async onBibKeyVersionChanged(): Promise<void> {
+    // The selected detail is a separate copy, including while reading a PDF.
+    const libraryVersion: number = this.localDataVersion
+    const version: number = this.bibKeyVersion
+    const id: number = this.selectedLocalArticleId
+    const token: number = this.selectionToken
+    try {
+      if (id > 0) {
+        const item: LiteratureItem | null = await DBHelper.queryActiveLiteratureItemById(id)
+        if (item && this.selectedLocalArticleId === id && this.selectionToken === token &&
+          this.localDataVersion === libraryVersion && this.bibKeyVersion === version && item.dateModified >= this.selectedLocalArticle.dateModified) {
+          this.selectedLocalArticle = item
+        }
+      }
+    } catch (_) {
+      hilog.warn(DOMAIN, TAG, 'Unable to refresh the selected BibKey')
     }
+    const context = AppStorage.get<common.UIAbilityContext>('abilityContext')
+    if (!context || version !== this.bibKeyVersion) return
+    try {
+      if (await StorageService.syncLibraryStructure(context)) return
+    } catch (_) {
+      hilog.warn(DOMAIN, TAG, 'Metadata refresh failed after changing BibKeys')
+    }
+    this.showToast($r('app.string.msg_category_deleted_sync_failed'))
   }
 
   private onPendingSmartImport(): void {
-    if (this.pendingSmartImport.length === 0) {
+    if (this.playLaunchSignature || this.pendingSmartImport.length === 0) {
       return
     }
     const data: string = this.pendingSmartImport
     this.pendingSmartImport = ''
-    this.smartImportDoi = data
+    this.importRequest++
+    this.openLibraryImport(data)
+  }
+
+  private openLibraryImport(data: string): void {
+    AppStorage.setOrCreate<string>('smartImportDoi', data)
     AppStorage.setOrCreate<number>('smartImportCollectionId', this.getCurrentCollectionId())
+    this.smartImportController = new CustomDialogController({
+      builder: SmartImportDialog({
+        onImported: (articleId: number): void => {
+          this.handleSmartImported(articleId)
+        }
+      }),
+      alignment: this.ui.compactWindow ? DialogAlignment.Bottom : DialogAlignment.Center,
+      customStyle: true
+    })
     this.smartImportController.open()
   }
 
@@ -2611,13 +3683,12 @@ struct Index {
 
   private onOpenStorageSettings(): void {
     if (this.openStorageSettingsTrigger > 0) {
-      this.showSettings = true
+      this.openSettings(1)
     }
   }
 
   private handleSmartImported(articleId: number): void {
     this.localDataVersion++
-    this.pendingArticleId = articleId
     hilog.info(DOMAIN, TAG, `handleSmartImported: articleId=${articleId}, activeTabType=${this.activeTabType}`)
     if (articleId > 0) {
       // Only open the article detail in the right sidebar when the user is
@@ -2625,20 +3696,16 @@ struct Index {
       // the user's focus is on the browser — forcing the sidebar open is
       // disruptive and shifts the layout unexpectedly.
       if (this.activeTabType === 'library' || this.activeTabType === 'collection') {
-        this.handleLocalArticleClick(articleId)
+        this.handleLocalArticleClick(articleId, true)
       }
-      // Check if WebView fallback is needed
-      this.checkWebViewFallback(articleId)
     }
   }
 
-  private async checkWebViewFallback(articleId: number): Promise<void> {
+  private async checkWebViewFallback(articleId: number, request: number, origin: BrowserImportRequest): Promise<void> {
+    const tabId: string = origin.tabId
+    const url: string = origin.url
     hilog.info(DOMAIN, TAG, `checkWebViewFallback: enter, articleId=${articleId}, activeTabType=${this.activeTabType}`)
-    // WebView fallback is needed regardless of which tab is active — the
-    // WebView component lives inside this page and can fetch PDF even when
-    // the user has switched to a library/collection tab after triggering
-    // the import from a website page.
-    // Check if the article needs WebView fallback
+    // A different tab may already be showing a different publisher's PDF.
     const article: LocalArticle | null = await DBHelper.queryLocalArticleById(articleId)
     if (article === null) {
       return
@@ -2653,7 +3720,7 @@ struct Index {
         const resolvedPath: string = StorageService.resolveAttachmentPath(existingAttachment, attachContext)
         if (resolvedPath.length > 0) {
           try {
-            fileExists = fs.accessSync(resolvedPath) && fs.statSync(resolvedPath).size > 100
+            fileExists = fs.accessSync(resolvedPath) && SmartImportService.hasCompletePdf(resolvedPath, existingAttachment)
           } catch (_e) {
             // File not accessible
           }
@@ -2665,14 +3732,13 @@ struct Index {
       }
       hilog.info(DOMAIN, TAG, 'checkWebViewFallback: attachment row exists but file is missing, proceeding to re-acquire')
     }
-    // NCPSSD: the page has its own 全文下载 button whose click runs the
-    // site's attachmentDownload → MinIO → blob download flow. Triggering that
-    // click fires a WebDownloadItem which our delegate intercepts and
-    // completes into the just-imported article (pendingArticleId is set).
-    const url: string = this.browserCurrentUrl
+    // Only bind a download when a request actually starts on the original page.
+    if (request !== this.importRequest || this.activeTabType !== 'websites' ||
+      tabId !== BrowserTabManager.getActiveTabId() || !BrowserTabManager.sameDocument(url, this.browserCurrentUrl) ||
+      (origin.currentPage && !origin.currentPage())) return
     if (url.toLowerCase().indexOf('ncpssd') >= 0) {
       hilog.info(DOMAIN, TAG, 'checkWebViewFallback: NCPSSD page, triggering in-page download button')
-      AppStorage.setOrCreate<number>('ncpssdDownloadTrigger', Date.now())
+      this.fetchPdfTrigger = BrowserTabManager.queuePdf(tabId, url, articleId, '', '', origin.expectedDoi ?? article.doi)
       return
     }
 
@@ -2702,236 +3768,266 @@ struct Index {
         hilog.info(DOMAIN, TAG, `checkWebViewFallback: IEEE PDF URL=${pdfUrl}`)
       }
     }
-    // For non-IEEE sites: try WebView-captured pdfUrl from smartImportBrowserMetadata
-    // This is critical for CF-protected sites (Nature, Science, Cell) where:
-    // 1. Native HTTP downloadPdf() hits CF 403 → fails
-    // 2. The current page URL is an HTML article, not a PDF
-    // 3. But the WebView JS captured citation_pdf_url or constructed a PDF URL
-    if (pdfUrl.length === 0) {
-      const savedWebViewPdfUrl: string = AppStorage.get<string>('smartImportWebViewPdfUrl') ?? ''
-      if (savedWebViewPdfUrl.length > 0) {
-        pdfUrl = savedWebViewPdfUrl
-        hilog.info(DOMAIN, TAG, `checkWebViewFallback: using saved WebView pdfUrl=${pdfUrl}`)
-        AppStorage.setOrCreate<string>('smartImportWebViewPdfUrl', '')
-      }
-    }
-    // Check fetchPdfUrl set by smartImport/smartImportByDoi when CF 403 triggers WebView fallback
-    if (pdfUrl.length === 0) {
-      const savedFetchPdfUrl: string = AppStorage.get<string>('fetchPdfUrl') ?? ''
-      if (savedFetchPdfUrl.length > 0) {
-        pdfUrl = savedFetchPdfUrl
-        hilog.info(DOMAIN, TAG, `checkWebViewFallback: using fetchPdfUrl from CF fallback=${pdfUrl}`)
-        // Don't clear fetchPdfUrl here — it will be consumed by WebViewBrowser when fetch completes
-      }
-    }
-    // Also check the raw browser metadata (may not have been consumed yet in some paths)
-    if (pdfUrl.length === 0) {
-      const browserMetadataRaw: string = AppStorage.get<string>('smartImportBrowserMetadata') ?? ''
-      if (browserMetadataRaw.length > 0) {
-        try {
-          const metadata: Record<string, string> = SmartImportService.parseSimpleJson(browserMetadataRaw)
-          const capturedPdfUrl: string = metadata['pdfUrl'] ?? ''
-          if (capturedPdfUrl.length > 0) {
-            pdfUrl = capturedPdfUrl
-            hilog.info(DOMAIN, TAG, `checkWebViewFallback: using WebView-captured pdfUrl=${pdfUrl}`)
-          }
-        } catch (e) {
-          hilog.warn(DOMAIN, TAG, `checkWebViewFallback: failed to parse browser metadata: ${(e as Error).message}`)
-        }
-      }
-    }
+    // Both the page and the native fallback URL belong to this import.
+    if (pdfUrl.length === 0) pdfUrl = origin.pdfUrl
     // If still no pdfUrl, skip PDF download — the current page URL is an HTML page, not a PDF.
     // Using it would download an HTML file instead of a PDF.
     if (pdfUrl.length === 0) {
       hilog.info(DOMAIN, TAG, 'checkWebViewFallback: no PDF URL available, skipping WebView fetch')
       return
     }
-    // Trigger PDF fetch via WebView — use AppStorage for fetchPdfUrl to avoid
-    // @Prop sync timing issue (Watch fires before @Prop value is propagated)
     const hexId: string = await StorageService.generateHexId()
-    AppStorage.setOrCreate<string>('fetchPdfUrl', pdfUrl)
-    AppStorage.setOrCreate<string>('fetchPdfHexId', hexId)
-    this.fetchPdfTrigger++
+    if (request !== this.importRequest || this.activeTabType !== 'websites' ||
+      tabId !== BrowserTabManager.getActiveTabId() || !BrowserTabManager.sameDocument(url, this.browserCurrentUrl) ||
+      (origin.currentPage && !origin.currentPage())) return
+    this.fetchPdfTrigger = BrowserTabManager.queuePdf(tabId, url, articleId, pdfUrl, hexId,
+      origin.expectedDoi ?? article.doi)
     hilog.info(DOMAIN, TAG,
       `checkWebViewFallback: triggering PDF fetch, trigger=${this.fetchPdfTrigger}, hexId=${hexId}`)
   }
 
-  private handleWebsiteImport(): void {
-    const url: string = this.browserCurrentUrl
-    if (url.length === 0) {
-      return
+  private async handleWebsiteImport(origin: BrowserImportRequest): Promise<number> {
+    if (!origin.url) return 0
+    // Closing ArkWeb can reject the in-flight JS call. If the delegate already
+    // validated the PDF, retain it under the page captured at download start.
+    if (origin.pageDownload && origin.detached && origin.fileReady && !origin.metadata) {
+      const item: LiteratureItem = new LiteratureItem()
+      item.link = origin.url
+      item.title = origin.pageTitle || origin.url.split('?')[0]
+      item.doi = SmartImportService.extractDoiFromUrl(origin.url)
+      origin.expectedDoi = item.doi
+      if (!item.doi) {
+        const context: common.UIAbilityContext | undefined = AppStorage.get<common.UIAbilityContext>('abilityContext')
+        if (!context) return 0
+        const result: SmartImportResult = await SmartImportService.registerBrowserDownload(item, origin, context)
+        if (result.articleId > 0) this.localDataVersion++
+        if (result.errorMessage) this.showToast(result.errorMessage)
+        return result.articleId
+      }
+      return DBHelper.insertLiteratureItem(item, (match: LiteratureItem): void => {
+        origin.expectedDoi = match.doi
+      })
     }
-    hilog.info(DOMAIN, TAG, `handleWebsiteImport: ${url}`)
-    this.pendingImportUrl = url
-
-    // Pass the URL to SmartImportDialog via AppStorage (CustomDialogController builder
-    // captures values at creation time, not at open time, so @State/@Link won't work)
-    this.smartImportDoi = url
-    AppStorage.setOrCreate<string>('smartImportDoi', url)
-    AppStorage.setOrCreate<string>('smartImportFromWebsite', 'true')
-    AppStorage.setOrCreate<number>('smartImportCollectionId', this.getCurrentCollectionId())
-    hilog.info(DOMAIN, TAG, `handleWebsiteImport: smartImportDoi set to: ${url}`)
-
-    // Open SmartImportDialog for metadata import
-    // WebView fallback for PDF will be handled in handleSmartImported
-    CookieManager.captureCookiesFromUrl(url).then((): void => {
-      hilog.info(DOMAIN, TAG, 'handleWebsiteImport: cookies captured, opening dialog')
-      this.smartImportController.open()
-    }).catch((_e: Error): void => {
-      hilog.warn(DOMAIN, TAG, 'handleWebsiteImport: cookie capture failed, opening dialog anyway')
-      this.smartImportController.open()
-    })
+    // A late background download may still be stored, but cannot supersede
+    // the live tab's request or start a fallback there.
+    const foregroundPage = (): boolean => !origin.detached && this.activeTabType === 'websites' &&
+      origin.tabId === BrowserTabManager.getActiveTabId() &&
+      BrowserTabManager.sameDocument(origin.url, this.browserCurrentUrl)
+    const foreground: boolean = foregroundPage()
+    const request: number = foreground ? ++this.importRequest : -1
+    const captureSession = async (): Promise<void> => {
+      try {
+        await BrowserImportRequest.bounded<void>(CookieManager.captureCookiesFromUrl(origin.url), 2500)
+      } catch (_e) {
+        hilog.warn(DOMAIN, TAG, 'Website cookie capture unavailable')
+      }
+    }
+    if (origin.pageDownload) {
+      await captureSession()
+      const context: common.UIAbilityContext | undefined = AppStorage.get<common.UIAbilityContext>('abilityContext')
+      if (!context) return 0
+      // The dialog and the file completion share this exact operation. Neither
+      // consumes the other's metadata or starts a competing native PDF fetch.
+      origin.pending = SmartImportService.sharedWebsiteImport(origin, context)
+    } else {
+      origin.captureSession = captureSession
+      origin.currentDialog = (): boolean => request === this.importRequest && foregroundPage()
+    }
+    if (request === this.importRequest && foregroundPage()) {
+      AppStorage.setOrCreate<number>('smartImportCollectionId', this.getCurrentCollectionId())
+      this.websiteImportController = new CustomDialogController({
+        builder: SmartImportDialog({
+          website: origin,
+          onImported: (articleId: number, _hexId: string, fallback: boolean = false): void => {
+            this.handleSmartImported(articleId)
+            if (fallback && !origin.pageDownload && request === this.importRequest) {
+              this.checkWebViewFallback(articleId, request, origin).catch((e: Error): void => {
+                this.handlePdfFetchError(e.message)
+              })
+            }
+          }
+        }),
+        alignment: this.importAlignment,
+        customStyle: true
+      })
+      this.websiteImportController.open()
+    }
+    if (origin.pending === null) return 0
+    const result: SmartImportResult = await origin.pending
+    origin.expectedDoi = result.article.doi
+    if (result.articleId > 0) {
+      if (!origin.handledDownload) {
+        AppStorage.setOrCreate<string>('browserPdfStatus', result.articleId.toString() + ':pending')
+      }
+      this.localDataVersion++
+    }
+    return result.articleId
   }
 
-  private async handlePdfFetchComplete(filePath: string, hexId: string): Promise<void> {
-    let articleId: number = this.pendingArticleId
-    this.pendingArticleId = 0
-
-    if (articleId <= 0) {
-      const sourceArticleId: number = AppStorage.get<number>('smartImportSourceArticleId') ?? 0
-      if (sourceArticleId > 0) {
-        articleId = sourceArticleId
-        AppStorage.setOrCreate<number>('smartImportSourceArticleId', 0)
-      }
+  private async handlePdfFetchComplete(filePath: string, hexId: string, articleId: number,
+    request: BrowserImportRequest | null = null): Promise<void> {
+    if (request) request.attaching = true
+    try {
+      await this.finishBrowserAttachment(filePath, hexId, articleId, request)
+    } finally {
+      if (request) request.attaching = false
     }
-    hilog.info(DOMAIN, TAG, `handlePdfFetchComplete: filePath=${filePath}, hexId=${hexId}`)
+  }
+
+  private async finishBrowserAttachment(filePath: string, hexId: string, articleId: number,
+    request: BrowserImportRequest | null): Promise<void> {
+    const context: common.UIAbilityContext | undefined = AppStorage.get<common.UIAbilityContext>('abilityContext')
+    if (!context) return
+    const staged: Attachment = request?.stagedAttachment ??
+      SmartImportService.captureBrowserDownload(filePath, hexId, context)
+    if (request) request.stagedAttachment = staged
+    if (articleId <= 0 && request !== null && request.owner !== null) articleId = await request.owner
+    if (request?.handledDownload) {
+      if (articleId > 0) AppStorage.setOrCreate<string>('browserPdfStatus', articleId.toString() + ':' + request.savedHexId)
+      return
+    }
     if (filePath.length > 0 && articleId <= 0) {
-      // Auto-import: a PDF downloaded from a web page IS an import intent.
-      // The WebView captured the article page metadata when the download
-      // started — build the item from it and attach this PDF.
-      const autoMeta: string = AppStorage.get<string>('smartImportBrowserMetadata') ?? ''
-      const autoUrl: string = AppStorage.get<string>('smartImportDoi') ?? ''
-      const context0: common.UIAbilityContext | undefined =
-        AppStorage.get<common.UIAbilityContext>('abilityContext')
-      if (context0 === undefined) {
+      if (request?.timedOut) {
+        // Keep validated bytes for recovery even when their page metadata
+        // timed out. The cancelled owner cannot subsequently insert a row.
+        const warning = await SmartImportService.recoverDownload(staged, context, request.expectedDoi, true)
+        this.localDataVersion++
+        if (warning) this.showToast(warning)
         return
       }
-      const metaObj: Record<string, string> = autoMeta.length > 0 ?
-        SmartImportService.parseSimpleJson(autoMeta) : {}
-      const title: string = metaObj['title'] ?? ''
-      if (title.trim().length === 0) {
-        // No usable metadata (page had no article info): keep the old hint.
-        StorageService.discardIncomingFile(filePath, context0)
-        this.showToast($r('app.string.msg_pdf_download_needs_import'))
-        return
+      if (SmartImportService.browserDownloadUnchanged(staged, context)) {
+        StorageService.discardIncomingFile(filePath, context)
       }
-      const item: LiteratureItem = new LiteratureItem()
-      item.title = title.trim()
-      item.author = metaObj['authors'] ?? ''
-      item.publication = metaObj['journal'] ?? ''
-      item.year = parseInt(metaObj['publicationDate'] ?? '') || parseInt(metaObj['publicationDate']?.substring(0, 4) ?? '') || 0
-      item.summary = metaObj['abstractText'] ?? ''
-      item.keywords = metaObj['keywords'] ?? ''
-      item.doi = metaObj['doi'] ?? ''
-      item.link = autoUrl.length > 0 ? autoUrl : (metaObj['sourceUrl'] ?? '')
-      item.publisher = metaObj['publisher'] ?? ''
-      item.dateAdded = Date.now()
-      item.dateModified = Date.now()
-      const createdId: number = await DBHelper.insertLocalArticle(item)
-      if (createdId <= 0) {
-        StorageService.discardIncomingFile(filePath, context0)
-        this.showToast($r('app.string.msg_pdf_download_needs_import'))
-        return
-      }
-      hilog.info(DOMAIN, TAG, `auto-import: created article ${createdId} from web PDF download`)
-      articleId = createdId
-      this.localDataVersion++
       this.showToast($r('app.string.msg_pdf_download_needs_import'))
+      return
     }
     if (filePath.length > 0 && articleId > 0) {
-      const existingAttach: Attachment | null = await DBHelper.queryPrimaryAttachment(articleId)
-      const context: common.UIAbilityContext | undefined = AppStorage.get<common.UIAbilityContext>('abilityContext')
-      if (!context) { return }
-      const validHexId: boolean = new RegExp('^[0-9a-fA-F]{8}$').test(hexId)
-      const normalizedIncomingPath: string = filePath.replace(new RegExp('\\\\', 'g'), '/')
-      if (!validHexId || normalizedIncomingPath.indexOf('Storage/' + hexId + '/') !== 0) {
-        StorageService.discardIncomingFile(filePath, context)
-        hilog.error(DOMAIN, TAG, 'handlePdfFetchComplete: attachment id/path mismatch')
-        return
-      }
-      const attachmentHexId: string = hexId
-
-      // If an existing attachment row exists but its file is missing on disk,
-      // remove the stale row so we can create a fresh one with the new file.
-      if (existingAttach !== null) {
-        const resolvedPath: string = StorageService.resolveAttachmentPath(existingAttach, context)
-        let fileExists: boolean = false
-        if (resolvedPath.length > 0) {
-          try {
-            fileExists = fs.accessSync(resolvedPath) && fs.statSync(resolvedPath).size > 100
-          } catch (_e) {
-            // File not accessible
-          }
-        }
-        if (fileExists) {
-          // Existing attachment has a valid file — nothing to do
-          StorageService.discardIncomingFile(filePath, context)
-          hilog.info(DOMAIN, TAG, `handlePdfFetchComplete: article ${articleId} already has a valid PDF, skipping`)
-          return
-        }
-        // Stale attachment — clean up before creating a new one
-        hilog.info(DOMAIN, TAG, `handlePdfFetchComplete: removing stale attachment ${existingAttach.id} for article ${articleId}`)
-        await StorageService.deleteAttachmentFiles(existingAttach, context)
-        await DBHelper.deleteAttachment(existingAttach.id)
-      }
-
-      const article: LiteratureItem | null = await DBHelper.queryLiteratureItemById(articleId)
-      const readableFileName: string = StorageService.buildPdfFileName(
-        article !== null ? article.title : (I18nUtil.getString(this.getUIContext().getHostContext() as Context, $r('app.string.literature_prefix').id) + articleId.toString()))
-      let readableRelativePath: string = filePath
-      const separatorIndex: number = filePath.lastIndexOf('/')
-      if (separatorIndex >= 0) {
-        const candidateRelativePath: string = filePath.substring(0, separatorIndex + 1) + readableFileName
-        if (candidateRelativePath !== filePath) {
-          const sourcePath: string = StorageService.resolveIncomingFilePath(filePath, context)
-          const parentEnd: number = sourcePath.lastIndexOf('/')
-          const candidatePath: string = parentEnd > 0 ?
-            sourcePath.substring(0, parentEnd + 1) + readableFileName : ''
-          try {
-            if (sourcePath.length === 0 || candidatePath.length === 0) throw new Error('Incoming PDF is missing')
-            fs.copyFileSync(sourcePath, candidatePath)
-            fs.unlinkSync(sourcePath)
-            readableRelativePath = candidateRelativePath
-          } catch (e) {
-            hilog.warn(DOMAIN, TAG, `Could not rename extracted PDF: ${(e as Error).message}`)
-          }
-        }
-      }
-      const attachment: Attachment = new Attachment()
-      attachment.id = attachmentHexId
-      attachment.itemId = articleId
-      attachment.fileName = readableRelativePath === filePath ?
-        filePath.substring(filePath.lastIndexOf('/') + 1) : readableFileName
-      attachment.relativePath = readableRelativePath
-      const resolvedPath: string = StorageService.resolveAttachmentPath(attachment, context)
       try {
-        fs.accessSync(resolvedPath)
-        attachment.fileSize = fs.statSync(resolvedPath).size
-      } catch (_e) {
-        // The integrity check will report a missing file if it cannot be read.
-      }
-      attachment.mimeType = 'application/pdf'
-      attachment.isPrimary = true
-      attachment.createdTime = Date.now()
-      try {
-        await DBHelper.insertAttachment(attachment)
+        const saved: string = await this.attachBrowserPdf(filePath, hexId, articleId, staged, request?.expectedDoi)
+        if (request !== null) request.savedHexId = saved
+        AppStorage.setOrCreate<string>('browserPdfStatus', articleId.toString() + ':' + saved)
       } catch (e) {
-        StorageService.discardIncomingFile(attachment.relativePath, context)
-        hilog.error(DOMAIN, TAG, `handlePdfFetchComplete: DB insert failed: ${(e as Error).message}`)
-        return
+        AppStorage.setOrCreate<string>('browserPdfStatus', articleId.toString() + ':')
+        throw new Error((e as Error).message)
       }
-      // Update the article's filePath and hasPrimaryAttachment flag to point to the new PDF
-      if (article !== null) {
-        article.filePath = attachment.relativePath
-        article.hasPrimaryAttachment = true
-        await DBHelper.updateLiteratureItem(article)
-      }
-      const synced: boolean = await StorageService.syncLibraryStructure(context)
-      if (!synced) this.showToast($r('app.string.transfer_import_incomplete'))
-      this.localDataVersion++
-      hilog.info(DOMAIN, TAG,
-        `PDF Attachment created: itemId=${articleId}, hexId=${attachment.id}, relativePath=${filePath}`)
     }
+  }
+
+  private async publishBrowserPrimary(articleId: number, primary: Attachment, context: common.UIAbilityContext,
+    expectedDoi: string): Promise<string> {
+    const path: string = StorageService.resolveAttachmentPath(primary, context)
+    if (!SmartImportService.hasCompletePdf(path, primary)) return ''
+    if (!await SmartImportService.publishDownload(articleId, primary.id, context, expectedDoi)) {
+      this.showToast($r('app.string.transfer_import_incomplete'))
+      return ''
+    }
+    return primary.id
+  }
+
+  private async attachBrowserPdf(filePath: string, hexId: string, articleId: number,
+    staged: Attachment, expectedDoi?: string): Promise<string> {
+    const existingAttach: Attachment | null = await DBHelper.queryPrimaryAttachment(articleId)
+    const context: common.UIAbilityContext | undefined = AppStorage.get<common.UIAbilityContext>('abilityContext')
+    if (!context) return ''
+    const validHexId: boolean = new RegExp('^[0-9a-fA-F]{8}$').test(hexId)
+    const normalizedIncomingPath: string = filePath.replace(new RegExp('\\\\', 'g'), '/')
+    if (!validHexId || normalizedIncomingPath.indexOf('Storage/' + hexId + '/') !== 0 ||
+      staged.id !== hexId || staged.relativePath !== filePath) {
+      if (staged.relativePath === filePath && SmartImportService.browserDownloadUnchanged(staged, context)) {
+        StorageService.discardIncomingFile(filePath, context)
+      }
+      hilog.error(DOMAIN, TAG, 'handlePdfFetchComplete: attachment id/path mismatch')
+      return ''
+    }
+    const article: LiteratureItem | null = await DBHelper.queryActiveLiteratureItemById(articleId)
+    staged.itemId = articleId
+    if (!SmartImportService.browserDownloadUnchanged(staged, context)) {
+      const warning: string = await SmartImportService.recoverDownload(staged, context, expectedDoi, true)
+      if (warning) {
+        this.localDataVersion++
+        this.showToast(warning)
+      }
+      return ''
+    }
+    if (article === null || (expectedDoi !== undefined && article.doi !== undefined &&
+      DBHelper.importDoi(article.doi) !== DBHelper.importDoi(expectedDoi))) {
+      StorageService.discardIncomingFile(filePath, context)
+      return ''
+    }
+    // Another import may already have staged a primary. Publish it before
+    // emitting a successful receipt for this browser request.
+    if (existingAttach !== null) {
+      const resolvedPath: string = StorageService.resolveAttachmentPath(existingAttach, context)
+      let fileExists: boolean = false
+      if (resolvedPath.length > 0) {
+        try {
+          fileExists = fs.accessSync(resolvedPath) && SmartImportService.hasCompletePdf(resolvedPath, existingAttach)
+        } catch (_e) {
+          // File not accessible
+        }
+      }
+      if (fileExists) {
+        if (existingAttach.id !== hexId) StorageService.discardIncomingFile(filePath, context)
+        return this.publishBrowserPrimary(articleId, existingAttach, context, expectedDoi ?? article.doi)
+      }
+    }
+
+    const attachment: Attachment = SmartImportService.nameBrowserDownload(staged, article.title, context)
+    if (!SmartImportService.browserDownloadUnchanged(attachment, context)) {
+      this.showToast(await SmartImportService.recoverDownload(attachment, context, expectedDoi, true))
+      this.localDataVersion++
+      return ''
+    }
+    const resolvedPath: string = StorageService.resolveIncomingFilePath(attachment.relativePath, context)
+    try {
+      const warning: string = await SmartImportService.commitDownloadedAttachment(
+        attachment, existingAttach, context, expectedDoi ?? article.doi)
+      if (warning) {
+        this.localDataVersion++
+        this.showToast(warning)
+        return ''
+      }
+    } catch (e) {
+      // A different request can commit while this one is still staging.
+      // Never discard the winning file, even on a repeated completion.
+      const winner: Attachment | null = await DBHelper.queryPrimaryAttachment(articleId)
+      if (winner && winner.id === existingAttach?.id && winner.id !== attachment.id &&
+        SmartImportService.hasCompletePdf(resolvedPath, attachment)) {
+        try {
+          // A denied lookup is not evidence that the old primary is missing.
+          const oldPath: string = StorageService.resolveAttachmentPath(winner, context, true)
+          if (oldPath) fs.statSync(oldPath)
+        } catch (_unavailable) {
+          // The old record is still authoritative. Keep the newly validated
+          // download separately so the user can resolve the conflict.
+          const warning: string = await SmartImportService.recoverDownload(
+            attachment, context, expectedDoi ?? article.doi, true)
+          this.localDataVersion++
+          this.showToast('无法读取原附件，请检查存储权限。' + warning)
+          return ''
+        }
+      }
+      if (winner?.id !== attachment.id) {
+        const warning: string = await SmartImportService.recoverDownload(
+          attachment, context, expectedDoi ?? article.doi)
+        if (warning) {
+          this.localDataVersion++
+          this.showToast(warning)
+        }
+      }
+      if (winner && winner.id !== existingAttach?.id) {
+        return this.publishBrowserPrimary(articleId, winner, context, expectedDoi ?? article.doi)
+      }
+      hilog.error(DOMAIN, TAG, `handlePdfFetchComplete: DB insert failed: ${(e as Error).message}`)
+      return ''
+    }
+    const synced: boolean = await SmartImportService.publishDownload(articleId, attachment.id, context,
+      expectedDoi ?? article.doi)
+    if (!synced) this.showToast($r('app.string.transfer_import_incomplete'))
+    this.localDataVersion++
+    hilog.info(DOMAIN, TAG,
+      `PDF Attachment created: itemId=${articleId}, hexId=${attachment.id}, relativePath=${filePath}`)
+    return synced ? attachment.id : ''
   }
 
   private handlePdfFetchError(message: string): void {
@@ -2940,7 +4036,6 @@ struct Index {
        this.showToast($r('app.string.msg_pdf_download_failed_metadata_saved'))
     } catch (_e) {
     }
-    this.pendingArticleId = 0
   }
 
   private async openContainingFolder(articleId: number): Promise<void> {
@@ -2977,8 +4072,11 @@ struct Index {
       // Fallback: try legacy filePath
       const article: LocalArticle | null = await DBHelper.queryLocalArticleById(articleId)
       if (article !== null && article.filePath.length > 0) {
-        StorageService.openFileWithSystem(article.filePath, context)
-        return
+        const legacy: string = StorageService.resolveLegacyFilePath(article.filePath, context, '', false, articleId)
+        if (legacy) {
+          StorageService.openFileWithSystem(legacy, context)
+          return
+        }
       }
 
       hilog.warn(DOMAIN, TAG, 'openContainingFolder: no attachment or file found')
@@ -2988,12 +4086,39 @@ struct Index {
     }
   }
 
-  private async loadLocalArticles(reset: boolean = true): Promise<void> {
+  private cancelLocalSearch(): void {
+    if (this.localSearchTimer !== -1) clearTimeout(this.localSearchTimer)
+    this.localSearchTimer = -1
+    this.localLoadToken++
+    this.localLoadingMore = false
+    this.localHasMore = false
+  }
+
+  private onLocalSearchChange(value: string): void {
+    this.selectionToken++
+    this.exportIntent++
+    this.globalPreviewId = 0
+    this.localSearchQuery = value
+    if (this.selectedLocalArticleId > 0 && !this.visibleLibrarySelection()) this.clearLibrarySelection()
+    // These views intentionally contain only the most recent 50 rows.
+    if (this.activeTabId === 'col_recent' || this.activeTabId === 'col_reading') return
+    this.cancelLocalSearch()
+    if (value.trim().length === 0) {
+      this.loadLocalArticles()
+      return
+    }
+    this.localSearchTimer = setTimeout((): void => {
+      this.localSearchTimer = -1
+      this.loadLocalArticles()
+    }, 200)
+  }
+
+  private async loadLocalArticles(reset: boolean = true, preservePages: boolean = false): Promise<void> {
+    const previousMore = this.localHasMore
     if (!reset && (this.localLoadingMore || !this.localHasMore)) {
       return
     }
     if (reset) {
-      this.resetSearchTrigger = Date.now()
       this.localHasMore = false
     } else {
       this.localLoadingMore = true
@@ -3004,42 +4129,63 @@ struct Index {
       this.activeTabId !== 'col_trash') ? 'root_library' : this.activeTabId
     let loaded: Array<LocalArticle> = []
     let title: ResourceStr = ''
-    const lastLoaded: LocalArticle | null = !reset && this.localArticles.length > 0 ?
+    const targetSize = preservePages ? Math.max(LOCAL_ARTICLE_PAGE_SIZE, this.localArticles.length) :
+      LOCAL_ARTICLE_PAGE_SIZE
+    let cursor: LocalArticle | null = !reset && this.localArticles.length > 0 ?
       this.localArticles[this.localArticles.length - 1] : null
-    const beforeDateAdded: number = lastLoaded === null ? 0 : lastLoaded.dateAdded
-    const beforeId: number = lastLoaded === null ? 0 : lastLoaded.id
-    const queryLimit: number = LOCAL_ARTICLE_PAGE_SIZE + 1
+    let hasMore: boolean = false
     try {
-      if (nodeId === 'root_library' || nodeId === 'library') {
-        loaded = await DBHelper.queryLiteratureItemsKeysetPage(beforeDateAdded, beforeId, queryLimit)
-        title = $r('app.string.nav_my_library')
-      } else if (nodeId === 'col_unfiled') {
-        loaded = await DBHelper.queryUnfiledLiteratureItemsKeysetPage(beforeDateAdded, beforeId, queryLimit)
-        title = $r('app.string.nav_unfiled')
-      } else if (nodeId === 'col_reading') {
-        loaded = await DBHelper.queryRecentlyReadArticles(50)
-        title = $r('app.string.nav_recently_read')
-      } else if (nodeId === 'col_recent') {
-        loaded = await DBHelper.queryRecentLocalArticles(50)
-        title = $r('app.string.nav_recently_added')
-      } else if (nodeId === 'col_trash') {
-        // Trash mutations delete rows while iterating; offset 0 stays stable and
-        // the UI never keeps enough trash items resident to cause a deep scan.
-        loaded = await DBHelper.queryTrashedLiteratureItemsPage(reset ? 0 : this.localArticles.length, queryLimit)
-        title = $r('app.string.nav_trash')
-      } else if (nodeId.startsWith('col_')) {
-        const colId: number = parseInt(nodeId.substring(4))
-        loaded = await DBHelper.queryLiteratureItemsByCollectionIdKeysetPage(
-          colId, beforeDateAdded, beforeId, queryLimit)
-        const col: Collection | null = await DBHelper.queryCollectionById(colId)
-        title = col !== null ? col.name : $r('app.string.nav_categories')
-      }
-      if (token !== this.localLoadToken) {
-        return
-      }
-      const hasMore: boolean = nodeId !== 'col_reading' && nodeId !== 'col_recent' &&
-        loaded.length > LOCAL_ARTICLE_PAGE_SIZE
-      if (hasMore) loaded.pop()
+      const yearOrder: number = this.localYearOrder ?? 0
+      // Queries are capped in DBHelper. Walk the same keyset pages as normal
+      // scrolling, then replace the list once, without flashing the first page.
+      do {
+        const beforeDateAdded: number = cursor === null ? 0 : cursor.dateAdded
+        const beforeId: number = cursor === null ? 0 : cursor.id
+        const queryLimit: number = Math.min(LOCAL_ARTICLE_PAGE_SIZE, targetSize - loaded.length) + 1
+        let page: Array<LocalArticle> = []
+        if ((this.localSearchQuery.trim().length > 0 || yearOrder !== 0) &&
+          nodeId !== 'col_recent' && nodeId !== 'col_reading') {
+          const collectionId: number = nodeId === 'col_unfiled' ? -1 : this.getCurrentCollectionId()
+          page = await DBHelper.searchLibraryPage(
+            this.localSearchQuery, collectionId, nodeId === 'col_trash', cursor, queryLimit, yearOrder)
+          if (collectionId > 0) {
+            const category: Collection | null = await DBHelper.queryCollectionById(collectionId)
+            title = category !== null ? category.name : $r('app.string.nav_categories')
+          } else {
+            title = nodeId === 'col_trash' ? $r('app.string.nav_trash') :
+              nodeId === 'col_unfiled' ? $r('app.string.nav_unfiled') : $r('app.string.nav_my_library')
+          }
+        } else if (nodeId === 'root_library' || nodeId === 'library') {
+          page = await DBHelper.queryLiteratureItemsKeysetPage(beforeDateAdded, beforeId, queryLimit)
+          title = $r('app.string.nav_my_library')
+        } else if (nodeId === 'col_unfiled') {
+          page = await DBHelper.queryUnfiledLiteratureItemsKeysetPage(beforeDateAdded, beforeId, queryLimit)
+          title = $r('app.string.nav_unfiled')
+        } else if (nodeId === 'col_reading') {
+          page = await DBHelper.queryRecentlyReadArticles(50)
+          title = $r('app.string.nav_recently_read')
+        } else if (nodeId === 'col_recent') {
+          page = await DBHelper.queryRecentLocalArticles(50)
+          title = $r('app.string.nav_recently_added')
+        } else if (nodeId === 'col_trash') {
+          // Trash mutations delete rows while iterating; offset 0 stays stable and
+          // the UI never keeps enough trash items resident to cause a deep scan.
+          page = await DBHelper.queryTrashedLiteratureItemsPage(reset ? loaded.length : this.localArticles.length, queryLimit)
+          title = $r('app.string.nav_trash')
+        } else if (nodeId.startsWith('col_')) {
+          const colId: number = parseInt(nodeId.substring(4))
+          page = await DBHelper.queryLiteratureItemsByCollectionIdKeysetPage(
+            colId, beforeDateAdded, beforeId, queryLimit)
+          const col: Collection | null = await DBHelper.queryCollectionById(colId)
+          title = col !== null ? col.name : $r('app.string.nav_categories')
+        }
+        if (token !== this.localLoadToken) return
+        hasMore = nodeId !== 'col_reading' && nodeId !== 'col_recent' && page.length >= queryLimit
+        if (hasMore) page.pop()
+        for (const row of page) loaded.push(row)
+        if (page.length === 0) break
+        cursor = page[page.length - 1]
+      } while (hasMore && loaded.length < targetSize)
       if (reset) {
         this.localArticles = loaded
       } else {
@@ -3047,6 +4193,9 @@ struct Index {
       }
       this.localHasMore = hasMore
       this.localFeedTitle = title
+      if (preservePages && this.activeTabType === 'collection' && typeof title === 'string') {
+        TabManager.updateTabLabel(nodeId, title)
+      }
       if (nodeId === 'col_trash') {
         this.selectedLocalArticleId = 0
         this.selectedLocalArticle = new LocalArticle()
@@ -3054,7 +4203,10 @@ struct Index {
       }
     } catch (e) {
       hilog.error(DOMAIN, TAG, `loadLocalArticles failed: ${(e as Error).message}`)
-      if (reset) this.localArticles = []
+      if (reset && this.localLoadToken === token) {
+        if (preservePages) this.localHasMore = previousMore
+        else this.localArticles = []
+      }
     } finally {
       if (token === this.localLoadToken) {
         this.localLoadingMore = false
@@ -3066,25 +4218,79 @@ struct Index {
     this.loadLocalArticles(false)
   }
 
-  private async handleLocalArticleClick(id: number): Promise<void> {
-    this.selectedLocalArticleId = id
-    PreferencesUtil.setSelectedLocalArticleId(id)
-    for (let i: number = 0; i < this.localArticles.length; i++) {
-      if (this.localArticles[i].id === id) {
-        if (this.localArticles[i].readStatus === ReadStatus.Unread) {
-          this.localArticles[i].readStatus = ReadStatus.Reading
-          await DBHelper.updateLocalArticle(this.localArticles[i])
-          this.localDataVersion++
-        }
-        this.selectedLocalArticle = this.localArticles[i].clone()
-        break
+  private selectSearchResult(id: number): void {
+    // Global results can be outside the current category, page, or even workspace.
+    if (!this.isLibraryView || this.activeTabId === 'col_trash') {
+      TabManager.setContext(WorkspaceTab.library())
+    }
+    this.handleLocalArticleClick(id, true, true)
+  }
+
+  private async handleLocalArticleClick(id: number, markRead: boolean = true, preview: boolean = false): Promise<void> {
+    const token: number = ++this.selectionToken
+    this.pendingLibrarySelection = token
+    this.openingPaper = (this.openingPaper ?? 0) + 1
+    this.exportIntent++
+    try {
+      let version = this.localDataVersion
+      // A debounce or a cancelled page request can leave a deleted row on
+      // screen. Resolve every selection from the active store by primary key.
+      let article = await DBHelper.queryActiveLiteratureItemById(id)
+      while (token === this.selectionToken && version !== this.localDataVersion) {
+        version = this.localDataVersion
+        article = await DBHelper.queryActiveLiteratureItemById(id)
       }
+      if (token !== this.selectionToken) return
+      if (article === null) {
+        if (this.selectedLocalArticleId > 0) this.refreshArticleSnapshot(this.selectedLocalArticleId)
+        this.showToast($r('app.string.empty_no_literature'))
+        return
+      }
+      const unread: boolean = markRead && article.readStatus === ReadStatus.Unread
+      if (unread) article.readStatus = ReadStatus.Reading
+      this.selectedLocalArticle = article.clone()
+      this.globalPreviewId = preview ? article.id : 0
+      this.selectedLocalArticleId = article.id
+      this.pendingLibrarySelection = 0
+      this.rightPaneMode = 'detail'
+      this.isRightOpen = true
+      this.topDrawerSide = 'right'
+      if (unread) {
+        await this.saveLocalReadStatus(id, ReadStatus.Reading, true)
+      }
+    } catch (e) {
+      hilog.error(DOMAIN, TAG, `select article failed: ${(e as Error).message}`)
+      this.localDataVersion++
+    } finally {
+      if (this.pendingLibrarySelection === token) this.pendingLibrarySelection = 0
+    }
+  }
+
+  private async readableLocalPdf(path: string, expectedSize: number = 0): Promise<boolean> {
+    if (!path) return false
+    try {
+      const size: number = (await fs.stat(path)).size
+      return size > 100 && (size >= expectedSize || StorageService.hasPdfEnvelope(path))
+    } catch (_unavailable) {
+      return false
     }
   }
 
   private async handleLocalArticleDoubleClick(id: number): Promise<void> {
+    this.openingPaper = (this.openingPaper ?? 0) + 1
+    const request = this.openingPaper
+    try {
+      await this.resolvePaper(id, request)
+    } catch (e) {
+      if (request === this.openingPaper) this.showToast($r('app.string.msg_no_local_attachment'))
+      hilog.warn(DOMAIN, TAG, 'Failed to resolve article: ' + (e as Error).message)
+    }
+  }
+
+  private async resolvePaper(id: number, request: number): Promise<void> {
     const article: LiteratureItem | null = await DBHelper.queryLocalArticleById(id)
-    if (article === null) {
+    if (request !== this.openingPaper) return
+    if (article === null || article.deletedAt > 0) {
       this.showToast($r('app.string.empty_no_literature'))
       return
     }
@@ -3099,12 +4305,33 @@ struct Index {
     // cloud cannot provide it, fall back to the article's web page.
     let pdfPath: string = attachment !== null && context ?
       StorageService.resolveAttachmentPath(attachment, context) : ''
+    const expectedSize: number = attachment?.fileSize ?? 0
+    if (!await this.readableLocalPdf(pdfPath, expectedSize)) {
+      // Restoring a reader tab uses the same local-first order.
+      const legacy: string = article.filePath && context ?
+        StorageService.resolveLegacyFilePath(article.filePath, context, attachment?.id ?? '', false, id) : ''
+      let verified: boolean = await this.readableLocalPdf(legacy, expectedSize)
+      if (verified && !attachment && (article.fileType === 'pdf-fragment' || article.fileType === 'pdf-fragment-known' ||
+        /^Storage[\\/]/i.test(article.filePath) || article.title.startsWith('待恢复 - '))) {
+        try {
+          verified = !await ManualPdfImportService.isUnverifiedRecovery(article, legacy)
+        } catch (_unavailable) {
+          verified = false
+        }
+      }
+      pdfPath = verified ? legacy : ''
+    }
+    if (request !== this.openingPaper) return
     if (pdfPath.length === 0 && context !== undefined) {
       hilog.info(DOMAIN, TAG, `handleLocalArticleDoubleClick: no local pdf for item=${id}, ` +
         `cloudConfigured=${PreferencesUtil.isCloudSyncConfigured()}`)
     }
     if (pdfPath.length === 0 && context !== undefined &&
       PreferencesUtil.isCloudSyncConfigured()) {
+      if (CloudSyncService.isSyncInProgress()) {
+        this.showToast($r('app.string.cloud_sync_busy'))
+        return
+      }
       this.showToast($r('app.string.msg_cloud_pdf_fetching'))
       try {
         pdfPath = await CloudSyncService.ensureItemPdfReady(article, context)
@@ -3114,50 +4341,63 @@ struct Index {
       hilog.info(DOMAIN, TAG, `handleLocalArticleDoubleClick: cloud pull ` +
         `result=${pdfPath.length > 0 ? 'ok' : 'empty'}`)
       if (pdfPath.length > 0) {
-        this.showToast($r('app.string.msg_cloud_pdf_pulled'))
+        article.hasPrimaryAttachment = true
+        if (request === this.openingPaper) this.showToast($r('app.string.msg_cloud_pdf_pulled'))
         // Refresh the list so the row's PDF indicator appears immediately.
         this.localDataVersion++
       }
     }
+    if (request !== this.openingPaper) return
+    const valid = await DBHelper.queryLocalArticleById(id)
+    if (request !== this.openingPaper) return
+    if (!valid || valid.deletedAt > 0 || valid.dateAdded !== article.dateAdded) {
+      this.showToast($r('app.string.empty_no_literature'))
+      return
+    }
     if (pdfPath.length > 0) {
-      TabManager.openTab(WorkspaceTab.pdf(article.id, article.title))
+      TabManager.openTab(WorkspaceTab.pdf(valid.id, valid.title))
     } else {
-      const url: string = article.link.length > 0 ? article.link :
-        (article.doi.length > 0 ? 'https://doi.org/' + article.doi : '')
+      const url: string = valid.link.length > 0 ? valid.link :
+        (valid.doi.length > 0 ? 'https://doi.org/' + valid.doi : '')
       if (url.length > 0) {
-        this.openUrl(url, article.title, article.id)
+        this.openUrl(url, valid.title, valid.id, valid.doi)
       } else {
         this.showToast($r('app.string.msg_no_local_attachment'))
+        return
       }
     }
-    if (article.readStatus === ReadStatus.Unread) {
-      article.readStatus = ReadStatus.Reading
-      await DBHelper.updateLocalArticle(article)
-      for (let i: number = 0; i < this.localArticles.length; i++) {
-        if (this.localArticles[i].id === id) {
-          this.localArticles[i].readStatus = ReadStatus.Reading
-          break
-        }
+    if (valid.readStatus === ReadStatus.Unread) {
+      await this.saveLocalReadStatus(id, ReadStatus.Reading, true)
+    }
+  }
+
+  private statusReadRequests: Map<number, number> = new Map<number, number>()
+  private statusReadSequence: number = 0
+
+  private async saveLocalReadStatus(id: number, status: ReadStatus, onlyIfUnread: boolean): Promise<void> {
+    await DBHelper.updateLiteratureReadStatus(id, status, onlyIfUnread)
+    const version = this.localDataVersion
+    const request = ++this.statusReadSequence
+    this.statusReadRequests.set(id, request)
+    try {
+      const saved = await DBHelper.queryActiveLiteratureItemById(id)
+      if (!saved || version !== this.localDataVersion || this.statusReadRequests.get(id) !== request) return
+      // A late status response cannot replace a newer title or an attachment.
+      // These two fields are the only ones updated by updateLiteratureReadStatus.
+      const update = (item: LiteratureItem): void => {
+        item.readStatus = saved.readStatus
+        item.dateModified = Math.max(item.dateModified, saved.dateModified)
       }
-      this.localDataVersion++
-      if (this.selectedLocalArticleId === id) {
-        this.selectedLocalArticle = article.clone()
-      }
+      const row = this.localArticles.find((item: LiteratureItem): boolean => item.id === id)
+      if (row) update(row)
+      if (this.selectedLocalArticleId === id && this.selectedLocalArticle.id === id) update(this.selectedLocalArticle)
+    } finally {
+      if (this.statusReadRequests.get(id) === request) this.statusReadRequests.delete(id)
     }
   }
 
   private async markLocalArticleReadStatus(id: number, status: ReadStatus): Promise<void> {
-    for (let i: number = 0; i < this.localArticles.length; i++) {
-      if (this.localArticles[i].id === id) {
-        this.localArticles[i].readStatus = status
-        await DBHelper.updateLocalArticle(this.localArticles[i])
-        this.localDataVersion++
-        if (this.selectedLocalArticleId === id) {
-          this.selectedLocalArticle = this.localArticles[i].clone()
-        }
-        break
-      }
-    }
+    await this.saveLocalReadStatus(id, status, false)
   }
 
   private async deleteLocalArticle(id: number): Promise<void> {
@@ -3169,13 +4409,20 @@ struct Index {
       return
     }
     try {
-      const synced: boolean = await TrashService.moveToTrash(id, context)
-      TabManager.closeTab('pdf_' + id.toString())
-      if (this.selectedLocalArticleId === id) {
-        this.selectedLocalArticleId = 0
-        this.selectedLocalArticle = new LocalArticle()
-      }
-      this.localDataVersion++
+      const synced: boolean = await TrashService.moveToTrash(id, context, (): void => {
+        // Recovery may have taken time. Patch only the current live list,
+        // then let the version observer refill it with the current filters.
+        if (this.isLibraryView && this.activeTabId !== 'col_trash') {
+          this.localLoadToken++
+          this.localLoadingMore = false
+          this.localArticles = this.localArticles.filter((row: LocalArticle): boolean => row.id !== id)
+        }
+        if (this.activeTabId !== 'col_trash' && this.selectedLocalArticleId === id) {
+          this.clearLibrarySelection()
+        }
+        TabManager.closeTab('pdf_' + id.toString())
+        this.localDataVersion++
+      })
       this.showToast(synced ? $r('app.string.msg_moved_to_trash') : $r('app.string.msg_moved_to_trash_external'))
     } catch (e) {
       hilog.error(DOMAIN, TAG, `moveToTrash failed: ${(e as Error).message}`)
@@ -3202,6 +4449,7 @@ struct Index {
       this.localDataVersion++
       this.showToast(synced ? $r('app.string.msg_restored') : $r('app.string.msg_restored_external'))
     } catch (e) {
+      this.localDataVersion++
       hilog.error(DOMAIN, TAG, `restoreTrashArticle failed: ${(e as Error).message}`)
       this.showToast($r('app.string.msg_restore_failed'))
     } finally {
@@ -3232,7 +4480,8 @@ struct Index {
       return
     }
     try {
-      const deleted: boolean = await TrashService.permanentlyDelete(id, context)
+      const report: TrashCleanupResult = new TrashCleanupResult()
+      const deleted: boolean = await TrashService.permanentlyDelete(id, context, true, undefined, report)
       if (!deleted) {
         this.showToast($r('app.string.msg_file_delete_later'))
         return
@@ -3241,7 +4490,8 @@ struct Index {
       this.selectedLocalArticleId = 0
       this.selectedLocalArticle = new LocalArticle()
       this.localDataVersion++
-        this.showToast($r('app.string.msg_permanent_deleted'))
+      this.showToast(report.pendingFiles > 0 ? $r('app.string.msg_delete_cleanup_pending') :
+        $r('app.string.msg_permanent_deleted'))
     } catch (e) {
       hilog.error(DOMAIN, TAG, `permanentlyDeleteTrashArticle failed: ${(e as Error).message}`)
       this.showToast($r('app.string.msg_permanent_delete_failed'))
@@ -3278,7 +4528,10 @@ struct Index {
       this.selectedLocalArticle = new LocalArticle()
       this.localDataVersion++
       let message: string = I18nUtil.format(this.getUIContext().getHostContext() as Context, $r('app.string.deleted_permanently_count').id, result.deleted.toString())
-      if (result.failed > 0) message += I18nUtil.format(this.getUIContext().getHostContext() as Context, $r('app.string.deleted_retained_count').id, result.failed.toString())
+      if (result.failed > 0) message += I18nUtil.format(context, $r('app.string.deleted_retained_count').id, result.failed.toString())
+      if (result.pendingFiles > 0 || result.syncFailed) {
+        message += I18nUtil.getString(context, $r('app.string.msg_delete_cleanup_incomplete').id)
+      }
       this.showToast(message)
     } catch (e) {
       hilog.error(DOMAIN, TAG, `emptyTrash failed: ${(e as Error).message}`)
@@ -3295,7 +4548,7 @@ struct Index {
         const url: string = article.link.length > 0 ? article.link :
           (article.doi.length > 0 ? 'https://doi.org/' + article.doi : '')
         if (url.length > 0) {
-          this.openUrl(url, article.title, article.id)
+          this.openUrl(url, article.title, article.id, article.doi)
         } else {
           // Silent no-op reads as a broken button to users and reviewers:
           // always explain why nothing can be opened.
@@ -3307,39 +4560,78 @@ struct Index {
     }
   }
 
-  private async handleLocalArticleUpdated(): Promise<void> {
-    if (this.selectedLocalArticleId === 0) {
-      return
+  private async handleLocalArticleUpdated(articleId: number = this.selectedLocalArticleId): Promise<void> {
+    if (articleId <= 0) return
+    // Update the visible record and title first. Directory projection may
+    // involve external storage and must never block UI invalidation.
+    const applied = await this.refreshArticleSnapshot(articleId, true)
+    if (applied) this.localDataVersion++
+    const context = AppStorage.get<common.UIAbilityContext>('abilityContext')
+    if (!context) return
+    try {
+      if (await StorageService.syncLibraryStructure(context)) return
+    } catch (_) {
+      hilog.warn(DOMAIN, TAG, 'External metadata projection failed')
     }
-    const updated: LocalArticle | null = await DBHelper.queryLocalArticleById(this.selectedLocalArticleId)
-    if (updated !== null) {
-      this.selectedLocalArticle = updated
-      for (let i: number = 0; i < this.localArticles.length; i++) {
-        if (this.localArticles[i].id === this.selectedLocalArticleId) {
-          this.localArticles[i] = updated
-          break
+    this.showToast($r('app.string.msg_category_deleted_sync_failed'))
+  }
+
+  private articleReadSequence: number = 0
+  private articleReadRequests: Map<number, number> = new Map<number, number>()
+
+  private async refreshArticleSnapshot(id: number, patchList: boolean = false): Promise<boolean> {
+    const request = ++this.articleReadSequence
+    this.articleReadRequests.set(id, request)
+    const selection = this.selectionToken
+    const version = this.localDataVersion
+    try {
+      const item = await DBHelper.queryLocalArticleById(id)
+      if (this.articleReadRequests.get(id) !== request) return false
+      if (version !== this.localDataVersion) {
+        // Another record may have committed while this edit was being read.
+        // The version observer refreshes open inspectors, but not off-screen rows.
+        if (patchList) return await this.refreshArticleSnapshot(id, true)
+        return false
+      }
+      const ownsPanel = selection === this.selectionToken &&
+        (this.activeTabType === 'pdf' ? this.activePdfArticleId === id :
+          this.activeTabId !== 'col_trash' && this.selectedLocalArticleId === id)
+      if (item === null || item.deletedAt > 0) {
+        if (ownsPanel) {
+          this.selectedLocalArticleId = 0
+          this.selectedLocalArticle = new LocalArticle()
+          this.isRightOpen = false
+        }
+        TabManager.closeTab('pdf_' + id.toString())
+        return true
+      }
+      if (ownsPanel) {
+        this.selectedLocalArticle = item
+        this.selectedLocalArticleId = id
+      }
+      if (patchList) {
+        const index = this.localArticles.findIndex((row: LocalArticle): boolean => row.id === id)
+        if (index >= 0) {
+          const rows = this.localArticles.slice()
+          rows[index] = item
+          this.localArticles = rows
         }
       }
-      const context: common.UIAbilityContext | undefined = AppStorage.get<common.UIAbilityContext>('abilityContext')
-      if (!context) { return }
-      await StorageService.syncLibraryStructure(context)
-      TabManager.updateTabLabel('pdf_' + updated.id.toString(), updated.title)
+      TabManager.updateTabLabel('pdf_' + id.toString(), item.title)
+      return true
+    } catch (e) {
+      hilog.error(DOMAIN, TAG, 'Unable to reload edited article: ' + (e as Error).message)
+      // A committed edit must still trigger a full refresh when the first read fails.
+      return patchList && this.articleReadRequests.get(id) === request
+    } finally {
+      if (this.articleReadRequests.get(id) === request) this.articleReadRequests.delete(id)
     }
-    this.localDataVersion++
   }
 
   private editLocalArticle(id: number): void {
-    this.selectedLocalArticleId = id
-    for (let i: number = 0; i < this.localArticles.length; i++) {
-      if (this.localArticles[i].id === id) {
-        this.selectedLocalArticle = this.localArticles[i].clone()
-        break
-      }
-    }
-    if (!this.isNarrowLayout) {
-      this.isRightOpen = true
-      this.topDrawerSide = 'right'
-    }
+    // Context-menu editing participates in the same selection sequencing as
+    // row clicks but must not mark unread papers as read.
+    this.handleLocalArticleClick(id, false)
   }
 
   private async batchFillMissingAuthors(): Promise<void> {
@@ -3367,6 +4659,7 @@ struct Index {
             failed++
             continue
           }
+          const expected = item.clone()
           const fetched: LiteratureItem | null = await DoiService.fetchMetadataByDoiEnhanced(item.doi)
           if (fetched !== null && fetched.author.length > 0) {
             item.author = fetched.author
@@ -3379,8 +4672,15 @@ struct Index {
             if (fetched.publisher.length > 0 && item.publisher.length === 0) item.publisher = fetched.publisher
             if (fetched.summary.length > 0 && item.summary.length === 0) item.summary = fetched.summary
             if (fetched.itemType.length > 0 && item.itemType === 'journalArticle') item.itemType = fetched.itemType
-            await DBHelper.updateLiteratureItem(item)
-            filled++
+            try {
+              await DBHelper.saveArticleMetadata(expected, item, true)
+              filled++
+            } catch (e) {
+              const reason = (e as Error).message
+              if (reason !== 'metadata_conflict' && reason !== 'metadata_missing') throw new Error(reason)
+              // A concurrent user edit or a cloud deletion wins over enrichment.
+              failed++
+            }
           } else {
             failed++
           }
@@ -3405,16 +4705,4 @@ struct Index {
     }
   }
 
-  private async moveArticleToCollection(articleId: number, collectionId: number): Promise<void> {
-    try {
-      await DBHelper.addArticleToCollection(articleId, collectionId)
-      const context: common.UIAbilityContext | undefined = AppStorage.get<common.UIAbilityContext>('abilityContext')
-      if (!context) { return }
-      await StorageService.syncLibraryStructure(context)
-      this.localDataVersion++
-      this.showToast($r('app.string.msg_added_to_category'))
-    } catch (e) {
-      hilog.error(DOMAIN, TAG, `moveArticleToCollection failed: ${(e as Error).message}`)
-    }
-  }
 }

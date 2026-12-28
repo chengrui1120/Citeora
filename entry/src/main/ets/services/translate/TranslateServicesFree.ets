@@ -169,7 +169,7 @@ function myMemoryTitleCase(text: string): string {
 }
 
 async function myMemoryTranslate(task: TranslateTask, ctx: TranslateExecContext): Promise<void> {
-  const userEmail: string = PreferencesUtil.getMymemoryEmail()
+  const userEmail: string = ctx.emailOverride ?? PreferencesUtil.getMymemoryEmail()
   const isValidEmail: boolean = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(userEmail)
   const deParam: string = isValidEmail ? `&de=${encodeURIComponent(userEmail)}` : ''
 
@@ -494,7 +494,7 @@ function deeplxMapLang(lang: string): string {
 
 async function deeplxTranslate(task: TranslateTask, ctx: TranslateExecContext): Promise<void> {
   const id: number = 1000 * (Math.floor(Math.random() * 99999) + 8300000) + 1
-  const url: string = PreferencesUtil.getDeeplxEndpoint() || 'https://www2.deepl.com/jsonrpc'
+  const url: string = (ctx.endpointOverride ?? PreferencesUtil.getDeeplxEndpoint()) || 'https://www2.deepl.com/jsonrpc'
   const t: string = task.raw
   const iCounts: number = (t.match(/i/g) ?? []).length + 1
   const ts: number = Date.now()
@@ -557,7 +557,7 @@ class DeeplCustomRequest {
 }
 
 async function deeplCustomTranslate(task: TranslateTask, ctx: TranslateExecContext): Promise<void> {
-  const url: string = PreferencesUtil.getDeeplcustomEndpoint()
+  const url: string = ctx.endpointOverride ?? PreferencesUtil.getDeeplcustomEndpoint()
   if (url.length === 0) {
     throw new Error('DeepL custom endpoint is not configured. Set it in Settings > Translation.')
   }
@@ -596,7 +596,7 @@ class LibreTranslateRequest {
 }
 
 async function libreTranslateTranslate(task: TranslateTask, ctx: TranslateExecContext): Promise<void> {
-  const endpoint: string = PreferencesUtil.getLibretranslateEndpoint() || 'http://localhost:5000'
+  const endpoint: string = (ctx.endpointOverride ?? PreferencesUtil.getLibretranslateEndpoint()) || 'http://localhost:5000'
   const apiKey: string = ctx.getSecret('libretranslate')
   const body: LibreTranslateRequest = new LibreTranslateRequest()
   body.q = task.raw
@@ -649,7 +649,7 @@ function mtranserverMapLang(lang: string): string {
 }
 
 async function mtranserverTranslate(task: TranslateTask, ctx: TranslateExecContext): Promise<void> {
-  const url: string = PreferencesUtil.getMtranserverEndpoint() || 'http://localhost:8989/translate'
+  const url: string = (ctx.endpointOverride ?? PreferencesUtil.getMtranserverEndpoint()) || 'http://localhost:8989/translate'
   const body: MtranserverRequest = new MtranserverRequest()
   body.text = task.raw
   body.from = mtranserverMapLang(task.langfrom)

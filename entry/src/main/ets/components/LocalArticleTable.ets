@@ -1,17 +1,14 @@
+import { LayoutMetrics } from '../utils/LayoutMetrics'
+import { KeyCode } from '@kit.InputKit'
+import { PreferencesUtil } from '../utils/PreferencesUtil'
 import { LiteratureItem } from '../model/LiteratureItem'
 import { ReadStatus } from '../model/ReadStatus'
-import { Collection } from '../model/Collection'
+import { AddToCollectionsDialog } from './AddToCollectionsDialog'
 import { DBHelper } from '../model/DBHelper'
 import { StorageService } from '../services/StorageService'
 import { Attachment } from '../model/Attachment'
-import { hilog } from '@kit.PerformanceAnalysisKit'
-import { componentUtils } from '@kit.ArkUI'
-import { fileIo as fs } from '@kit.CoreFileKit'
 import common from '@ohos.app.ability.common'
 import { EmptyState } from './EmptyState'
-
-const DOMAIN: number = 0xA000
-const TAG: string = 'LocalArticleTable'
 
 /**
  * IDataSource adapter so the article list can use LazyForEach: rows are only
@@ -52,17 +49,23 @@ class LiteratureListDataSource implements IDataSource {
 
 @Component
 struct LocalArticleRow {
+  @StorageProp('layoutMetrics') ui: LayoutMetrics = new LayoutMetrics()
   @ObjectLink @Watch('onArticleChanged') article: LiteratureItem
   @Prop selectedArticleId: number = 0
+  @Prop compact: boolean = false
+  @Prop narrowTable: boolean = false
+  @Prop isTrashView: boolean = false
   onArticleClick: (id: number) => void = () => {}
   onArticleDoubleClick: (id: number) => void = () => {}
   onContextMenuArticle: (id: number) => void = () => {}
-  isTrashView: boolean = false
+  onShowMenu: (id: number) => void = () => {}
+  @BuilderParam moreMenuBuilder: () => void
 
   @StorageLink('themeFontPrimary') fontPrimary: string = ''
   @StorageLink('themeFontSecondary') fontSecondary: string = ''
-  @StorageLink('themeFontSuccess') fontSuccess: string = ''
-  @StorageLink('themeFontWarning') fontWarning: string = ''
+  @StorageLink('themeFontTertiary') fontTertiary: string = ''
+  @StorageLink('themeFontError') pdfColor: string = ''
+  @StorageLink('themeErrorBackground') pdfBackground: string = ''
   @StorageLink('themeRowSelected') rowSelected: string = ''
   @StorageLink('themeTransparent') transparent: string = ''
 
@@ -70,6 +73,25 @@ struct LocalArticleRow {
    * A false value with hasPrimaryAttachment=true means "cloud only, tap to
    * pull" — the list must not pretend the file is here when it is not. */
   @State pdfOnDevice: boolean = false
+  @StorageLink('pdfStoreReadyVersion') @Watch('onPdfReady') pdfStoreReadyVersion: number = 0
+  private pdfCheck: number = 0
+  private pdfTimer: number = -1
+
+  private onPdfReady(): void {
+    // A ZIP batch may signal many times. Refresh mounted rows without
+    // resetting the user's page, search or selection.
+    if (this.pdfTimer !== -1) return
+    this.pdfTimer = setTimeout((): void => {
+      this.pdfTimer = -1
+      this.refreshPdfOnDevice()
+    }, 150)
+  }
+
+  aboutToDisappear(): void {
+    this.pdfCheck++
+    if (this.pdfTimer !== -1) clearTimeout(this.pdfTimer)
+    this.pdfTimer = -1
+  }
 
   private lastClickTime: number = 0
   private lastClickedId: number = 0
@@ -85,87 +107,55 @@ struct LocalArticleRow {
   }
 
   private refreshPdfOnDevice(): void {
+    const check: number = ++this.pdfCheck
+    const id: number = this.article.id
     this.pdfOnDevice = false
-    if (!this.article.hasPrimaryAttachment) return
+    if (id <= 0) return
     const context: common.UIAbilityContext | undefined =
       AppStorage.get<common.UIAbilityContext>('abilityContext') ?? undefined
     if (!context) return
     // Decide from the attachment table + the same path resolver the open
     // flow uses — the legacy item.filePath field is empty for anything
     // imported through the attachment pipeline, which used to hide the icon.
-    DBHelper.queryPrimaryAttachment(this.article.id)
+    DBHelper.queryPrimaryAttachment(id)
       .then((attachment: Attachment | null): void => {
-        if (attachment === null) return
+        if (check !== this.pdfCheck || id !== this.article.id || attachment === null) return
         const resolved: string = StorageService.resolveAttachmentPath(attachment, context)
         this.pdfOnDevice = resolved.length > 0
       })
       .catch((_e: Error): void => {
-        this.pdfOnDevice = false
+        if (check === this.pdfCheck) this.pdfOnDevice = false
       })
   }
 
   build() {
+    // Body, PDF and menu are sibling hit targets. An action must not also
+    // select the row or count as the first half of a double click.
     Row() {
-      Text(this.article.title.length > 0 ? this.article.title : $r('app.string.no_title'))
-        .fontSize(12)
-        .fontColor(this.fontPrimary)
-        .layoutWeight(4)
-        .constraintSize({ minWidth: 120 })
-        .maxLines(1)
-        .textOverflow({ overflow: TextOverflow.Ellipsis })
-        .padding({ right: 8 })
-
-      Text(this.article.author)
-        .fontSize(12)
-        .fontColor(this.fontSecondary)
-        .layoutWeight(2)
-        .constraintSize({ minWidth: 80 })
-        .maxLines(1)
-        .textOverflow({ overflow: TextOverflow.Ellipsis })
-
-      Text(this.article.publication)
-        .fontSize(12)
-        .fontColor(this.fontSecondary)
-        .layoutWeight(3)
-        .constraintSize({ minWidth: 100 })
-        .maxLines(1)
-        .textOverflow({ overflow: TextOverflow.Ellipsis })
-
-      Text(this.article.year > 0 ? this.article.year.toString() : '')
-        .fontSize(12)
-        .fontColor(this.fontSecondary)
-        .width(52)
-        .flexShrink(0)
-
-      if (this.article.hasPrimaryAttachment && this.pdfOnDevice) {
-        SymbolGlyph($r('sys.symbol.doc_text'))
-          .fontSize(12)
-          .fontColor([this.fontSuccess])
-          .width(36)
-          .flexShrink(0)
+      if (this.compact) {
+        this.PhoneDetails()
+        Column() {
+          this.MoreButton()
+          if (this.pdfOnDevice) {
+            this.PdfButton()
+          }
+        }
+        .width(44)
+        .alignItems(HorizontalAlign.Center)
       } else {
-        // No local PDF — no icon. Cloud-only items no longer exist now that
-        // cloud sync carries metadata only.
-        Row().width(36).flexShrink(0)
+        this.TableDetails()
+        if (this.pdfOnDevice) {
+          this.PdfButton()
+        } else {
+          Row().width(44)
+        }
+        this.MoreButton()
       }
     }
     .width('100%')
-    .height(40)
-    .padding({ left: 16, right: 16 })
-    .alignItems(VerticalAlign.Center)
+    .padding({ left: this.compact ? 16 : 12, right: this.compact ? 9 : 6 })
+    .alignItems(this.compact ? VerticalAlign.Top : VerticalAlign.Center)
     .backgroundColor(this.selectedArticleId === this.article.id ? this.rowSelected : this.transparent)
-    .onClick(() => {
-      const now: number = Date.now()
-      if (!this.isTrashView && this.lastClickedId === this.article.id && now - this.lastClickTime < 350) {
-        this.onArticleDoubleClick(this.article.id)
-        this.lastClickTime = 0
-        this.lastClickedId = 0
-      } else {
-        this.onArticleClick(this.article.id)
-        this.lastClickTime = now
-        this.lastClickedId = this.article.id
-      }
-    })
     .onTouch((event: TouchEvent) => {
       if (event.type === TouchType.Down) {
         this.onContextMenuArticle(this.article.id)
@@ -177,10 +167,156 @@ struct LocalArticleRow {
       }
     })
   }
+
+  @Builder
+  PhoneDetails() {
+    Column({ space: 4 }) {
+      Text(this.article.title.length > 0 ? this.article.title : $r('app.string.no_title'))
+        .fontSize(this.ui.title)
+        .fontWeight(FontWeight.Bold)
+        .fontColor(this.fontPrimary)
+        .maxLines(2)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
+        .width('100%')
+
+      if (this.article.author.length > 0 || this.article.year > 0) {
+        Row() {
+          if (this.article.author.length > 0) {
+            Text(this.article.author)
+              .fontSize(this.ui.secondary)
+              .fontColor(this.fontSecondary)
+              .flexShrink(1)
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+          }
+          if (this.article.year > 0) {
+            Text((this.article.author.length > 0 ? '  ·  ' : '') + this.article.year.toString())
+              .fontSize(this.ui.secondary)
+              .fontColor(this.fontSecondary)
+              .flexShrink(0)
+          }
+        }
+        .width('100%')
+      }
+      if (this.article.publication.length > 0) {
+        Text(this.article.publication)
+          .fontSize(this.ui.caption)
+          .fontColor(this.fontTertiary)
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+          .width('100%')
+      }
+    }
+    .alignItems(HorizontalAlign.Start)
+    .justifyContent(FlexAlign.Center)
+    .layoutWeight(1)
+    .constraintSize({ minHeight: this.pdfOnDevice ? 88 : 64 })
+    .padding({ top: this.ui.rowPadding, right: 4, bottom: this.ui.rowPadding })
+    .onClick(() => this.openDetails())
+  }
+
+  @Builder
+  TableDetails() {
+    Row() {
+      Text(this.article.title.length > 0 ? this.article.title : $r('app.string.no_title'))
+        .fontSize(this.ui.body)
+        .fontWeight(FontWeight.Medium)
+        .fontColor(this.fontPrimary)
+        .layoutWeight(5)
+        .maxLines(2)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
+        .padding({ right: 8 })
+
+      Text(this.article.author)
+        .fontSize(this.ui.secondary)
+        .fontColor(this.fontSecondary)
+        .layoutWeight(2)
+        .maxLines(1)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
+        .padding({ right: 8 })
+
+      if (!this.narrowTable) {
+        Text(this.article.publication)
+          .fontSize(this.ui.caption)
+          .fontColor(this.fontSecondary)
+          .layoutWeight(3)
+          .maxLines(2)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+          .padding({ right: 8 })
+      }
+
+      Text(this.article.year > 0 ? this.article.year.toString() : '')
+        .fontSize(this.ui.caption)
+        .fontColor(this.fontSecondary)
+        .textAlign(TextAlign.Center)
+        .width(48)
+    }
+    .layoutWeight(1)
+    .constraintSize({ minHeight: this.ui.tableRow })
+    .padding({ top: this.ui.rowPadding, bottom: this.ui.rowPadding })
+    .onClick(() => this.openDetails())
+  }
+
+  @Builder
+  PdfButton() {
+    Button({ type: ButtonType.Normal }) {
+      Text('PDF')
+        .fontSize(this.ui.caption)
+        .fontWeight(FontWeight.Bold)
+        .fontColor(this.pdfColor)
+        .backgroundColor(this.pdfBackground)
+        .padding({ left: 5, right: 5, top: 3, bottom: 3 })
+        .borderRadius(5)
+        .maxLines(1)
+    }
+    .width(44)
+    .height(44)
+    .padding(0)
+    .backgroundColor(this.transparent)
+    .enabled(!this.isTrashView)
+    .accessibilityText($r('app.string.ctx_open_pdf'))
+    .onClick(() => {
+      this.lastClickedId = 0
+      if (this.pdfOnDevice && !this.isTrashView) this.onArticleDoubleClick(this.article.id)
+    })
+  }
+
+  @Builder
+  MoreButton() {
+    Button({ type: ButtonType.Normal }) {
+      Text('···')
+        .fontSize(this.ui.heading)
+        .fontWeight(FontWeight.Bold)
+        .fontColor(this.fontSecondary)
+    }
+    .width(this.compact ? 44 : 40)
+    .height(44)
+    .padding(0)
+    .backgroundColor(this.transparent)
+    .accessibilityText($r('app.string.library_more_actions'))
+    .onClick(() => {
+      this.lastClickedId = 0
+      this.onShowMenu(this.article.id)
+    })
+    .bindMenu(this.moreMenuBuilder)
+  }
+
+  private openDetails(): void {
+    const now: number = Date.now()
+    if (!this.isTrashView && this.lastClickedId === this.article.id && now - this.lastClickTime < 350) {
+      this.lastClickedId = 0
+      this.onArticleDoubleClick(this.article.id)
+    } else {
+      this.lastClickTime = now
+      this.lastClickedId = this.article.id
+      this.onArticleClick(this.article.id)
+    }
+  }
 }
 
 @Component
 export struct LocalArticleTable {
+  @StorageProp('layoutMetrics') ui: LayoutMetrics = new LayoutMetrics()
   @Link @Watch('onArticlesChanged') articles: Array<LiteratureItem>
   @Prop selectedArticleId: number = 0
   @Prop feedTitle: ResourceStr = ''
@@ -188,7 +324,13 @@ export struct LocalArticleTable {
   @Prop isTrashView: boolean = false
   @Prop hasMore: boolean = false
   @Prop isLoadingMore: boolean = false
-  @State searchQuery: string = ''
+  @Prop @Watch('onSearchChanged') searchQuery: string = ''
+  onSearchChange: (value: string) => void = () => {}
+  onGlobalSearch: () => void = () => {}
+  private inputFocused: boolean = false
+  private keyCursor: number = 0
+  private confirming: boolean = false
+  private disposed: boolean = false
   @State sortField: string = 'dateAdded'
   @State sortAscending: boolean = false
   @State displayedArticles: Array<LiteratureItem> = []
@@ -202,7 +344,11 @@ export struct LocalArticleTable {
   onEmptyTrash: () => void = () => {}
   onViewArticleOnline: (id: number) => void = () => {}
   onEditArticle: (id: number) => void = () => {}
-  onMoveToCollection: (articleId: number, collectionId: number) => void = () => {}
+  @Prop @Watch('restoreOrder') initialYearOrder: number = 0
+  @Prop databaseTitleOrder: boolean = false
+  @Prop @Watch('restoreOrder') recentlyRead: boolean = false
+  onOrderChange?: (order: number) => void
+  onYearOrderChange: (order: number) => void = () => {}
   onOpenContainingFolder: (id: number) => void = () => {}
   onBatchFillAuthors: () => void = () => {}
   onExportArticlesCitation: (articleIds: Array<number>) => void = () => {}
@@ -210,59 +356,81 @@ export struct LocalArticleTable {
   onAttachPdfToArticle: (articleId: number) => void = () => {}
   onAiSummary: (id: number) => void = () => {}
   onLoadMore: () => void = () => {}
-  currentCollectionId: number = 0
+  @Prop currentCollectionId: number = 0
   @Prop @Watch('onFocusSearchChanged') focusSearchTrigger: number = 0
-  @Prop @Watch('onResetSearchChanged') resetSearchTrigger: number = 0
-  @State allCollections: Array<Collection> = []
-  @State showMoveDialog: boolean = false
-  @State pendingMoveArticleId: number = 0
+  @State compact: boolean = true
+  @State narrowTable: boolean = false
+  @State searchOpen: boolean = false
+  @State shortPanel: boolean = false
+  private collectionDialog: CustomDialogController | null = null
+  @StorageLink('themeInputBackground') inputBackground: string = ''
+  @StorageLink('themeFontAccent') fontAccent: string = ''
 
   @StorageLink('themeComponentBackground') componentBackground: string = ''
   @StorageLink('themeDividerColor') dividerColor: string = ''
-  @StorageLink('themeBrandPrimary') brandPrimary: string = ''
-  @StorageLink('themeButtonSecondaryBg') buttonSecondaryBg: string = ''
   @StorageLink('themeFontPrimary') fontPrimary: string = ''
   @StorageLink('themeFontSecondary') fontSecondary: string = ''
   @StorageLink('themeFontTertiary') fontTertiary: string = ''
-  @StorageLink('themeFontDisabled') fontDisabled: string = ''
   @StorageLink('themeFontError') fontError: string = ''
-  @StorageLink('themeRowSelected') rowSelected: string = ''
   @StorageLink('themeRowHover') rowHover: string = ''
   @StorageLink('themeErrorBackground') errorBackground: string = ''
-  @StorageLink('themeShadowColor') shadowColor: string = ''
-  @StorageLink('themeHoverOverlay') hoverOverlay: string = ''
   // US5 toggle (change 4, SC-010): mirrors AppStorage('aiEnabled'). Gates the
   // "AI summary" context-menu entry — the AI entry of the Index page. When
   // the user switches AI off in the config dialog, the AppStorage change
   // propagates here instantly (SC-011) and the menu item stops rendering.
   @StorageLink('aiEnabled') aiEnabled: boolean = false
 
-  private lastClickTime: number = 0
-  private lastClickedId: number = 0
   private listScroller: Scroller = new Scroller()
   @State contextMenuArticleId: number = 0
   // @SuppressWarnings syscap
   private searchInputController: TextInputController = new TextInputController()
 
   aboutToAppear(): void {
+    this.disposed = false
+    this.restoreOrder()
+  }
+
+  aboutToDisappear(): void {
+    this.disposed = true
+    this.keyCursor = 0
+  }
+
+  private restoreOrder(): void {
+    this.sortField = this.recentlyRead && Math.abs(this.initialYearOrder) === 4 ? 'lastRead' :
+      Math.abs(this.initialYearOrder) === 2 ? 'title' :
+      Math.abs(this.initialYearOrder) === 1 ? 'year' : 'dateAdded'
+    this.sortAscending = this.initialYearOrder > 0
     this.updateDisplayedArticles()
   }
 
+  private firstVisible: number = 0
+
   private onArticlesChanged(): void {
+    const anchor = this.firstVisible > 0 ? this.displayedArticles[this.firstVisible] : undefined
     this.updateDisplayedArticles()
+    if (!anchor) return
+    const next = this.displayedArticles.findIndex((row: LiteratureItem): boolean => row.id === anchor.id)
+    if (next >= 0 && next !== this.firstVisible) this.listScroller.scrollToIndex(next, false, ScrollAlign.START)
+  }
+
+  // LazyForEach can reuse a cached row when a cloud merge replaces the
+  // observed object without changing its ID or modification timestamp.
+  private visibleRowKey(item: LiteratureItem): string {
+    return item.id.toString() + ':' + item.year.toString() + ':' +
+      JSON.stringify([item.title, item.author, item.publication])
   }
 
   private onFocusSearchChanged(): void {
     if (this.focusSearchTrigger > 0) {
+      this.searchOpen = true
       this.searchInputController.caretPosition(0)
     }
   }
 
-  private onResetSearchChanged(): void {
-    if (this.resetSearchTrigger > 0) {
-      this.searchQuery = ''
-      this.updateDisplayedArticles()
-    }
+  private onSearchChanged(): void {
+    this.keyCursor = 0
+    if (this.displayedArticles.length > 0) this.listScroller.scrollToIndex(0)
+    this.updateDisplayedArticles()
   }
 
   private updateDisplayedArticles(): void {
@@ -276,19 +444,25 @@ export struct LocalArticleTable {
       const filtered: Array<LiteratureItem> = []
       for (let i: number = 0; i < result.length; i++) {
         const item: LiteratureItem = result[i]
-        if ((item.title ?? '').toLowerCase().indexOf(query) >= 0 ||
-          (item.author ?? '').toLowerCase().indexOf(query) >= 0 ||
-          (item.keywords ?? '').toLowerCase().indexOf(query) >= 0 ||
-          (item.summary ?? '').toLowerCase().indexOf(query) >= 0 ||
-          (item.doi ?? '').toLowerCase().indexOf(query) >= 0 ||
-          (item.publication ?? '').toLowerCase().indexOf(query) >= 0) {
+        if (DBHelper.matchesLibrarySearch(item, query)) {
           filtered.push(item)
         }
       }
       result = filtered
     }
 
-    if (this.sortField === 'title') {
+    if (this.sortField === 'lastRead') {
+      // The query is already ordered by pdf_reading_states.lastReadTime.
+      if (this.sortAscending) result.reverse()
+    } else if (this.sortField === 'year') {
+      result.sort((a: LiteratureItem, b: LiteratureItem): number => {
+        const yearA: number = a.year > 0 ? a.year : 0
+        const yearB: number = b.year > 0 ? b.year : 0
+        if (yearA === yearB) return b.id - a.id
+        if (!yearA || !yearB) return yearA ? -1 : 1
+        return this.sortAscending ? yearA - yearB : yearB - yearA
+      })
+    } else if (this.sortField === 'title' && !this.databaseTitleOrder) {
       result.sort((a: LiteratureItem, b: LiteratureItem): number => {
         const compared: number = a.title.localeCompare(b.title)
         if (compared === 0) {
@@ -296,7 +470,7 @@ export struct LocalArticleTable {
         }
         return this.sortAscending ? compared : -compared
       })
-    } else {
+    } else if (this.sortField !== 'title') {
       result.sort((a: LiteratureItem, b: LiteratureItem): number => {
         const aTime: number = this.isTrashView ? a.deletedAt : a.dateAdded
         const bTime: number = this.isTrashView ? b.deletedAt : b.dateAdded
@@ -311,251 +485,366 @@ export struct LocalArticleTable {
     this.articleSource.reloadData(result)
   }
 
-  build() {
-    Stack() {
-      Column() {
-        Row() {
-          Text(this.hasCustomTitle ? this.feedTitle : $r('app.string.nav_my_library'))
-            .fontSize(16)
-            .fontWeight(FontWeight.Bold)
-            .fontColor(this.fontPrimary)
-            .layoutWeight(1)
-            .maxLines(1)
-            .textOverflow({ overflow: TextOverflow.Ellipsis })
-          if (this.isTrashView && this.articles.length > 0) {
-             Button($r('app.string.clear_trash'))
-              .fontSize(11)
-              .height(28)
-              .padding({ left: 10, right: 10 })
-              .backgroundColor(this.errorBackground)
-              .fontColor(this.fontError)
-              .borderRadius(5)
-              .onClick(() => {
-                this.onEmptyTrash()
-              })
-          }
+  @Builder
+  LibrarySearch() {
+    Row({ space: 6 }) {
+      SymbolGlyph($r('sys.symbol.magnifyingglass')).fontSize(15).fontColor([this.fontSecondary])
+      TextInput({ placeholder: this.isTrashView ? $r('app.string.ph_search_trash') :
+        $r('app.string.ph_search_literature'), text: this.searchQuery, controller: this.searchInputController })
+        .id('localArticleSearchInput')
+        .fontSize(this.ui.secondary).fontColor(this.fontPrimary)
+        .layoutWeight(1).height(this.ui.control).padding(0)
+        .backgroundColor(Color.Transparent)
+        .onFocus(() => { this.inputFocused = true })
+        .onBlur(() => { this.inputFocused = false })
+        .onChange((value: string) => this.onSearchChange(value))
+      if (this.searchQuery.length > 0) {
+        Button({ type: ButtonType.Circle }) {
+          SymbolGlyph($r('sys.symbol.xmark_circle_fill')).fontSize(16).fontColor([this.fontSecondary])
         }
-        .width('100%')
-        .height(40)
-        .padding({ left: 16, right: 16 })
-        .alignItems(VerticalAlign.Center)
-        .bindContextMenu(
-          this.listContextMenuBuilder,
-          ResponseType.RightClick
-        )
-        .bindContextMenu(
-          this.listContextMenuBuilder,
-          ResponseType.LongPress
-        )
-
-        Row()
-          .width('100%')
-          .height(1)
-          .backgroundColor(this.dividerColor)
-
-        Row() {
-           TextInput({ placeholder: this.isTrashView ? $r('app.string.ph_search_trash') : $r('app.string.ph_search_literature'), text: this.searchQuery, controller: this.searchInputController })
-            .id('localArticleSearchInput')
-            .fontSize(13)
-            .layoutWeight(1)
-            .height(36)
-            .padding({ left: 10, right: 10 })
-            .onChange((value: string) => {
-              this.searchQuery = value
-              this.updateDisplayedArticles()
-            })
-
-           Button(this.getSortButtonLabel('dateAdded', this.isTrashView ? $r('app.string.sort_delete_time') : $r('app.string.sort_add_time')))
-            .fontSize(11)
-            .fontColor(this.sortField === 'dateAdded' ? this.brandPrimary : this.fontSecondary)
-            .backgroundColor(this.sortField === 'dateAdded' ? this.rowSelected : this.buttonSecondaryBg)
-            .borderRadius(4)
-            .height(28)
-            .padding({ left: 6, right: 6 })
-            .onClick(() => {
-              this.setSortField('dateAdded')
-            })
-
-            Button(this.getSortButtonLabel('title', $r('app.string.filter_sort_label')))
-             .fontSize(11)
-             .fontColor(this.sortField === 'title' ? this.brandPrimary : this.fontSecondary)
-             .backgroundColor(this.sortField === 'title' ? this.rowSelected : this.buttonSecondaryBg)
-             .borderRadius(4)
-             .height(28)
-             .padding({ left: 6, right: 6 })
-             .onClick(() => {
-               this.setSortField('title')
-             })
-        }
-        .width('100%')
-        .height(40)
-        .padding({ left: 16, right: 16 })
-        .alignItems(VerticalAlign.Center)
-
-        Row()
-          .width('100%')
-          .height(1)
-          .backgroundColor(this.dividerColor)
-
-        if (this.displayedArticles.length === 0) {
-          EmptyState({
-            icon: this.isTrashView ? $r('sys.symbol.trash') : $r('sys.symbol.doc_text'),
-            title: this.searchQuery.length > 0 ? $r('app.string.empty_no_search_results') :
-              (this.isTrashView ? $r('app.string.empty_trash') : $r('app.string.empty_no_literature')),
-            subtitle: this.searchQuery.length > 0 ? $r('app.string.empty_try_other_keywords') :
-              (this.isTrashView ? $r('app.string.empty_trash_desc') : $r('app.string.empty_library_drag_hint')),
-            actionLabel: '',
-            showAction: false,
-            sceneType: 'no-data',
-            animateIcon: true
-          })
-        } else {
-          List({ space: 0, scroller: this.listScroller }) {
-            LazyForEach(this.articleSource, (article: LiteratureItem) => {
-              ListItem() {
-                LocalArticleRow({
-                  article: article,
-                  selectedArticleId: this.selectedArticleId,
-                  onArticleClick: (id: number): void => { this.onArticleClick(id) },
-                  onArticleDoubleClick: (id: number): void => { this.onArticleDoubleClick(id) },
-                  onContextMenuArticle: (id: number): void => { this.contextMenuArticleId = id },
-                  isTrashView: this.isTrashView
-                })
-              }
-              .id('local_article_' + article.id.toString())
-              .bindContextMenu(
-                this.articleContextMenuBuilder,
-                ResponseType.RightClick
-              )
-              .bindContextMenu(
-                this.articleContextMenuBuilder,
-                ResponseType.LongPress,
-                {
-                  onDisappear: () => {
-                    this.contextMenuArticleId = 0
-                  }
-                }
-              )
-            }, (article: LiteratureItem) => article.id.toString())
-          }
-          .width('100%')
-          .layoutWeight(1)
-          .divider({ strokeWidth: 1, color: this.dividerColor, startMargin: 16, endMargin: 16 })
-          .onReachEnd(() => {
-            if (this.hasMore && !this.isLoadingMore && this.searchQuery.length === 0) {
-              this.onLoadMore()
-            }
-          })
-        }
-
-        Row() {
-           Text(`${this.displayedArticles.length}`)
-             .fontSize(11)
-             .fontColor(this.fontTertiary)
-           Text($r('app.string.unit_articles'))
-             .fontSize(11)
-             .fontColor(this.fontTertiary)
-           if (this.isLoadingMore) {
-             Text($r('app.string.status_loading_more'))
-               .fontSize(11)
-               .fontColor(this.fontTertiary)
-               .margin({ left: 8 })
-           } else if (this.hasMore) {
-             Text($r('app.string.status_scroll_for_more'))
-               .fontSize(11)
-               .fontColor(this.fontTertiary)
-               .margin({ left: 8 })
-           }
-        }
-        .width('100%')
-        .height(24)
-        .padding({ left: 16, right: 16 })
-        .alignItems(VerticalAlign.Center)
-        .backgroundColor(this.rowHover)
-      }
-      .width('100%')
-      .height('100%')
-      .backgroundColor(this.componentBackground)
-
-      if (this.showMoveDialog) {
-        Column() {
-          Column() {
-             Text($r('app.string.ctx_add_to_category'))
-              .fontSize(16)
-              .fontWeight(FontWeight.Medium)
-              .fontColor(this.fontPrimary)
-              .width('100%')
-              .textAlign(TextAlign.Center)
-              .margin({ bottom: 16 })
-
-            if (this.allCollections.length === 0) {
-               EmptyState({
-                 icon: $r('sys.symbol.folder_badge_plus'),
-                 title: $r('app.string.empty_no_category'),
-                 subtitle: '',
-                 actionLabel: '',
-                 showAction: false,
-                 sceneType: 'no-data',
-                 animateIcon: true
-               })
-               .margin({ bottom: 12 })
-            } else {
-              List() {
-                ForEach(this.allCollections, (col: Collection) => {
-                  ListItem() {
-                    Text(col.name)
-                      .fontSize(14)
-                      .fontColor(this.fontPrimary)
-                      .width('100%')
-                      .padding({ left: 12, right: 12, top: 10, bottom: 10 })
-                      .borderRadius(6)
-                      .onClick(() => {
-                        if (this.pendingMoveArticleId > 0) {
-                          this.onMoveToCollection(this.pendingMoveArticleId, col.id)
-                        }
-                        this.showMoveDialog = false
-                        this.pendingMoveArticleId = 0
-                      })
-                  }
-                }, (col: Collection) => col.id.toString())
-              }
-              .width('100%')
-              .height(240)
-              .divider({ strokeWidth: 1, color: this.dividerColor })
-            }
-
-             Button($r('app.string.btn_cancel'))
-              .fontSize(14)
-              .fontColor(this.fontSecondary)
-              .backgroundColor(this.buttonSecondaryBg)
-              .width('100%')
-              .height(36)
-              .borderRadius(8)
-              .margin({ top: 8 })
-              .onClick(() => {
-                this.showMoveDialog = false
-                this.pendingMoveArticleId = 0
-              })
-          }
-          .padding(16)
-          .backgroundColor(this.componentBackground)
-          .borderRadius(12)
-          .width(280)
-          .shadow({ radius: 20, color: this.shadowColor, offsetY: 4 })
-        }
-        .width('100%')
-        .height('100%')
-        .justifyContent(FlexAlign.Center)
-        .alignItems(HorizontalAlign.Center)
-        .backgroundColor(this.hoverOverlay)
-        .onClick(() => {
-          this.showMoveDialog = false
-          this.pendingMoveArticleId = 0
-        })
+        .width(30).height(30).padding(0).backgroundColor(Color.Transparent)
+        .accessibilityText($r('app.string.import_clear_search'))
+        .onClick(() => this.onSearchChange(''))
       }
     }
-    .width('100%')
-    .height('100%')
+    .backgroundColor(this.inputBackground).borderRadius(9)
+    .padding({ left: 10, right: 4 }).height(this.ui.control)
+    .width(this.compact || this.shortPanel ? '100%' : '38%')
+  }
+
+  @Builder
+  SortMenu() {
+    Menu() {
+      if (this.recentlyRead) {
+        MenuItem({ content: $r('app.string.nav_recently_read') }).onClick(() => this.setSortField('lastRead'))
+      }
+      MenuItem({ content: this.isTrashView ? $r('app.string.sort_delete_time') : $r('app.string.sort_add_time') })
+        .onClick(() => this.setSortField('dateAdded'))
+      MenuItem({ content: $r('app.string.label_title') })
+        .onClick(() => this.setSortField('title'))
+      MenuItem({ content: $r('app.string.library_sort_year') })
+        .onClick(() => this.setSortField('year'))
+    }
+  }
+
+  @Builder
+  SortControl() {
+    Row() {
+      Button({ type: ButtonType.Normal }) {
+        Row({ space: 3 }) {
+          Text(this.sortField === 'lastRead' ? $r('app.string.nav_recently_read') :
+            this.sortField === 'year' ? $r('app.string.library_sort_year') :
+            this.sortField === 'title' ? $r('app.string.label_title') :
+            this.isTrashView ? $r('app.string.sort_delete_time') : $r('app.string.sort_add_time'))
+            .fontSize(this.ui.caption).fontColor(this.fontSecondary)
+          Text(this.sortAscending ? '↑' : '↓').fontSize(this.ui.body).fontColor(this.fontAccent)
+            .accessibilityText(this.sortAscending ? $r('app.string.library_sort_asc') :
+              $r('app.string.library_sort_desc'))
+        }
+      }
+      .height(32).padding({ left: 4, right: 4 }).backgroundColor(Color.Transparent)
+      .onClick(() => this.setSortField(this.sortField))
+      Button({ type: ButtonType.Circle }) {
+        SymbolGlyph($r('sys.symbol.chevron_down')).fontSize(12).fontColor([this.fontSecondary])
+      }
+      .width(32).height(32).padding(0).backgroundColor(this.inputBackground)
+      .accessibilityText($r('app.string.filter_sort_label'))
+      .bindMenu(this.SortMenu)
+    }
+  }
+
+  @Builder
+  ArticleCount() {
+    Row() {
+      Text(this.displayedArticles.length.toString() + (this.hasMore ? '+' : ''))
+        .fontSize(this.ui.caption).fontColor(this.fontSecondary)
+      Text($r('app.string.unit_articles')).fontSize(this.ui.caption).fontColor(this.fontSecondary)
+    }
+  }
+
+  @Builder
+  private shortHeader() {
+    Row({ space: 5 }) {
+      Row() { this.LibrarySearch() }.layoutWeight(1)
+      if (this.isTrashView) {
+        Button({ type: ButtonType.Circle }) {
+          SymbolGlyph($r('sys.symbol.trash')).fontSize(16).fontColor([this.fontError])
+        }.width(this.ui.control).height(this.ui.control).padding(0)
+          .backgroundColor(this.errorBackground).enabled(this.articles.length > 0)
+          .bindTips($r('app.string.clear_trash')).accessibilityText($r('app.string.clear_trash'))
+          .onClick(() => this.onEmptyTrash())
+      } else {
+        Button(PreferencesUtil.isAppLanguageZh() ? '筛选' : 'Filters')
+          .fontSize(this.ui.caption).height(this.ui.control).padding({ left: 6, right: 6 }).borderRadius(8)
+          .fontColor(this.fontAccent).backgroundColor(this.inputBackground)
+          .accessibilityText(PreferencesUtil.isAppLanguageZh() ? '全库搜索与筛选' : 'Search and filter library')
+          .onClick(() => this.onGlobalSearch())
+      }
+      if (this.isLoadingMore) {
+        LoadingProgress().width(18).height(18).color(this.fontAccent)
+      } else {
+        this.ArticleCount()
+      }
+      if (this.compact) {
+        Button(this.sortAscending ? '↑' : '↓', { type: ButtonType.Circle })
+          .width(this.ui.control).height(this.ui.control).fontSize(this.ui.title).padding(0)
+          .backgroundColor(this.inputBackground).fontColor(this.fontPrimary)
+          .bindTips($r('app.string.filter_sort_label')).accessibilityText($r('app.string.filter_sort_label'))
+          .bindMenu(this.SortMenu)
+      } else {
+        this.SortControl()
+      }
+    }.width('100%').constraintSize({ minHeight: this.ui.toolbar }).padding({ left: 6, right: 6 })
+      .bindContextMenu(this.listContextMenuBuilder, ResponseType.RightClick)
+      .bindContextMenu(this.listContextMenuBuilder, ResponseType.LongPress)
+    Divider().color(this.dividerColor)
+  }
+
+  @Builder
+  LibraryHeader() {
+    Row({ space: 6 }) {
+      Text(this.hasCustomTitle && this.feedTitle !== '' ? this.feedTitle : $r('app.string.nav_my_library'))
+        .fontSize(this.ui.heading).fontWeight(FontWeight.Bold)
+        .fontColor(this.fontPrimary).layoutWeight(1)
+        .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
+      if (this.isTrashView && this.articles.length > 0) {
+        Button($r('app.string.clear_trash'))
+          .fontSize(this.ui.caption).height(30).padding({ left: 10, right: 10 })
+          .backgroundColor(this.errorBackground).fontColor(this.fontError)
+          .borderRadius(8).onClick(() => this.onEmptyTrash())
+      }
+      if (this.compact) {
+        Button({ type: ButtonType.Circle }) {
+          SymbolGlyph(this.searchOpen || this.searchQuery.length > 0 ? $r('sys.symbol.xmark') :
+            $r('sys.symbol.magnifyingglass')).fontSize(18).fontColor([this.fontPrimary])
+        }
+        .width(this.ui.control).height(this.ui.control).padding(0).backgroundColor(Color.Transparent)
+        .accessibilityText(this.searchOpen || this.searchQuery.length > 0 ? $r('app.string.btn_close') :
+          $r('app.string.ph_search_literature'))
+        .onClick(() => {
+          this.searchOpen = !this.searchOpen && this.searchQuery.length === 0
+          if (this.searchQuery.length > 0) this.onSearchChange('')
+        })
+      } else {
+        this.LibrarySearch()
+      }
+      if (!this.isTrashView) {
+        Button(PreferencesUtil.isAppLanguageZh() ? '筛选' : 'Filters')
+          .fontSize(this.ui.caption).height(this.ui.control).padding({ left: 9, right: 9 }).borderRadius(9)
+          .fontColor(this.fontAccent).backgroundColor(this.inputBackground)
+          .accessibilityText(PreferencesUtil.isAppLanguageZh() ? '全库搜索与筛选' : 'Search and filter library')
+          .onClick(() => this.onGlobalSearch())
+      }
+    }
+    .width('100%').constraintSize({ minHeight: this.ui.toolbar }).padding({ left: this.ui.gutter, right: 12 })
+    .bindContextMenu(this.listContextMenuBuilder, ResponseType.RightClick)
+    .bindContextMenu(this.listContextMenuBuilder, ResponseType.LongPress)
+
+    if (this.compact && (this.searchOpen || this.searchQuery.length > 0)) {
+      Row() { this.LibrarySearch() }.width('100%').padding({ left: 14, right: 14 })
+    }
+    if (this.compact) {
+      Row() {
+        this.ArticleCount()
+        Blank()
+        this.SortControl()
+      }
+      .width('100%').constraintSize({ minHeight: this.ui.control }).padding({ left: this.ui.gutter, right: 12 })
+    } else {
+      Row() {
+        Text($r('app.string.label_title')).fontSize(this.ui.caption).fontColor(this.fontSecondary)
+          .layoutWeight(5).padding({ right: 8 })
+          .onClick(() => this.setSortField('title'))
+        Text($r('app.string.label_author')).fontSize(this.ui.caption).fontColor(this.fontSecondary)
+          .layoutWeight(2).padding({ right: 8 }).maxLines(1)
+        if (!this.narrowTable) {
+          Text($r('app.string.library_journal')).fontSize(this.ui.caption).fontColor(this.fontSecondary)
+            .layoutWeight(3).padding({ right: 8 }).maxLines(1)
+        }
+        Button({ type: ButtonType.Normal }) {
+          Row({ space: 2 }) {
+            Text($r('app.string.library_sort_year')).fontSize(this.ui.caption).fontColor(this.fontSecondary)
+            if (this.sortField === 'year') {
+              Text(this.sortAscending ? '↑' : '↓').fontSize(this.ui.secondary).fontColor(this.fontAccent)
+            }
+          }
+        }
+        .width(48).height(34).padding(0).backgroundColor(Color.Transparent)
+        .onClick(() => this.setSortField('year'))
+        Text('PDF').width(44).fontSize(this.ui.caption).fontColor(this.fontSecondary).textAlign(TextAlign.Center)
+        Row().width(40)
+      }
+      .width('100%').constraintSize({ minHeight: this.ui.control }).backgroundColor(this.rowHover).padding({ left: 12, right: 6 })
+    }
+    Divider().color(this.dividerColor)
+  }
+
+  private async confirmKeyboardDelete(item: LiteratureItem): Promise<void> {
+    if (this.confirming || this.isTrashView || this.disposed) return
+    this.confirming = true
+    const id = item.id
+    const stamp = item.dateAdded
+    const title = item.title
+    try {
+      const choice = await this.getUIContext().getPromptAction().showDialog({
+        title: $r('app.string.ctx_move_to_trash'), message: title || $r('app.string.no_title'),
+        buttons: [{ text: $r('app.string.btn_cancel'), color: this.fontSecondary },
+          { text: $r('app.string.ctx_move_to_trash'), color: this.fontError }]
+      })
+      if (choice.index !== 1 || this.disposed || this.isTrashView || this.selectedArticleId !== id) return
+      if (this.displayedArticles.some((row: LiteratureItem) =>
+        row.id === id && row.dateAdded === stamp && row.title === title)) this.onDeleteArticle(id)
+    } catch (_) {
+      // A dismissed confirmation must have no effect.
+    } finally {
+      this.confirming = false
+    }
+  }
+
+  private listKey(event: KeyEvent): boolean {
+    if (event.type !== KeyType.Down || this.inputFocused || this.confirming || this.disposed ||
+      !this.displayedArticles.length || event.getModifierKeyState?.(['Ctrl']) ||
+      event.getModifierKeyState?.(['Alt']) || event.getModifierKeyState?.(['Shift'])) return false
+    const id = this.keyCursor || this.selectedArticleId
+    const current = this.displayedArticles.findIndex((row: LiteratureItem) => row.id === id)
+    const step = event.keyCode === KeyCode.KEYCODE_DPAD_DOWN ? 1 :
+      event.keyCode === KeyCode.KEYCODE_DPAD_UP ? -1 : 0
+    if (step) {
+      const last = this.displayedArticles.length - 1
+      const next = current < 0 ? Math.min(this.firstVisible, last) : Math.max(0, Math.min(current + step, last))
+      this.keyCursor = this.displayedArticles[next].id
+      this.listScroller.scrollToIndex(next, false, ScrollAlign.CENTER)
+      this.onArticleClick(this.keyCursor)
+      if (next === last && this.hasMore && !this.isLoadingMore) this.onLoadMore()
+      return true
+    }
+    if (current < 0 || this.isTrashView || id !== this.selectedArticleId) return false
+    if (event.keyCode === KeyCode.KEYCODE_ENTER) {
+      this.onArticleDoubleClick(id)
+      return true
+    }
+    if (event.keyCode === KeyCode.KEYCODE_FORWARD_DEL || event.keyCode === KeyCode.KEYCODE_DEL) {
+      this.confirmKeyboardDelete(this.displayedArticles[current])
+      return true
+    }
+    return false
+  }
+
+  private setListWidth(width: number): void {
+    if (width <= 0) return
+    this.compact = width < 410
+    this.narrowTable = width < 480
+  }
+
+  private measureList(width: number, height: number): void {
+    this.setListWidth(width)
+    if (height <= 0) return
+    const short = height < (this.compact ? 272 : 220)
+    if (this.shortPanel !== short) {
+      this.shortPanel = short
+      this.inputFocused = false
+    }
+  }
+
+  build() {
+    Column() {
+      if (this.shortPanel) {
+        this.shortHeader()
+      } else {
+        this.LibraryHeader()
+      }
+
+      if (this.displayedArticles.length === 0) {
+        EmptyState({
+          icon: this.isTrashView ? $r('sys.symbol.trash') : $r('sys.symbol.doc_text'),
+          title: this.searchQuery.length > 0 ? $r('app.string.empty_no_search_results') :
+            (this.isTrashView ? $r('app.string.empty_trash') : $r('app.string.empty_no_literature')),
+          subtitle: this.searchQuery.length > 0 ? $r('app.string.empty_try_other_keywords') :
+            (this.isTrashView ? $r('app.string.empty_trash_desc') : $r('app.string.empty_library_drag_hint')),
+          actionLabel: '',
+          showAction: false,
+          sceneType: 'no-data',
+          animateIcon: true
+        })
+      } else {
+        List({ space: 0, scroller: this.listScroller }) {
+          LazyForEach(this.articleSource, (article: LiteratureItem) => {
+            ListItem() {
+              LocalArticleRow({
+                article: article,
+                compact: this.compact,
+                narrowTable: this.narrowTable,
+                moreMenuBuilder: this.moreMenu,
+                onShowMenu: (id: number): void => { this.contextMenuArticleId = id },
+                selectedArticleId: this.selectedArticleId,
+                onArticleClick: (id: number): void => { this.keyCursor = 0; this.onArticleClick(id) },
+                onArticleDoubleClick: (id: number): void => { this.onArticleDoubleClick(id) },
+                onContextMenuArticle: (id: number): void => { this.contextMenuArticleId = id },
+                isTrashView: this.isTrashView
+              })
+            }
+            .id('local_article_' + article.id.toString())
+            .bindContextMenu(
+              this.articleContextMenuBuilder,
+              ResponseType.RightClick
+            )
+            .bindContextMenu(
+              this.articleContextMenuBuilder,
+              ResponseType.LongPress,
+              {
+                onDisappear: () => {
+                  this.contextMenuArticleId = 0
+                }
+              }
+            )
+          }, (article: LiteratureItem) => this.visibleRowKey(article))
+        }
+        .width('100%')
+        .layoutWeight(1)
+        .divider({ strokeWidth: 1, color: this.dividerColor, startMargin: 16, endMargin: 16 })
+        .focusable(true)
+        .onBlur(() => { this.keyCursor = 0 })
+        .onKeyEvent((event: KeyEvent) => this.listKey(event))
+        .onScrollIndex((first: number) => { this.firstVisible = first })
+        .onReachEnd(() => {
+          if (this.hasMore && !this.isLoadingMore) {
+            this.onLoadMore()
+          }
+        })
+      }
+
+      if (!this.shortPanel && (!this.compact || this.isLoadingMore || this.hasMore)) {
+        Row({ space: 8 }) {
+          if (!this.compact) {
+            this.ArticleCount()
+          }
+          if (this.isLoadingMore || this.hasMore) {
+            Text(this.isLoadingMore ? $r('app.string.status_loading_more') : $r('app.string.status_scroll_for_more'))
+              .fontSize(this.ui.caption).fontColor(this.fontTertiary).layoutWeight(1).maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+          } else {
+            Blank()
+          }
+          if (!this.compact) {
+            this.SortControl()
+          }
+        }
+        .width('100%').constraintSize({ minHeight: this.compact ? 30 : 36 })
+        .padding({ left: 14, right: 10 }).backgroundColor(this.rowHover)
+      }
+    }
+    .width('100%').height('100%')
+    .backgroundColor(this.componentBackground)
+    .onAreaChange((_old: Area, area: Area) => {
+      if (typeof area.width === 'number' && typeof area.height === 'number') {
+        this.measureList(area.width, area.height)
+      }
+    })
+  }
+
+  @LocalBuilder
+  moreMenu() {
+    this.articleContextMenuBuilder()
   }
 
   @Builder
@@ -585,8 +874,7 @@ export struct LocalArticleTable {
           })
          MenuItem({ content: $r('app.string.ctx_add_to_category') })
           .onClick(() => {
-            this.pendingMoveArticleId = this.contextMenuArticleId
-            this.loadCollectionsAndShowMoveMenu()
+            this.openCollectionDialog(this.contextMenuArticleId)
           })
          MenuItem({ content: $r('app.string.ctx_view_online') })
           .onClick(() => {
@@ -631,13 +919,16 @@ export struct LocalArticleTable {
     }
   }
 
-  private async loadCollectionsAndShowMoveMenu(): Promise<void> {
-    try {
-      this.allCollections = await DBHelper.queryAllCollections()
-      this.showMoveDialog = true
-    } catch (e) {
-      hilog.error(DOMAIN, TAG, `loadCollections failed: ${(e as Error).message}`)
-    }
+  private openCollectionDialog(id: number): void {
+    const article: LiteratureItem | null = this.findArticle(id)
+    if (this.isTrashView || !article) return
+    this.collectionDialog = new CustomDialogController({
+      builder: AddToCollectionsDialog({ articleId: id, articleTitle: article.title }),
+      alignment: this.ui.compactWindow ? DialogAlignment.Bottom : DialogAlignment.Center,
+      customStyle: true,
+      autoCancel: false
+    })
+    this.collectionDialog.open()
   }
 
   private findArticle(id: number): LiteratureItem | null {
@@ -650,23 +941,22 @@ export struct LocalArticleTable {
   }
 
   private setSortField(field: string): void {
+    const wasYear: boolean = this.sortField === 'year'
     if (this.sortField === field) {
       this.sortAscending = !this.sortAscending
     } else {
       this.sortField = field
       this.sortAscending = field === 'title'
     }
+    if (this.onOrderChange) {
+      this.onOrderChange(field === 'lastRead' ? (this.sortAscending ? 4 : -4) :
+        field === 'year' ? (this.sortAscending ? 1 : -1) :
+        field === 'title' ? (this.sortAscending ? 2 : -2) : (this.sortAscending ? 3 : 0))
+    } else if (field === 'year' || wasYear) {
+      this.onYearOrderChange(field === 'year' ? (this.sortAscending ? 1 : -1) : 0)
+    }
+    if (this.displayedArticles.length > 0) this.listScroller.scrollToIndex(0)
     this.updateDisplayedArticles()
-  }
-
-  private getSortButtonLabel(field: string, label: ResourceStr): ResourceStr {
-    if (this.sortField !== field) {
-      return label
-    }
-    if (typeof label === 'string') {
-      return label + (this.sortAscending ? ' ↓' : ' ↑')
-    }
-    return label
   }
 
   private getContextReadLabel(): ResourceStr {

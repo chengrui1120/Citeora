@@ -1,3 +1,4 @@
+import { LayoutMetrics } from '../utils/LayoutMetrics'
 import { webview } from '@kit.ArkWeb'
 import { WebViewParams } from '../model/WebViewParams'
 import { PdfFetchBridge } from '../services/PdfFetchBridge'
@@ -12,6 +13,7 @@ const TAG: string = 'WebViewPage'
 
 @Component
 struct WebViewPage {
+  @StorageProp('layoutMetrics') ui: LayoutMetrics = new LayoutMetrics()
   @State currentUrl: string = ''
   @State canGoBack: boolean = false
   @State canGoForward: boolean = false
@@ -48,13 +50,17 @@ struct WebViewPage {
     'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 ' +
     '(KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36'
 
-  smartImportController: CustomDialogController = new CustomDialogController({
-    builder: SmartImportDialog({
-      onImported: (_articleId: number, _hexId: string): void => {}
-    }),
-    alignment: DialogAlignment.Center,
-    customStyle: true
-  })
+  private smartImportController: CustomDialogController | null = null
+
+  onBackPress(): boolean {
+    try {
+      if (!this.controller.accessBackward()) return false
+      this.controller.backward()
+      return true
+    } catch (_) {
+      return false
+    }
+  }
 
   aboutToAppear(): void {
     this.disposed = false
@@ -223,8 +229,16 @@ struct WebViewPage {
     }
     const url: string = this.currentUrl
     AppStorage.setOrCreate<string>('smartImportDoi', url)
+    AppStorage.setOrCreate<number>('smartImportCollectionId', 0)
     AppStorage.setOrCreate<string>('smartImportFromWebsite', 'true')
     hilog.info(DOMAIN, TAG, `prepareImport: captured metadata, pdfUrl=${pdfUrl.length > 0 ? pdfUrl : '(none)'}`)
+    this.smartImportController = new CustomDialogController({
+      builder: SmartImportDialog({
+        onImported: (_articleId: number, _hexId: string): void => {}
+      }),
+      alignment: this.ui.compactWindow ? DialogAlignment.Bottom : DialogAlignment.Center,
+      customStyle: true
+    })
     this.smartImportController.open()
   }
 
@@ -407,9 +421,9 @@ struct WebViewPage {
           })
 
          TextInput({ text: this.currentUrl, placeholder: $r('app.string.ph_enter_url') })
-          .fontSize(13)
+          .fontSize(this.ui.secondary)
           .layoutWeight(1)
-          .height(32)
+          .height(this.ui.control)
           .borderRadius(6)
           .backgroundColor(this.inputBackground)
           .onChange((value: string) => {
@@ -421,8 +435,8 @@ struct WebViewPage {
           .margin({ left: 8, right: 8 })
 
          Button(this.isFetchingPdf ? $r('app.string.btn_download') : $r('app.string.btn_import'))
-          .fontSize(13)
-          .height(32)
+          .fontSize(this.ui.secondary)
+          .height(this.ui.control)
           .padding({ left: 12, right: 12 })
           .backgroundColor(this.isFetchingPdf ? this.fontDisabled : this.brandPrimary)
            .fontColor(this.fontOnBrand)
@@ -440,7 +454,7 @@ struct WebViewPage {
         }
       }
       .width('100%')
-      .height(44)
+      .height(this.ui.toolbar)
       .padding({ left: 8, right: 8 })
       .alignItems(VerticalAlign.Center)
       .backgroundColor(this.cardBackground)
@@ -598,13 +612,13 @@ struct WebViewPage {
               .fontWeight(FontWeight.Medium)
               .fontColor(this.fontPrimary)
             Text(this.currentUrl)
-              .fontSize(12)
+              .fontSize(this.ui.caption)
               .fontColor(this.fontSecondary)
               .maxLines(2)
               .textAlign(TextAlign.Center)
              Button($r('app.string.btn_reload'))
-              .fontSize(13)
-              .height(32)
+              .fontSize(this.ui.secondary)
+              .height(this.ui.control)
               .onClick(() => {
                 this.pageLoadError = false
                 this.navigateToUrl(this.currentUrl)

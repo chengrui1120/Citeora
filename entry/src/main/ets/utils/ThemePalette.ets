@@ -380,20 +380,49 @@ const SCHEME_D_DARK: Record<string, string> = {
 
 // ─── Registry ──────────────────────────────────────────────────────────────
 
+// Keep neutral surfaces, status colors and dark mode behavior in sync with
+// the default palette. Never write the new accents back into its token map.
+function accentPalette(dark: boolean, accent: string, fill: string, tint: string,
+  faint: string): Record<string, string> {
+  const base = dark ? SCHEME_A_DARK : SCHEME_A_LIGHT
+  const palette: Record<string, string> = {}
+  for (const key of THEME_TOKENS) palette[key] = base[key]
+  palette['themeFontAccent'] = accent
+  palette['themeBrandPrimary'] = accent
+  palette['themeBrandFill'] = fill
+  palette['themeBrandPrimaryDisabled'] = '#66' + accent.substring(1)
+  palette['themeBrandShadow'] = '#33' + accent.substring(1)
+  palette['themeAccentBackground'] = tint
+  palette['themeAccentBackgroundLight'] = faint
+  palette['themeRowSelected'] = tint
+  palette['themeRowHover'] = faint
+  return palette
+}
+
 const SCHEME_MAP: Record<string, ColorSchemePair> = {
   'A': { light: SCHEME_A_LIGHT, dark: SCHEME_A_DARK },
   'B': { light: SCHEME_B_LIGHT, dark: SCHEME_B_DARK },
   'C': { light: SCHEME_C_LIGHT, dark: SCHEME_C_DARK },
   'D': { light: SCHEME_D_LIGHT, dark: SCHEME_D_DARK },
+  'ocean': {
+    light: accentPalette(false, '#126879', '#126879', '#DBF2F8', '#F0FAFC'),
+    dark: accentPalette(true, '#7DD6E9', '#126879', '#133C47', '#112C35')
+  },
+  'amber': {
+    light: accentPalette(false, '#A34A0C', '#A34A0C', '#FFEBD7', '#FFF6EC'),
+    dark: accentPalette(true, '#FFB982', '#A34A0C', '#4D2B13', '#372315')
+  },
 }
 
-export const SCHEME_IDS: string[] = ['A', 'B', 'C', 'D']
+export const SCHEME_IDS: string[] = ['A', 'ocean', 'B', 'amber', 'D', 'C']
 
 export const SCHEME_LABELS: Record<string, string> = {
   'A': '学术蓝',
   'B': '青绿',
   'C': '紫罗兰',
   'D': '勃艮第红',
+  'ocean': '海洋蓝',
+  'amber': '琥珀橙',
 }
 
 /** Brand color for each scheme — light mode primary. */
@@ -402,6 +431,8 @@ export const SCHEME_BRAND_COLORS: Record<string, string> = {
   'B': '#00897B',
   'C': '#8B5CF6',
   'D': '#9B1B3C',
+  'ocean': '#126879',
+  'amber': '#D6772D',
 }
 
 /** Brand color for each scheme — dark mode primary. */
@@ -410,6 +441,8 @@ export const SCHEME_BRAND_COLORS_DARK: Record<string, string> = {
   'B': '#26A69A',
   'C': '#A78BFA',
   'D': '#C8506A',
+  'ocean': '#7DD6E9',
+  'amber': '#FFB982',
 }
 
 /** Icon background color for each scheme — light mode. */
@@ -418,6 +451,8 @@ export const SCHEME_ICON_BG_LIGHT: Record<string, string> = {
   'B': '#E0F2F1',
   'C': '#F3E8FF',
   'D': '#F9E0E6',
+  'ocean': '#DBF2F8',
+  'amber': '#FFEBD7',
 }
 
 /** Icon background color for each scheme — dark mode. */
@@ -426,6 +461,8 @@ export const SCHEME_ICON_BG_DARK: Record<string, string> = {
   'B': '#0A3331',
   'C': '#3D1A4A',
   'D': '#3D1A2A',
+  'ocean': '#133C47',
+  'amber': '#4D2B13',
 }
 
 /** Default scheme id. */
@@ -433,7 +470,7 @@ export const DEFAULT_SCHEME_ID: string = 'A'
 
 /**
  * Write all theme tokens into AppStorage for the given scheme + mode.
- * @param schemeId 'A'–'D'
+ * @param schemeId An entry in SCHEME_IDS.
  * @param isDark   true for dark mode, false for light mode
  */
 export function applyThemeToAppStorage(schemeId: string, isDark: boolean): void {

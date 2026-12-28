@@ -1,8 +1,18 @@
-import { CloudSyncService, CloudSyncResult, CloudUsageInfo, RestoreStatusInfo } from '../services/CloudSyncService'
+import { LayoutMetrics } from '../utils/LayoutMetrics'
+import { SettingsChoiceRow } from './SettingsChoiceRow'
+import { SyncProgress } from './CloudSyncOverlay'
+import { CloudSyncFailure, CloudSyncFeedback } from '../model/CloudSyncFailure'
+import { CloudSyncService, CloudSyncResult, CloudTaskSnapshot, RestoreStatusInfo } from '../services/CloudSyncService'
 import { PreferencesUtil } from '../utils/PreferencesUtil'
 import { I18nUtil } from '../utils/I18nUtil'
 import common from '@ohos.app.ability.common'
 import { Want } from '@kit.AbilityKit'
+
+interface WebDavFields {
+  server: string
+  user: string
+  remoteDir: string
+}
 
 /**
  * Cloud settings with exactly one active provider. Only the selected
@@ -11,8 +21,30 @@ import { Want } from '@kit.AbilityKit'
  */
 @Component
 export struct CloudSyncDialog {
+  @Prop embedded: boolean = false
+  @Prop parentBack: boolean = false
+  @State paneWidth: number = 0
+  @State paneHeight: number = 0
+  @Prop windowWidth: number = 0
+  @Prop windowHeight: number = 0
+  @StorageProp('cloudBackRequest') @Watch('handleCloudBack') backRequest: number = 0
+  private lastBack: number = 0
+  private confirmingDiscard: boolean = false
+  @StorageProp('cloudTaskSnapshot') @Watch('syncChanged') task: CloudTaskSnapshot = new CloudTaskSnapshot()
+  @StorageLink('cloudTaskOpen') taskOpen: boolean = false
+  @StorageProp('themeFontSuccess') success: string = ''
+  @StorageProp('themeBrandFill') brandFill: string = ''
+  @StorageProp('themeShadowColor') shadowTint: string = ''
+  @State panel: string = ''
+  @State autoSync: boolean = false
+  @State hasPassword: boolean = false
+  @State history: string[] = []
+  @State lastSync: string = ''
+  private active: boolean = false
+  private usageRequest: number = 0
+  private scroller: Scroller = new Scroller()
+  @StorageProp('layoutMetrics') ui: LayoutMetrics = new LayoutMetrics()
   @StorageLink('themeBrandPrimary') brandPrimary: string = ''
-  @StorageLink('themeButtonSecondaryBg') buttonSecondaryBg: string = ''
   @StorageLink('themeComponentBackground') componentBackground: string = ''
   @StorageLink('themeFontPrimary') fontPrimary: string = ''
   @StorageLink('themeFontSecondary') fontSecondary: string = ''
@@ -23,6 +55,7 @@ export struct CloudSyncDialog {
   @StorageLink('themeInputBackground') inputBackground: string = ''
 
   onRequestClose: () => void = () => {}
+  registerLeave: (handler: ((back: boolean, leave: () => void) => void) | null) => void = () => {}
   /** Fired after a sync changed local data so the workspace can reload. */
   onRestored: () => void = () => {}
 
@@ -30,69 +63,91 @@ export struct CloudSyncDialog {
   @State user: string = ''
   @State appPassword: string = ''
   @State remoteDir: string = ''
+  @State savedWebDav: WebDavFields | undefined = undefined
   @State busyKind: string = ''
   @State busyStage: string = ''
   @State statusText: string = ''
   @State isError: boolean = false
   @State pendingAction: string = ''
-  @State cloudUsageText: string = ''
   @State restoreLines: string[] = []
   @State resettingCloud: boolean = false
   @State provider: string = 'webdav'
-  /** A password stored in preferences is never echoed back into the field. */
-  /** True once a sync/test against the configured server has succeeded. */
   @State cloudConnected: boolean = false
-  /** Cloud change-probe cadence in minutes (15/30/60). */
   /** Conflict strategy: 'ask' | 'local' | 'cloud'. */
   @State conflictStrategy: string = 'ask'
   /** The system cloud-space sync switch for Citeora is off on this device:
    * remote data cannot arrive, so show guidance instead of "cloud empty". */
   @State huaweiSwitchOff: boolean = false
   private conflictChoices: Array<string[]> = [
+    ['ask', 'cloud_conflict_ask'],
     ['local', 'cloud_conflict_local'],
-    ['cloud', 'cloud_conflict_cloud'],
-    ['ask', 'cloud_conflict_ask']
+    ['cloud', 'cloud_conflict_cloud']
   ]
 
   aboutToAppear(): void {
+    this.active = true
     this.provider = PreferencesUtil.getCloudProvider()
+    this.loadTarget()
+    if (this.embedded) {
+      this.registerLeave((back: boolean, proceed: () => void): void => {
+        // Back pops an account or history page first. Section changes and
+        // explicit settings closes must guard the same unsaved WebDAV fields.
+        this.leave(!back || !this.panel, proceed)
+      })
+    }
+  }
+
+  aboutToDisappear(): void {
+    this.active = false
+    if (this.embedded) this.registerLeave(null)
+    AppStorage.setOrCreate<boolean>('cloudEditing', false)
+    this.usageRequest++
+  }
+
+  private loadTarget(): void {
+    this.usageRequest++
     this.server = PreferencesUtil.getCloudServer()
     this.user = PreferencesUtil.getCloudUser()
-    this.appPassword = PreferencesUtil.getCloudAppPassword()
     this.remoteDir = PreferencesUtil.getCloudRemoteDir()
+    // Saving a draft may leave all three input values unchanged. Publish
+    // the new baseline too, so the badge and sync controls update immediately.
+    this.savedWebDav = { server: this.server, user: this.user, remoteDir: this.remoteDir }
+    this.restoreLines = []
+    this.appPassword = ''
+    this.hasPassword = this.provider === 'webdav' && PreferencesUtil.getCloudAppPassword().length > 0
+    this.pendingAction = ''
+    this.isError = false
+    this.statusText = ''
+    this.huaweiSwitchOff = this.provider === 'huawei' && CloudSyncService.isHuaweiSyncSwitchBlocked()
+    this.autoSync = PreferencesUtil.getCloudAutoSyncEnabled()
     this.conflictStrategy = PreferencesUtil.getCloudConflictStrategy()
-    // 已连接 = 完成过测试并连接（持久标记），或有过一次成功同步
-    if (!this.cloudConnected) {
-      this.cloudConnected = PreferencesUtil.getCloudConnectedFlag() ||
-        PreferencesUtil.getCloudLastSuccessAt() > 0
-    }
     this.refreshLastSyncLine()
-    // Logged in = credentials are configured. A failed server attempt (the
-    // 409 throttle window, offline) must not kick the user back to the
-    // setup screen after every app restart.
-    if (!this.cloudConnected && this.configFilled()) {
-      this.cloudConnected = true
+  }
+
+  private syncChanged(): void {
+    if (this.task.started && !this.task.ended && this.pendingAction === 'download') {
+      this.pendingAction = ''
+      this.statusText = ''
     }
-    if (this.cloudConnected) {
-      this.loadCloudUsage()
+    if (this.task.ended && this.task.target === PreferencesUtil.cloudTargetPrefix()) {
+      this.huaweiSwitchOff = this.provider === 'huawei' && CloudSyncService.isHuaweiSyncSwitchBlocked()
+      if (!this.busyKind && !this.pendingAction) {
+        this.setStatus(this.task.message, !this.task.success && !this.task.deferred)
+      }
+      this.refreshLastSyncLine()
+      if (this.panel === 'advanced') this.loadCloudUsage()
     }
   }
 
   private refreshLastSyncLine(): void {
     const at: number = PreferencesUtil.getCloudLastSuccessAt()
-    if (at > 0) {
-      this.cloudConnected = true
-    }
-    // NOTE: a zero timestamp must never flip the dialog back to the setup
-    // screen here — restore-pending waits legitimately have no sync time.
-    if (at <= 0) {
-      return
-    }
-    const device: string = PreferencesUtil.getCloudLastSuccessDevice()
-    const when: string = new Date(at).toLocaleString()
-    this.statusText = this.tr('cloud_last_sync') + ' ' +
-      (device.length > 0 ? device + ' · ' : '') + when
-    this.isError = false
+    this.lastSync = at > 0 ? new Date(at).toLocaleString() : ''
+    this.cloudConnected = this.configFilled() && PreferencesUtil.getCloudConnectedFlag()
+    this.history = PreferencesUtil.getCloudActivityLog()
+  }
+
+  private label(res: Resource): string {
+    return I18nUtil.getString(this.getUIContext().getHostContext() as Context, res.id)
   }
 
   private tr(name: string): string {
@@ -205,16 +260,39 @@ export struct CloudSyncDialog {
   private configFilled(): boolean {
     if (this.provider === 'huawei') return true
     return this.server.trim().length > 0 && this.user.trim().length > 0 &&
-      this.appPassword.trim().length > 0 &&
+      ((this.hasPassword && !this.accountChanged()) || this.appPassword.trim().length > 0) &&
       this.remoteDir.trim().length > 0
   }
 
+  private accountChanged(): boolean {
+    return this.server.trim().replace(/\/+$/, '') !== PreferencesUtil.getCloudServer().trim().replace(/\/+$/, '') ||
+      this.user.trim() !== PreferencesUtil.getCloudUser().trim()
+  }
+
   private saveConfig(): void {
-    if (this.provider !== 'webdav') return
+    if (this.provider !== 'webdav' || PreferencesUtil.getCloudProvider() !== this.provider ||
+      CloudSyncService.isSyncInProgress() || !this.configFilled()) return
+    const previousTarget: string = PreferencesUtil.cloudTargetPrefix()
+    const replacement = this.appPassword.trim()
+    // Commit only from Save. Invalidate the shared WebDAV password first
+    // so even an interrupted account switch cannot reuse it on a new host.
+    if (this.accountChanged()) {
+      PreferencesUtil.setCloudAppPassword('')
+    }
     PreferencesUtil.setCloudServer(this.server.trim())
     PreferencesUtil.setCloudUser(this.user.trim())
-    PreferencesUtil.setCloudAppPassword(this.appPassword.trim())
     PreferencesUtil.setCloudRemoteDir(this.remoteDir.trim())
+    if (replacement.length > 0) {
+      PreferencesUtil.setCloudAppPassword(replacement)
+      PreferencesUtil.setCloudConnectedFlag(false)
+    }
+    if (previousTarget !== PreferencesUtil.cloudTargetPrefix()) {
+      CloudSyncService.cancelDeferredPullRetry()
+      if (this.task.ended) CloudSyncService.clearTaskReport()
+      const version = AppStorage.get<number>('cloudAutoPolicyVersion') ?? 0
+      AppStorage.setOrCreate<number>('cloudAutoPolicyVersion', version + 1)
+    }
+    this.loadTarget()
   }
 
   private selectProvider(provider: string): void {
@@ -224,23 +302,17 @@ export struct CloudSyncDialog {
       this.setStatus(this.tr('cloud_sync_busy'), true)
       return
     }
-    if (this.provider === 'webdav') this.saveConfig()
+    if (this.task.ended) CloudSyncService.clearTaskReport()
     PreferencesUtil.setCloudProvider(provider)
     // A Huawei deferred-pull retry ladder must not keep firing against a
     // provider it was never scheduled for.
     CloudSyncService.cancelDeferredPullRetry()
-    // The new provider starts from the setup screen: it must pass
-    // 测试并连接 before the connected UI applies to it.
-    this.cloudConnected = false
-    PreferencesUtil.setCloudConnectedFlag(false)
     this.provider = provider
-    this.pendingAction = ''
-    this.statusText = ''
-    this.isError = false
-    this.huaweiSwitchOff = false
-    this.refreshLastSyncLine()
-    const version: number = AppStorage.get<number>('cloudSyncDataVersion') ?? 0
-    AppStorage.setOrCreate<number>('cloudSyncDataVersion', version + 1)
+    this.panel = ''
+    AppStorage.setOrCreate<boolean>('cloudEditing', false)
+    this.loadTarget()
+    const version: number = AppStorage.get<number>('cloudAutoPolicyVersion') ?? 0
+    AppStorage.setOrCreate<number>('cloudAutoPolicyVersion', version + 1)
   }
 
 
@@ -271,17 +343,6 @@ export struct CloudSyncDialog {
     }
   }
 
-  /** Re-run the switch probe: the first 22400001 may have been a warm-up. */
-  private async retrySwitchDetection(): Promise<void> {
-    if (this.busyKind.length > 0) return
-    await CloudSyncService.syncProviderTransport()
-    this.huaweiSwitchOff = this.provider === 'huawei' &&
-      CloudSyncService.isHuaweiSyncSwitchBlocked()
-    if (!this.huaweiSwitchOff) {
-      this.setStatus(this.tr('cloud_test_ok_empty'), false)
-    }
-  }
-
   @Builder
   private huaweiSwitchBanner() {
     Column({ space: 6 }) {
@@ -290,7 +351,7 @@ export struct CloudSyncDialog {
           .fontSize(14)
           .fontColor([this.fontError])
         Text(this.tr('cloud_switch_off_title'))
-          .fontSize(12)
+          .fontSize(this.ui.caption)
           .fontWeight(FontWeight.Medium)
           .fontColor(this.fontError)
           .layoutWeight(1)
@@ -298,13 +359,12 @@ export struct CloudSyncDialog {
       .width('100%')
 
       Text(this.tr('cloud_switch_off_body'))
-        .fontSize(11)
+        .fontSize(this.ui.caption)
         .fontColor(this.fontSecondary)
-        .lineHeight(16)
         .width('100%')
 
       Text(this.tr('cloud_switch_off_open'))
-        .fontSize(12)
+        .fontSize(this.ui.caption)
         .fontWeight(FontWeight.Medium)
         .fontColor(this.onBrandColor())
         .textAlign(TextAlign.Center)
@@ -317,15 +377,15 @@ export struct CloudSyncDialog {
           if (this.busyKind.length === 0) this.openCloudSpaceSettings()
         })
 
-      Text(this.tr('cloud_switch_off_retry'))
-        .fontSize(11)
+      Text($r('app.string.cloud_switch_off_retry'))
+        .fontSize(this.ui.caption)
         .fontColor(this.brandColor())
         .textAlign(TextAlign.Center)
         .width('100%')
         .padding({ top: 6 })
         .opacity(this.busyKind.length === 0 ? 1.0 : 0.4)
         .onClick(() => {
-          this.retrySwitchDetection()
+          this.runTest()
         })
     }
     .width('100%')
@@ -343,57 +403,58 @@ export struct CloudSyncDialog {
   }
 
   private async loadCloudUsage(): Promise<void> {
-    const context: common.UIAbilityContext | undefined =
-      AppStorage.get<common.UIAbilityContext>('abilityContext') ?? undefined
-    if (!context) return
+    const context = AppStorage.get<common.UIAbilityContext>('abilityContext')
+    if (!this.active || !context || this.panel !== 'advanced') return
+    const request = ++this.usageRequest
+    const target = PreferencesUtil.cloudTargetPrefix()
     try {
       const s: RestoreStatusInfo = await CloudSyncService.getRestoreStatus(context)
+      if (request !== this.usageRequest || target !== PreferencesUtil.cloudTargetPrefix()) return
       const lines: string[] = []
-      // Metadata-only sync: only the archive matters. The legacy per-item PDF
-      // channels (mirror tree, object copies, PDF pull counter) are gone, so
-      // reporting them would only mislead.
-      lines.push(`① 云端文件下发：${s.deliveredFiles} 个 · ${this.formatBytes(s.deliveredBytes)}` +
-        (s.deliveredFiles === 0 ?
-          '（华为云空间尚未开始下发；若长时间无变化，请在 系统设置→华为账号→云空间→应用数据 中开启 Citeora 的同步开关）' : ''))
-      lines.push(`② 元数据归档：${s.archiveReady ? '已到位 ✓' : '等待系统下发…'}`)
-      if (s.archiveReady) {
-        lines.push(`③ 文献导入：${s.localItems} 篇`)
-      } else {
-        lines.push(`③ 文献导入：归档到位后自动导入`)
+      if (this.provider === 'huawei') {
+        lines.push(this.label($r('app.string.cloud_ui_delivered')) + ' · ' + s.deliveredFiles.toString() + ' · ' +
+          (s.deliveredBytes > 0 ? this.formatBytes(s.deliveredBytes) : '0 B'))
+        lines.push(this.label($r('app.string.cloud_ui_archive')) + ' · ' +
+          this.label(s.archiveReady ? $r('app.string.transfer_ui_complete') : $r('app.string.transfer_ui_waiting')))
       }
-      // PDF coverage: how many imported items have their PDF on this device.
-      const withPdf: number = Math.max(0, s.localItems - s.itemsWithoutPdf)
-      if (s.itemsWithoutPdf > 0) {
-        lines.push(`④ 本地 PDF：${withPdf}/${s.localItems} 篇（剩余 ${s.itemsWithoutPdf} 篇，点“立即同步”继续拉取，每次最多 500 篇）`)
-      } else if (s.localItems > 0) {
-        lines.push(`④ 本地 PDF：${s.localItems}/${s.localItems} 篇 全部就绪 ✓`)
-      }
+      lines.push(this.label($r('app.string.transfer_ui_items')) + ' · ' + s.localItems.toString())
+      lines.push(this.label($r('app.string.cloud_ui_local_pdf')) + ' · ' +
+        Math.max(0, s.localItems - s.itemsWithoutPdf).toString() + ' / ' + s.localItems.toString())
       this.restoreLines = lines
-      this.cloudUsageText = ''
     } catch (_e) {
-      this.restoreLines = []
+      if (request === this.usageRequest) this.restoreLines = [this.label($r('app.string.cloud_ui_stats_error'))]
     }
   }
 
   private confirmResetCloud(): void {
-    try {
-      this.getUIContext().showAlertDialog({
-        title: '重置云端数据？',
-        message: '将清空应用云空间中的全部文件（含重复副本），然后用当前文库重新上传一份干净数据。本地文献与 PDF 不受影响。',
-        primaryButton: { value: '取消', action: () => {} },
-        secondaryButton: {
-          value: '重置',
-          action: () => {
+    if (this.busyKind.length > 0 || CloudSyncService.isSyncInProgress()) return
+    const target: string = PreferencesUtil.cloudTargetPrefix()
+    const provider = this.provider
+    if (provider !== PreferencesUtil.getCloudProvider()) return
+    const hw = provider === 'huawei'
+    this.getUIContext().showAlertDialog({
+      title: hw ? $r('app.string.cloud_reset_cloud') : $r('app.string.cloud_ui_dav_reset'),
+      message: hw ? $r('app.string.cloud_ui_hw_hint') : $r('app.string.cloud_ui_dav_hint'),
+      primaryButton: { value: $r('app.string.btn_cancel'), action: () => {} },
+      secondaryButton: {
+        value: hw ? $r('app.string.cloud_ui_reset_action') : $r('app.string.cloud_ui_confirm_dav'),
+        action: () => {
+          if (this.active && provider === this.provider && target === PreferencesUtil.cloudTargetPrefix()) {
             this.runResetCloud()
           }
         }
-      })
-    } catch (_e) {
-    }
+      }
+    })
   }
 
   private async runResetCloud(): Promise<void> {
     if (this.resettingCloud || this.busyKind.length > 0) return
+    if (CloudSyncService.isSyncInProgress()) {
+      this.setStatus(this.tr('cloud_sync_busy'), true)
+      return
+    }
+    this.busyKind = 'resetting'
+    this.pendingAction = ''
     this.resettingCloud = true
     this.statusText = ''
     try {
@@ -409,12 +470,10 @@ export struct CloudSyncDialog {
       await CloudSyncService.resetCloudData(context, (stage: string): void => {
         this.busyStage = stage
       })
-      this.resettingCloud = false
-      // Block auto-sync for 5 minutes so the daemon can finish processing
-      // the deletions; the user manually taps "立即同步" when ready.
-      PreferencesUtil.setCloudPullBlockedUntil(Date.now() + 5 * 60 * 1000)
-      PreferencesUtil.setCloudPushBlockedUntil(Date.now() + 5 * 60 * 1000)
-      this.setStatus('云端已重置，可手动点击"立即同步"上传干净数据', false)
+      this.setStatus(this.label(this.provider === 'huawei' ? $r('app.string.cloud_ui_hw_done') :
+        $r('app.string.cloud_ui_reset_done')), false)
+      this.refreshLastSyncLine()
+      this.loadCloudUsage()
     } catch (e) {
       this.setStatus(this.tr('cloud_action_failed') + ' ' + (e as Error).message, true)
     } finally {
@@ -431,14 +490,17 @@ export struct CloudSyncDialog {
 
 
   private async runTest(): Promise<void> {
-    if (this.busyKind.length > 0) {
+    if (this.busyKind.length > 0 || this.provider !== PreferencesUtil.getCloudProvider()) return
+    if (CloudSyncService.isSyncInProgress()) {
+      this.setStatus(this.tr('cloud_sync_busy'), true)
       return
     }
     if (!this.configFilled()) {
       this.setStatus(this.tr('cloud_fill_all'), true)
       return
     }
-    this.saveConfig()
+    if (this.panel === 'account' || this.panel === 'location') this.saveConfig()
+    const target = PreferencesUtil.cloudTargetPrefix()
     this.busyKind = 'testing'
     this.pendingAction = ''
     try {
@@ -446,44 +508,42 @@ export struct CloudSyncDialog {
         AppStorage.get<common.UIAbilityContext>('abilityContext') ?? undefined
       if (context) {
         await CloudSyncService.syncProviderTransport()
+        if (!this.active || target !== PreferencesUtil.cloudTargetPrefix()) return
         // Auto-create the remote folder so first-run test also prepares it.
         await CloudSyncService.ensureRemoteFolder(context)
+        if (!this.active || target !== PreferencesUtil.cloudTargetPrefix()) return
       }
       const result: CloudSyncResult = await CloudSyncService.probeCloudLibrary()
-      if (!result.success) {
-        this.setStatus(this.tr('cloud_test_failed') + result.message, true)
-        // Transient failures (409 throttle, offline) keep the logged-in card;
-        // only an explicit credentials rejection drops back to setup.
-        if (result.message.indexOf('401') >= 0) {
-          this.cloudConnected = false
-        }
-        if (result.message.indexOf('409') >= 0) {
-          // The provider is throttling this device: pause automatic sync for
-          // a few minutes instead of hammering it and extending the block.
-          const until: number = Date.now() + 10 * 60 * 1000
-          PreferencesUtil.setCloudPullBlockedUntil(until)
-          PreferencesUtil.setCloudPushBlockedUntil(until)
-        }
-      } else if (!result.cloudHasArchive) {
-        this.cloudConnected = true;
-        PreferencesUtil.setCloudConnectedFlag(true);
-        // On Huawei an empty probe can mean the sync switch is off: surface
-        // that instead of the misleading "cloud is empty".
-        this.huaweiSwitchOff = this.provider === 'huawei' &&
-          CloudSyncService.isHuaweiSyncSwitchBlocked()
-        if (this.huaweiSwitchOff) {
-          this.setStatus(this.tr('cloud_switch_off_title'), true)
-        } else {
-          this.setStatus(this.tr('cloud_test_ok_empty'), false)
-        }
+      if (!this.active || target !== PreferencesUtil.cloudTargetPrefix()) return
+      if (!result.success) throw new Error(result.message)
+      if (this.provider === 'huawei' && CloudSyncService.isHuaweiSyncSwitchBlocked()) {
+        // A cached local mirror can still be readable while system sync is disabled.
+        this.huaweiSwitchOff = true
+        this.cloudConnected = false
+        PreferencesUtil.setCloudConnectedFlag(false)
+        this.setStatus(this.tr('cloud_switch_off_title'), true)
       } else {
         this.huaweiSwitchOff = false
-        this.setStatus(this.tr('cloud_test_ok'), false);
-        this.cloudConnected = true;
-        PreferencesUtil.setCloudConnectedFlag(true);
+        this.setStatus(this.tr(result.cloudHasArchive ? 'cloud_test_ok' : 'cloud_test_ok_empty'), false)
+        this.cloudConnected = true
+        PreferencesUtil.setCloudConnectedFlag(true)
       }
     } catch (e) {
-      this.setStatus(this.tr('cloud_test_failed') + (e as Error).message, true)
+      if (!this.active || target !== PreferencesUtil.cloudTargetPrefix()) return
+      const message: string = (e as Error).message ?? ''
+      this.setStatus(this.tr('cloud_test_failed') + message, true)
+      // Folder creation throws, whereas archive probes return failures.
+      // Prefer an explicit HTTP status over digits in the folder name.
+      const http = /HTTP\s+(\d{3})\b/i.exec(message)
+      const status: string = http ? http[1] : message
+      if (status === '401' || /[（(]401[）)]/.test(status)) {
+        this.cloudConnected = false
+        PreferencesUtil.setCloudConnectedFlag(false)
+      } else if (status === '409' || /[（(]409[）)]/.test(status)) {
+        const until: number = Date.now() + 10 * 60 * 1000
+        PreferencesUtil.setCloudPullBlockedUntil(until)
+        PreferencesUtil.setCloudPushBlockedUntil(until)
+      }
     } finally {
       this.busyKind = ''
     }
@@ -497,16 +557,21 @@ export struct CloudSyncDialog {
       this.setStatus(this.tr('cloud_fill_all'), true)
       return
     }
-    this.saveConfig()
     // An app-start auto sync may still hold the sync lock (the Huawei pull
     // alone can wait minutes for lazy materialization). The user's explicit
     // request must not bounce off with "sync in progress" — queue behind the
     // running pass and start right after it finishes.
     let waitedMs: number = 0
+    const queuedTarget = CloudSyncService.isSyncInProgress() ? PreferencesUtil.cloudTargetPrefix() : ''
     while (CloudSyncService.isSyncInProgress() && waitedMs < 10 * 60 * 1000) {
       this.busyKind = 'syncing'
-      this.busyStage = '自动同步进行中，完成后自动开始本次同步…'
+      this.busyStage = this.label($r('app.string.cloud_ui_queued'))
       await new Promise<void>((resolve: () => void) => setTimeout(resolve, 1000))
+      if (!this.active || queuedTarget !== PreferencesUtil.cloudTargetPrefix()) {
+        this.busyKind = ''
+        this.busyStage = ''
+        return
+      }
       waitedMs += 1000
     }
     this.pendingAction = ''
@@ -536,13 +601,12 @@ export struct CloudSyncDialog {
         CloudSyncService.cancelDeferredPullRetry()
       }
       if (result.deferred) {
-        // The deferred message explains the retry plan; show it verbatim
-        // even when this pass restored PDFs (changed=true) — "upload done"
-        // would be factually wrong, the push was skipped.
-        this.huaweiSwitchOff = false
+        // A deferred pass may have staged data but has no final receipt.
+        this.huaweiSwitchOff = this.provider === 'huawei' && CloudSyncService.isHuaweiSyncSwitchBlocked()
         this.setStatus(result.message, false)
         this.showToast(result.message)
         this.refreshLastSyncLine()
+        if (result.changed) this.onRestored()
       } else if (result.success && !result.changed) {
         this.huaweiSwitchOff = this.provider === 'huawei' &&
           CloudSyncService.isHuaweiSyncSwitchBlocked()
@@ -559,14 +623,20 @@ export struct CloudSyncDialog {
         this.refreshLastSyncLine()
       } else if (result.success) {
         this.huaweiSwitchOff = false
-        this.setStatus(this.tr('cloud_done_upload'), false)
+        const summary = result.downloadRequests > 0 ? result.message : this.tr('cloud_done_upload')
+        this.setStatus(summary, false)
         this.refreshLastSyncLine()
-        this.showToast(this.tr('cloud_done_upload'))
+        this.showToast(summary)
         this.onRestored()
       } else {
-        this.setStatus(this.tr('cloud_action_failed') + ' ' + result.message, true)
-        this.showToast(this.tr('cloud_action_failed') + ' ' + result.message)
+        if (result.changed) this.onRestored()
+        const failure = this.task.fileSyncFailure && this.task.target === PreferencesUtil.cloudTargetPrefix() &&
+          this.task.message === result.message ? result.message : this.tr('cloud_action_failed') + ' ' + result.message
+        this.setStatus(failure, true)
+        this.showToast(failure)
       }
+    } catch (e) {
+      this.setStatus(this.tr('cloud_action_failed') + ' ' + (e as Error).message, true)
     } finally {
       this.busyKind = ''
       this.busyStage = ''
@@ -575,18 +645,20 @@ export struct CloudSyncDialog {
   }
 
   private async runDownload(): Promise<void> {
-    if (this.busyKind.length > 0) {
+    if (this.busyKind.length > 0 || CloudSyncService.isSyncInProgress()) {
       return
     }
     if (!this.configFilled()) {
       this.setStatus(this.tr('cloud_fill_all'), true)
       return
     }
-    this.saveConfig()
     if (this.pendingAction !== 'download') {
       this.busyKind = 'testing'
+      const target: string = PreferencesUtil.cloudTargetPrefix()
       try {
         const result: CloudSyncResult = await CloudSyncService.probeCloudLibrary()
+        if (!this.active || this.panel !== 'advanced' || target !== PreferencesUtil.cloudTargetPrefix() ||
+          CloudSyncService.isSyncInProgress()) return
         if (result.success && result.cloudHasArchive) {
           this.pendingAction = 'download'
           this.setStatus(this.tr('cloud_confirm_restore'), false)
@@ -596,6 +668,9 @@ export struct CloudSyncDialog {
         this.setStatus(result.success ? this.tr('cloud_no_remote') :
           this.tr('cloud_test_failed') + result.message, true)
         this.busyKind = ''
+        return
+      } catch (error) {
+        this.setStatus(this.tr('cloud_test_failed') + (error as Error).message, true)
         return
       } finally {
         this.busyKind = this.busyKind === 'testing' ? '' : this.busyKind
@@ -628,8 +703,11 @@ export struct CloudSyncDialog {
             this.tr('cloud_up_to_date'), false)
         }
       } else {
+        if (result.changed) this.onRestored()
         this.setStatus(this.tr('cloud_action_failed') + ' ' + result.message, true)
       }
+    } catch (e) {
+      this.setStatus(this.tr('cloud_action_failed') + ' ' + (e as Error).message, true)
     } finally {
       this.busyKind = ''
       this.busyStage = ''
@@ -637,25 +715,27 @@ export struct CloudSyncDialog {
   }
 
   @Builder
-  private configField(label: ResourceStr, value: string, isPassword: boolean,
+  private configField(label: ResourceStr, value: () => string, accountField: boolean,
     onChange: (v: string) => void) {
     Text(label)
-      .fontSize(12)
+      .fontSize(this.ui.caption)
       .fontColor(this.fontTertiary)
       .width('100%')
       .margin({ bottom: 4 })
     TextInput({
-      text: value,
+      text: value(),
     })
-      .fontSize(13)
+      .fontSize(this.ui.secondary)
       .width('100%')
       .margin({ bottom: 12 })
-      .type(isPassword ? InputType.Password : InputType.Normal)
+      .type(InputType.Normal)
+      .enabled(!this.busyKind && (!this.task.started || !!this.task.ended))
       .onChange((v: string) => {
         onChange(v)
-        // Persist as the user types so closing the dialog without tapping an
-        // action can never lose the entered credentials again.
-        this.saveConfig()
+        // Password drafts belong to the exact account the user typed them for.
+        if (accountField) this.appPassword = ''
+        this.statusText = ''
+        this.isError = false
       })
   }
 
@@ -673,39 +753,15 @@ export struct CloudSyncDialog {
     return this.fontOnBrand.length > 0 ? this.fontOnBrand : '#ffffff'
   }
 
-  private buttonBgColor(): string {
-    return this.buttonSecondaryBg.length > 0 ? this.buttonSecondaryBg : '#eef1f5'
-  }
-
-  @Builder
-  private providerMenuBuilder() {
-    Menu() {
-      MenuItem({
-        content: (this.provider === 'webdav' ? '✓  ' : '') +
-          this.tr('cloud_provider_webdav')
-      })
-        .onClick(() => {
-          this.selectProvider('webdav')
-        })
-      MenuItem({
-        content: (this.provider === 'huawei' ? '✓  ' : '') +
-          this.tr('cloud_provider_huawei')
-      })
-        .onClick(() => {
-          this.selectProvider('huawei')
-        })
-    }
-  }
-
   @Builder
   private huaweiInfoRow(label: ResourceStr, value: ResourceStr) {
     Row({ space: 12 }) {
       Text(label)
-        .fontSize(12)
+        .fontSize(this.ui.caption)
         .fontColor(this.fontSecondary)
         .layoutWeight(1)
       Text(value)
-        .fontSize(12)
+        .fontSize(this.ui.caption)
         .fontColor(this.primaryTextColor())
         .textAlign(TextAlign.End)
     }
@@ -721,7 +777,6 @@ export struct CloudSyncDialog {
       this.setStatus(this.tr('cloud_fill_all'), true)
       return
     }
-    this.saveConfig()
     this.pendingAction = ''
     this.busyKind = 'mirror'
     try {
@@ -740,430 +795,877 @@ export struct CloudSyncDialog {
       } else {
         this.setStatus(this.tr('cloud_action_failed') + ' ' + result.message, true)
       }
+    } catch (e) {
+      this.setStatus(this.tr('cloud_action_failed') + ' ' + (e as Error).message, true)
     } finally {
       this.busyKind = ''
       this.busyStage = ''
     }
   }
 
-  build() {
-    Column() {
-      // Header
-      Row() {
-        Text($r('app.string.cloud_sync_title'))
-          .fontSize(16)
-          .fontWeight(FontWeight.Bold)
-          .fontColor(this.fontPrimary)
-          .layoutWeight(1)
-        Text('×')
-          .fontSize(18)
-          .fontColor(this.fontSecondary)
-          .padding({ left: 10, right: 4 })
-          .onClick(() => {
-            this.saveConfig()
-            this.onRequestClose()
-          })
-      }
-      .width('100%')
-      .margin({ bottom: 10 })
-
-      Scroll() {
-        Column() {
-          if (this.cloudConnected) {
-            this.connectedCard()
-            if (this.provider === 'webdav') {
-              // Keep the remote folder visible and editable while logged in:
-              // it is saved on every change and auto-created on the next sync.
-              this.configField($r('app.string.cloud_remote_dir'), this.remoteDir, false,
-                (v: string) => { this.remoteDir = v })
-            } else {
-              // Huawei: the sync location is fixed inside the system app
-              // cloud space, so show it as read-only info instead of a field.
-              Column() {
-                this.huaweiInfoRow($r('app.string.cloud_huawei_account'),
-                  $r('app.string.cloud_huawei_system_account'))
-                Divider().color(this.dividerColor)
-                this.huaweiInfoRow($r('app.string.cloud_huawei_location'),
-                  $r('app.string.cloud_huawei_private_space'))
-              }
-              .width('100%')
-              .padding({ left: 12, right: 12, top: 4, bottom: 4 })
-              .backgroundColor(this.inputBackground)
-              .borderRadius(8)
-              .margin({ bottom: 14 })
-            }
-            if (this.provider === 'huawei' && this.huaweiSwitchOff) {
-              this.huaweiSwitchBanner()
-            }
-            this.conflictSection()
-            this.syncActionSection()
-          } else {
-            this.configSection()
-          }
-
-          if (this.busyKind.length > 0) {
-            Row({ space: 8 }) {
-              LoadingProgress()
-                .width(16)
-                .height(16)
-                .color(this.brandPrimary)
-              Text(this.busyStage.length > 0 ? this.busyStage :
-                (this.statusText.length > 0 ? this.statusText : '…'))
-                .fontSize(12)
-                .fontColor(this.fontSecondary)
-            }
-            .width('100%')
-            .margin({ top: 8 })
-          } else if (this.statusText.length > 0) {
-            Text(this.statusText)
-              .fontSize(12)
-              .fontColor(this.isError ? this.fontError : this.fontSecondary)
-              .width('100%')
-              .margin({ top: 8 })
-          }
-        }
-        .width('100%')
-        .alignItems(HorizontalAlign.Start)
-      }
-      .width('100%')
-      .constraintSize({ maxHeight: 520 })
-      .align(Alignment.TopStart)
-      .scrollBar(BarState.Auto)
-    }
-    .width('100%')
-    .padding(16)
-    .backgroundColor(this.componentBackground)
+  private wide(): boolean {
+    return this.embedded ? this.paneWidth >= 672 : this.windowWidth >= 760
   }
 
-  @Builder
-  private connectedCard() {
-    Row({ space: 10 }) {
-      Column()
-        .width(10)
-        .height(10)
-        .borderRadius(5)
-        .backgroundColor('#34c759')
-        .margin({ left: 2 })
-      Column({ space: 2 }) {
-        Text(this.accountTitle())
-          .fontSize(14)
-          .fontWeight(FontWeight.Medium)
-          .fontColor(this.fontPrimary)
-          .maxLines(1)
-          .textOverflow({ overflow: TextOverflow.Ellipsis })
-        Text(this.connectedSubtitle())
-          .fontSize(11)
-          .fontColor(this.fontTertiary)
-          .maxLines(1)
+  private stackedProfile(): boolean {
+    return !this.embedded && this.wide()
+  }
+
+  private cards(): boolean {
+    return this.embedded && (this.ui.desktop || !this.parentBack || this.wide())
+  }
+
+  private inlineAccount(): boolean {
+    return this.cards() && this.panel === 'account'
+  }
+
+  private roomy(): boolean {
+    return this.paneWidth >= (this.ui.body > 15 ? 576 : 520)
+  }
+
+  private toggleAccount(): void {
+    this.openPanel('account')
+  }
+
+  private openPanel(page: string): void {
+    if (!this.active || this.confirmingDiscard || (this.cards() && this.busyKind)) return
+    // A directory-only editor cannot complete first-time WebDAV setup.
+    const setup = page === 'location' && this.provider === 'webdav' && this.panel !== 'location' &&
+      (!this.hasPassword || !this.configFilled())
+    if (setup && this.panel === 'account') {
+      this.scroller.scrollEdge(Edge.Top)
+      return
+    }
+    const next = setup ? 'account' : this.cards() && this.panel === page ? '' : page
+    const change = (): void => {
+      this.navigate(next, this.cards() && next !== 'account')
+    }
+    if (this.hasDraft()) this.leave(true, change)
+    else change()
+  }
+
+  private changeService(provider: string): void {
+    if (!this.active || this.busyKind || this.confirmingDiscard || provider === this.provider ||
+      (provider !== 'huawei' && provider !== 'webdav')) return
+    const change = (): void => {
+      this.selectProvider(provider)
+      if (this.provider === provider && this.cards() && provider === 'webdav' && !this.configFilled()) {
+        this.navigate('account')
       }
-      .layoutWeight(1)
-      .alignItems(HorizontalAlign.Start)
-      Text($r('app.string.cloud_logout'))
-        .fontSize(11)
-        .fontColor(this.fontError)
-        .padding({ left: 10, right: 10, top: 5, bottom: 5 })
-        .borderRadius(6)
-        .border({ width: 1, color: this.fontError })
-        .opacity(this.busyKind.length === 0 ? 1.0 : 0.4)
-        .onClick(() => {
-          this.logout()
+    }
+    // The switch is visible while editing. Use the same draft guard as
+    // Settings navigation, including the option to save and test first.
+    if (this.hasDraft()) this.leave(true, change)
+    else change()
+  }
+
+  private optionHeight(): number {
+    if (!this.embedded) return Math.max(44, this.ui.control + 6)
+    return this.wide() ? 55 : Math.max(44, this.ui.control)
+  }
+
+  private title(): Resource {
+    if (this.panel === 'account') return $r('app.string.cloud_ui_account')
+    if (this.panel === 'location') return $r('app.string.cloud_ui_location')
+    if (this.panel === 'history') return $r('app.string.cloud_ui_history')
+    if (this.panel === 'conflict') return $r('app.string.cloud_ui_conflict')
+    if (this.panel === 'advanced') return $r('app.string.cloud_ui_advanced')
+    return $r('app.string.cloud_ui_title')
+  }
+
+  private handleCloudBack(): void {
+    if (!this.active || this.lastBack === this.backRequest) return
+    this.lastBack = this.backRequest
+    this.leave(!this.panel)
+  }
+
+  private hasDraft(): boolean {
+    if (this.provider !== 'webdav' || (this.panel !== 'account' && this.panel !== 'location')) return false
+    const saved = this.savedWebDav
+    return this.server.trim() !== (saved?.server ?? PreferencesUtil.getCloudServer()).trim() ||
+      this.user.trim() !== (saved?.user ?? PreferencesUtil.getCloudUser()).trim() ||
+      this.remoteDir.trim() !== (saved?.remoteDir ?? PreferencesUtil.getCloudRemoteDir()).trim() || !!this.appPassword
+  }
+
+  private async leave(close: boolean, proceed?: () => void): Promise<void> {
+    if (!this.active || this.confirmingDiscard) return
+    if (this.hasDraft()) {
+      const zh = PreferencesUtil.isAppLanguageZh()
+      this.confirmingDiscard = true
+      try {
+        const result = await this.getUIContext().getPromptAction().showDialog({
+          title: zh ? 'WebDAV 设置尚未保存' : 'Unsaved WebDAV settings',
+          message: zh ? '保存并测试会连接当前填写的服务器。' : 'Save and test connects to the server you entered.',
+          buttons: [
+            { text: zh ? '继续编辑' : 'Keep editing', color: this.brandPrimary },
+            { text: zh ? '放弃修改' : 'Discard', color: this.fontError },
+            { text: zh ? '保存并测试' : 'Save and test', color: this.brandPrimary }
+          ]
         })
-    }
-    .width('100%')
-    .padding(12)
-    .borderRadius(10)
-    .backgroundColor(this.inputBackground)
-    .border({ width: 1, color: this.dividerColor })
-    .margin({ bottom: 14 })
-  }
-
-  /** The connected card headline: the WebDAV account name, or the system
-   * Huawei ID description when the Huawei provider is active. */
-  private accountTitle(): string {
-    if (this.provider === 'huawei') {
-      const device: string = CloudSyncService.deviceName()
-      const account: string = this.tr('cloud_huawei_system_account')
-      return device.length > 0 ? device + ' · ' + account : account
-    }
-    return this.user
-  }
-
-  @Builder
-  private configSection() {
-    Text($r('app.string.cloud_provider_label'))
-      .fontSize(12)
-      .fontColor(this.fontTertiary)
-      .width('100%')
-      .margin({ bottom: 4 })
-
-    Row({ space: 8 }) {
-      Text(this.provider === 'huawei' ?
-        $r('app.string.cloud_provider_huawei') : $r('app.string.cloud_provider_webdav'))
-        .fontSize(14)
-        .fontWeight(FontWeight.Medium)
-        .fontColor(this.primaryTextColor())
-        .layoutWeight(1)
-      Text('⌄')
-        .fontSize(14)
-        .fontColor(this.fontSecondary)
-    }
-    .width('100%')
-    .padding({ left: 12, right: 12, top: 10, bottom: 10 })
-    .backgroundColor(this.inputBackground)
-    .border({ width: 1, color: this.dividerColor })
-    .borderRadius(8)
-    .margin({ bottom: 14 })
-    .opacity(this.busyKind.length === 0 ? 1.0 : 0.5)
-    .bindMenu(this.providerMenuBuilder)
-
-    if (this.provider === 'webdav') {
-      this.configField($r('app.string.cloud_server'), this.server, false,
-        (v: string) => { this.server = v })
-      this.configField($r('app.string.cloud_account'), this.user, false,
-        (v: string) => { this.user = v })
-      this.passwordField()
-      Text($r('app.string.cloud_password_hint'))
-        .fontSize(10)
-        .fontColor(this.fontTertiary)
-        .width('100%')
-        .margin({ bottom: 12 })
-      this.configField($r('app.string.cloud_remote_dir'), this.remoteDir, false,
-        (v: string) => { this.remoteDir = v })
-      Text($r('app.string.cloud_dir_hint'))
-        .fontSize(10)
-        .fontColor(this.fontTertiary)
-        .width('100%')
-        .margin({ bottom: 12 })
-    } else {
-      Column() {
-        this.huaweiInfoRow($r('app.string.cloud_huawei_account'),
-          $r('app.string.cloud_huawei_system_account'))
-        Divider().color(this.dividerColor)
-        this.huaweiInfoRow($r('app.string.cloud_huawei_location'),
-          $r('app.string.cloud_huawei_private_space'))
-      }
-      .width('100%')
-      .padding({ left: 12, right: 12, top: 4, bottom: 4 })
-      .backgroundColor(this.inputBackground)
-      .borderRadius(8)
-      .margin({ bottom: 8 })
-
-      Text($r('app.string.cloud_huawei_system_hint'))
-        .fontSize(10)
-        .fontColor(this.fontTertiary)
-        .lineHeight(16)
-        .width('100%')
-        .margin({ bottom: 10 })
-    }
-
-    // Primary action of the unconnected state: test + connect in one tap.
-    Text($r('app.string.cloud_test_and_connect'))
-      .fontSize(14)
-      .fontWeight(FontWeight.Medium)
-      .fontColor(this.busyKind === 'testing' ? this.onBrandColor() : this.onBrandColor())
-      .maxLines(1)
-      .textAlign(TextAlign.Center)
-      .width('100%')
-      .padding({ top: 11, bottom: 11 })
-      .borderRadius(8)
-      .backgroundColor(this.brandColor())
-      .opacity(this.busyKind.length === 0 ? 1.0 : 0.4)
-      .onClick(() => {
-        this.runTest()
-      })
-      .margin({ bottom: 12 })
-  }
-
-  @Builder
-  private passwordField() {
-    Text($r('app.string.cloud_app_password'))
-      .fontSize(12)
-      .fontColor(this.fontTertiary)
-      .width('100%')
-      .margin({ bottom: 4 })
-    Row() {
-      TextInput({
-        text: this.appPassword,
-      })
-        .fontSize(13)
-        .layoutWeight(1)
-        .type(InputType.Password)
-        .onChange((v: string) => {
-          this.appPassword = v
-          this.saveConfig()
-        })
-    }
-    .width('100%')
-    .backgroundColor(this.inputBackground)
-    .borderRadius(6)
-    .margin({ bottom: 12 })
-  }
-
-  @Builder
-  private conflictSection() {
-    Text($r('app.string.cloud_conflict_title'))
-      .fontSize(12)
-      .fontColor(this.fontTertiary)
-      .width('100%')
-      .margin({ bottom: 6 })
-    Row({ space: 8 }) {
-      ForEach(this.conflictChoices, (choice: Array<string>) => {
-        Text(this.tr(choice[1]))
-          .fontSize(11)
-          .fontColor(this.conflictStrategy === choice[0] ?
-            this.onBrandColor() : this.fontSecondary)
-          .backgroundColor(this.conflictStrategy === choice[0] ?
-            this.brandColor() : this.inputBackground)
-          .borderRadius(6)
-          .padding({ left: 10, right: 10, top: 5, bottom: 5 })
-          .onClick(() => {
-            this.conflictStrategy = choice[0]
-            PreferencesUtil.setCloudConflictStrategy(choice[0])
-          })
-      }, (choice: Array<string>) => choice[0])
-    }
-    .width('100%')
-    .margin({ bottom: 14 })
-  }
-
-  @Builder
-  private syncActionSection() {
-    Text(this.busyKind === 'syncing' ?
-      this.tr('cloud_sync_busy') : $r('app.string.cloud_upload'))
-      .fontSize(14)
-      .fontWeight(FontWeight.Medium)
-      .fontColor(this.busyKind === 'syncing' ? this.onBrandColor() : this.primaryTextColor())
-      .maxLines(1)
-      .textAlign(TextAlign.Center)
-      .width('100%')
-      .padding({ top: 11, bottom: 11 })
-      .borderRadius(8)
-      .backgroundColor(this.busyKind === 'syncing' ? this.brandColor() : this.buttonBgColor())
-      .border({ width: this.busyKind === 'syncing' ? 0 : 1, color: this.dividerColor })
-      .opacity(this.busyKind.length === 0 ? 1.0 : 0.4)
-      .onClick(() => {
-        if (this.busyKind.length === 0) {
-          this.runUpload()
+        if (!this.active) return
+        if (result.index === 2) {
+          await this.runTest()
+          return
         }
-      })
-      .margin({ bottom: 12 })
-
-    // 云空间维护：恢复进度诊断 + 重置（清理重复副本后重新干净上传）
-    Row({ space: 8 }) {
-      Text('恢复进度')
-        .fontSize(12)
-        .fontWeight(FontWeight.Medium)
-        .fontColor(this.fontPrimary)
-        .layoutWeight(1)
-    }
-    .width('100%')
-    .margin({ bottom: 4 })
-
-    if (this.restoreLines.length > 0) {
-      Column() {
-        ForEach(this.restoreLines, (line: string) => {
-          Text(line)
-            .fontSize(11)
-            .fontColor(this.fontSecondary)
-            .width('100%')
-            .margin({ bottom: 3 })
-        }, (line: string) => line)
+        if (result.index !== 1) return
+      } catch (_) {
+        return
+      } finally {
+        this.confirmingDiscard = false
       }
-      .width('100%')
-      .padding(10)
-      .borderRadius(8)
-      .backgroundColor(this.inputBackground)
-      .alignItems(HorizontalAlign.Start)
-      .margin({ bottom: 6 })
-    } else {
-      Text('恢复进度统计中…')
-        .fontSize(11)
-        .fontColor(this.fontTertiary)
-        .width('100%')
-        .margin({ bottom: 6 })
     }
-    Text($r('app.string.cloud_reset_cloud'))
-      .fontSize(13)
-      .fontColor(this.resettingCloud ? this.fontTertiary : this.fontError)
-      .textAlign(TextAlign.Center)
-      .width('100%')
-      .padding({ top: 10, bottom: 10 })
-      .borderRadius(8)
-      .border({ width: 1, color: this.fontError })
-      .opacity(this.resettingCloud || this.busyKind.length > 0 ? 0.5 : 1.0)
-      .onClick(() => {
-        if (this.busyKind.length === 0 && !this.resettingCloud) {
-          this.confirmResetCloud()
-        }
-      })
-      .margin({ bottom: 4 })
-    Text($r('app.string.cloud_reset_cloud_hint'))
-      .fontSize(10)
-      .fontColor(this.fontTertiary)
-      .width('100%')
-      .margin({ bottom: 8 })
+    if (!close) this.navigate('')
+    else if (proceed) proceed()
+    else this.onRequestClose()
   }
 
-
-  private formatActivityEntry(entry: string): string {
-    const sep: number = entry.indexOf('|')
-    if (sep <= 0) return entry
-    const when: Date = new Date(Number(entry.substring(0, sep)))
-    const hh: string = when.getHours().toString().padStart(2, '0')
-    const mm: string = when.getMinutes().toString().padStart(2, '0')
-    return hh + ':' + mm + '  ' + entry.substring(sep + 1)
+  private navigate(panel: string, keepPosition: boolean = false): void {
+    if (this.provider === 'webdav' && (this.panel === 'account' || this.panel === 'location')) {
+      this.loadTarget()
+    }
+    this.panel = panel
+    AppStorage.setOrCreate<boolean>('cloudEditing', this.provider === 'webdav' &&
+      (panel === 'account' || panel === 'location'))
+    this.pendingAction = ''
+    if (this.busyKind === '') {
+      this.statusText = ''
+      this.isError = false
+    }
+    if (panel === 'advanced') this.loadCloudUsage()
+    if (panel === 'history') this.refreshLastSyncLine()
+    if (!keepPosition) this.scroller.scrollEdge(Edge.Top)
   }
 
-  private connectedSubtitle(): string {
-    const provider: string = this.provider === 'huawei' ?
-      this.tr('cloud_provider_huawei') : this.tr('cloud_provider_webdav')
-    const rel: string = this.relativeSyncText()
-    if (rel.length === 0) {
-      return provider + ' · ' + this.tr('cloud_status_connected')
-    }
-    return provider + ' · ' + this.tr('cloud_status_connected') +
-      ' · ' + rel + this.tr('cloud_synced_tail')
-  }
-
-  private relativeSyncText(): string {
-    const at: number = PreferencesUtil.getCloudLastSuccessAt()
-    if (at <= 0) return ''
-    const diffMs: number = Date.now() - at
-    const minutes: number = Math.floor(diffMs / 60000)
-    const context: common.UIAbilityContext | undefined =
-      AppStorage.get<common.UIAbilityContext>('abilityContext') ?? undefined
-    if (!context) return ''
-    if (minutes < 1) {
-      return I18nUtil.getString(context, $r('app.string.cloud_rel_now').id)
-    }
-    if (minutes < 60) {
-      return I18nUtil.format(context, $r('app.string.cloud_rel_min').id,
-        minutes.toString())
-    }
-    const hours: number = Math.floor(minutes / 60)
-    if (hours < 24) {
-      return I18nUtil.format(context, $r('app.string.cloud_rel_hour').id,
-        hours.toString())
-    }
-    const days: number = Math.floor(hours / 24)
-    return I18nUtil.format(context, $r('app.string.cloud_rel_day').id,
-      days.toString())
+  private setAutomatic(enabled: boolean): void {
+    if (this.provider !== PreferencesUtil.getCloudProvider()) return
+    this.autoSync = enabled
+    PreferencesUtil.setCloudAutoSyncEnabled(enabled)
+    if (!enabled) CloudSyncService.cancelDeferredPullRetry()
   }
 
   private logout(): void {
-    PreferencesUtil.setCloudAppPassword('')
+    if (this.busyKind || CloudSyncService.isSyncInProgress() ||
+      this.provider !== PreferencesUtil.getCloudProvider()) return
+    if (this.task.ended) CloudSyncService.clearTaskReport()
+    if (this.provider === 'webdav') PreferencesUtil.setCloudAppPassword('')
     this.appPassword = ''
+    this.hasPassword = false
     this.cloudConnected = false
-    PreferencesUtil.setCloudAutoSyncEnabled(false)
+    this.setAutomatic(false)
     PreferencesUtil.setCloudConnectedFlag(false)
     PreferencesUtil.setCloudPullBlockedUntil(0)
     PreferencesUtil.setCloudPushBlockedUntil(0)
-    // Clear the success markers too — otherwise the next launch would show
-    // the connected card even though the credentials are gone.
     PreferencesUtil.setCloudLastSuccess(0, '')
     PreferencesUtil.setCloudPushedSha('')
     PreferencesUtil.setCloudRemoteEtag('')
-    this.statusText = this.tr('cloud_status_not_connected')
+    this.pendingAction = ''
+    this.lastSync = ''
+    this.statusText = ''
     this.isError = false
+  }
+
+  private editPassword(value: string): void {
+    if (this.provider !== 'webdav' || PreferencesUtil.getCloudProvider() !== 'webdav' ||
+      CloudSyncService.isSyncInProgress()) return
+    this.appPassword = value
+    this.pendingAction = ''
+    this.statusText = ''
+    this.isError = false
+  }
+
+  private connectionLabel(): Resource {
+    if (this.huaweiSwitchOff) return $r('app.string.cloud_ui_switch_off')
+    if (this.cloudConnected) return $r('app.string.cloud_status_connected')
+    return this.configFilled() ? $r('app.string.cloud_ui_unverified') : $r('app.string.cloud_ui_unset')
+  }
+
+  private formatActivityEntry(entry: string): string {
+    const sep = entry.indexOf('|')
+    if (sep < 1) return entry
+    const text = entry.substring(sep + 1)
+    const time = new Date(Number(entry.substring(0, sep))).toLocaleString()
+    if (text.startsWith('{')) {
+      try {
+        const data = JSON.parse(text) as Record<string, Object>
+        // Previous automatic reports also use kind=auto, without action counts.
+        const incremental = data['kind'] === 'auto' && (data['autoUploads'] !== undefined ||
+          data['autoDownloads'] !== undefined || data['autoDeletes'] !== undefined)
+        const publication = incremental ? data['publication'] : ''
+        const requests = Number(data['downloadRequests'] ?? 0)
+        const kind = data['kind'] === 'confirmation' ? (PreferencesUtil.isAppLanguageZh() ? '检查确认' : 'Check confirmation') :
+          data['kind'] === 'attachment' ? (PreferencesUtil.isAppLanguageZh() ? '重试附件' : 'Retry attachment') :
+          this.label(data['kind'] === 'auto' ? $r('app.string.cloud_auto_sync') :
+          data['kind'] === 'restore' ? $r('app.string.cloud_ui_restore') : $r('app.string.cloud_ui_manual'))
+        const pending = data['deferred'] || (incremental && data['success'] &&
+          (requests > 0 || publication === 'waiting' || publication === 'prepared'))
+        const status = this.label(pending ? $r('app.string.cloud_ui_deferred') :
+          data['success'] && publication !== 'unconfirmed' ? $r('app.string.transfer_ui_complete') :
+          $r('app.string.transfer_ui_failure'))
+        const issue = data['fileSyncFailure'] as CloudSyncFailure | undefined
+        let reason = ''
+        if (issue && Number.isInteger(issue.state) && Number.isInteger(issue.error)) {
+          const zh = PreferencesUtil.isAppLanguageZh()
+          reason = '\n' + SyncProgress.phaseName(issue.step, zh, incremental) + ' · ' + CloudSyncFeedback.title(issue, zh)
+        }
+        const zipIssues = data['zipIssues'] as Record<string, number> | undefined
+        if (zipIssues) {
+          const detail = CloudSyncFeedback.packageSummary(zipIssues, PreferencesUtil.isAppLanguageZh())
+          if (detail) reason += '\n' + detail
+        }
+        const retry = Number(data['retryAttempt'] ?? 0)
+        if (Number.isInteger(retry) && retry > 0) {
+          reason += PreferencesUtil.isAppLanguageZh() ? '\n第 ' + retry + ' 次自动重试' : '\nAutomatic retry ' + retry
+        }
+        if (Number.isInteger(requests) && requests > 0) {
+          const zh = PreferencesUtil.isAppLanguageZh()
+          const prefix = data['kind'] === 'confirmation' ? (zh ? '上次同步 · ' : 'Original sync · ') : ''
+          reason += '\n' + prefix + (zh ? '后台下载请求 ' + requests + ' · 附件待复核' :
+            'Background requests ' + requests + ' · Attachments pending')
+        }
+        const duration = ' · ' + (Number(data['elapsed'] ?? 0) / 1000).toFixed(1) + ' s'
+        if (data['kind'] === 'confirmation') {
+          return time + ' · ' + kind + ' · ' + status + duration + reason
+        }
+        if (incremental) {
+          const zh = PreferencesUtil.isAppLanguageZh()
+          const count = (field: string): number => {
+            const value = data[field] as number
+            return Number.isSafeInteger(value) && value > 0 ? value : 0
+          }
+          const details: string[] = []
+          if (publication === 'confirmed') details.push(zh ? '文库已确认' : 'Library confirmed')
+          if (publication === 'waiting') details.push(zh ? '文库待确认' : 'Library awaiting confirmation')
+          if (publication === 'unconfirmed') details.push(zh ? '文库未获确认' : 'Library not confirmed')
+          const added = count('imported')
+          if (added) details.push(zh ? '新增 ' + added + ' 篇文献' : 'Added ' + added +
+            (added === 1 ? ' reference' : ' references'))
+          // Share the live overlay's units. A submitted package may contain
+          // several PDFs, and its confirmation can arrive in a later round.
+          const task = new CloudTaskSnapshot()
+          task.autoUploads = count('autoUploads')
+          task.autoDownloads = count('autoDownloads')
+          task.autoDeletes = count('autoDeletes')
+          const actions = SyncProgress.changes(task, zh)
+          if (actions) details.push(actions)
+          const verified = count('pdfConfirmed')
+          if (verified) details.push(zh ? '已核验 ' + verified + ' 份 PDF' : 'Verified ' + verified +
+            (verified === 1 ? ' PDF' : ' PDFs'))
+          return time + ' · ' + kind + ' · ' + status + duration +
+            (details.length ? '\n' + details.join(' · ') : '') + reason
+        }
+        const counts = I18nUtil.format(this.getUIContext().getHostContext() as Context,
+          $r('app.string.cloud_ui_counts').id, String(data['imported'] ?? 0), String(data['merged'] ?? 0))
+        return time + ' · ' + kind + ' · ' + status + '\n' + counts + ' · ' +
+          this.label($r('app.string.cloud_ui_pdfs')) + ' ' + String(data['pdfs'] ?? 0) + duration + reason
+      } catch (_invalid) {
+        // Older releases also store free-form messages.
+      }
+    }
+    return time + '\n' + text
+  }
+
+  private openOrSync(): void {
+    if (this.task.started && !this.task.ended) {
+      this.taskOpen = true
+    } else if (this.provider === 'webdav' && !this.configFilled()) {
+      this.navigate('account')
+    } else if (this.huaweiSwitchOff) {
+      this.openCloudSpaceSettings()
+    } else if (!this.cloudConnected) {
+      this.runTest()
+    } else {
+      this.runUpload()
+    }
+  }
+
+  private hasLiveTask(): boolean {
+    return !!this.task.started && !this.task.ended && this.task.target === PreferencesUtil.cloudTargetPrefix()
+  }
+
+  private recheckReceipt(): void {
+    const previous = this.task
+    if (!previous.canCheck || !previous.ended || this.busyKind || this.hasDraft() ||
+      previous.target !== PreferencesUtil.cloudTargetPrefix() || CloudSyncService.isSyncInProgress()) return
+    this.taskOpen = true
+    CloudSyncService.checkPublication(previous)
+  }
+
+  @Builder
+  private feedback() {
+    if (this.hasLiveTask() && (!this.busyKind || this.busyKind === 'syncing' || this.busyKind === 'downloading')) {
+      Text(this.task.step === 'pull' && this.busyKind === 'syncing' && this.busyStage ? this.busyStage :
+        SyncProgress.activity(this.task, PreferencesUtil.isAppLanguageZh()) ||
+          SyncProgress.phaseName(this.task.step, PreferencesUtil.isAppLanguageZh()))
+        .fontSize(this.ui.secondary).width('100%').fontColor(this.fontSecondary)
+    } else if (this.busyKind) {
+      Row({ space: 8 }) {
+        LoadingProgress().height(18).width(18).color(this.brandPrimary)
+        Text(this.busyStage || (this.busyKind === 'testing' ? $r('app.string.cloud_ui_test_wait') :
+          this.busyKind === 'resetting' ? $r('app.string.cloud_ui_resetting') : $r('app.string.cloud_ui_running')))
+          .fontSize(this.ui.secondary).fontColor(this.fontSecondary).layoutWeight(1)
+      }.width('100%')
+    } else if (this.statusText) {
+      Text(this.statusText).fontSize(this.ui.secondary).width('100%')
+        .fontColor(this.isError ? this.fontError : this.fontSecondary)
+    }
+    if (this.provider === 'huawei' && this.huaweiSwitchOff) {
+      this.huaweiSwitchBanner()
+    }
+  }
+
+  @Builder
+  private providerButton(value: string, label: Resource) {
+    Button(label)
+      .fontSize(this.ui.secondary).layoutWeight(1).height(this.ui.control)
+      .labelStyle({ maxLines: 2, minFontSize: 11, maxFontSize: this.ui.secondary })
+      .fontColor(value === this.provider ? this.brandColor() : this.fontSecondary)
+      .backgroundColor(value === this.provider ? this.componentBackground : Color.Transparent)
+      .fontWeight(this.provider === value ? FontWeight.Bold : FontWeight.Regular)
+      .accessibilitySelected(this.provider === value)
+      .enabled(!this.busyKind && (!this.task.started || !!this.task.ended))
+      .borderRadius(10).onClick(() => { this.changeService(value) })
+  }
+
+  private profileTitle(): ResourceStr {
+    if (this.provider === 'huawei') return $r('app.string.cloud_ui_system')
+    return this.server.trim().replace(/^https?:\/\//i, '').split(/[/?#]/)[0].split('@').pop() || 'WebDAV'
+  }
+
+  @Builder
+  private profileText() {
+    Column({ space: 4 }) {
+      Text(this.profileTitle())
+        .fontSize(this.stackedProfile() ? this.ui.heading : this.ui.title).fontWeight(FontWeight.Bold)
+        .fontColor(this.fontPrimary).maxLines(2).textOverflow({ overflow: TextOverflow.Ellipsis })
+      Row({ space: 4 }) {
+        SymbolGlyph(this.cloudConnected && !this.huaweiSwitchOff ?
+          $r('sys.symbol.checkmark_circle') : $r('sys.symbol.info_circle'))
+          .fontSize(14).fontColor([this.cloudConnected && !this.huaweiSwitchOff ? this.success : this.fontSecondary])
+        Text(this.connectionLabel()).fontSize(this.ui.caption)
+          .fontColor(this.cloudConnected && !this.huaweiSwitchOff ? this.success : this.fontSecondary)
+      }
+    }.alignItems(this.stackedProfile() ? HorizontalAlign.Center : HorizontalAlign.Start)
+  }
+
+  @Builder
+  private logo() {
+    Stack({ alignContent: Alignment.Center }) {
+      SymbolGlyph(this.provider === 'huawei' ? $r('sys.symbol.icloud') : $r('sys.symbol.externaldrive_3'))
+        .fontSize(this.stackedProfile() ? 34 : 25).fontColor([this.onBrandColor()])
+    }.width(this.stackedProfile() ? 62 : 46).height(this.stackedProfile() ? 62 : 46)
+    .backgroundColor(this.brandFill).borderRadius(14)
+  }
+
+  @Builder
+  private providers() {
+    Row() {
+      this.providerButton('huawei', $r('app.string.cloud_provider_huawei'))
+      this.providerButton('webdav', $r('app.string.cloud_ui_dav'))
+    }.width(this.cards() && this.roomy() ? 260 : '100%')
+    .backgroundColor(this.cards() ? this.inputBackground : this.dividerColor).padding(3).borderRadius(12)
+  }
+
+  @Builder
+  private sectionHeading(name: Resource) {
+    Text(name).fontSize(this.ui.title).fontWeight(FontWeight.Bold).fontColor(this.fontPrimary)
+  }
+
+  @Builder
+  private manageAccount() {
+    Button(this.inlineAccount() ? $r('app.string.cloud_ui_close_account') :
+      this.provider === 'huawei' ? $r('app.string.cloud_ui_manage') : $r('app.string.cloud_ui_connection_settings'))
+      .width(this.roomy() ? 136 : '100%').height(this.ui.control).borderRadius(10)
+      .fontSize(this.ui.secondary).fontColor(this.brandColor()).backgroundColor(this.inputBackground)
+      .labelStyle({ maxLines: 2, minFontSize: 11, maxFontSize: this.ui.secondary })
+      .enabled(!this.busyKind).onClick(() => { this.toggleAccount() })
+  }
+
+  @Builder
+  private accountCard() {
+    Column({ space: 14 }) {
+      if (this.roomy()) {
+        Row({ space: 10 }) {
+          this.sectionHeading($r('app.string.cloud_ui_login'))
+          Blank()
+          this.providers()
+        }.width('100%')
+      } else {
+        this.sectionHeading($r('app.string.cloud_ui_login'))
+        this.providers()
+      }
+      Divider().color(this.dividerColor)
+      Row({ space: 12 }) {
+        this.logo()
+        Column({ space: 4 }) {
+          Flex({ wrap: FlexWrap.Wrap, alignItems: ItemAlign.Center }) {
+            Text(this.profileTitle()).fontSize(this.ui.title).fontWeight(FontWeight.Bold)
+              .fontColor(this.fontPrimary).maxLines(2).textOverflow({ overflow: TextOverflow.Ellipsis })
+              .constraintSize({ maxWidth: '100%' }).margin({ right: 8 })
+            Row({ space: 4 }) {
+              SymbolGlyph(this.verified() ? $r('sys.symbol.checkmark_circle') : $r('sys.symbol.info_circle'))
+                .fontSize(14).fontColor([this.verified() ? this.success : this.fontSecondary])
+              Text(this.hasDraft() ? $r('app.string.cloud_ui_unsaved') : this.connectionLabel())
+                .fontSize(this.ui.caption).fontColor(this.verified() ? this.success : this.fontSecondary)
+                .flexShrink(1)
+            }.padding({ left: 8, right: 8, top: 3, bottom: 3 }).borderRadius(13)
+            .backgroundColor(this.inputBackground).constraintSize({ maxWidth: '100%' })
+          }.width('100%')
+          Text(this.provider === 'huawei' ? $r('app.string.cloud_ui_system_login') :
+            this.configFilled() ? $r('app.string.cloud_ui_dav') : $r('app.string.cloud_ui_setup_dav'))
+            .fontSize(this.ui.secondary).fontColor(this.fontSecondary)
+        }.layoutWeight(1).alignItems(HorizontalAlign.Start)
+        if (this.roomy()) {
+          this.manageAccount()
+        }
+      }.width('100%')
+      if (!this.roomy()) {
+        this.manageAccount()
+      }
+      if (this.inlineAccount()) {
+        Column({ space: 8 }) {
+          this.editAccount()
+          this.feedback()
+        }.width('100%').alignItems(HorizontalAlign.Start)
+      }
+    }.width('100%').alignItems(HorizontalAlign.Start).padding(this.ui.gutter)
+    .backgroundColor(this.componentBackground).borderRadius(14)
+  }
+
+  private verified(): boolean {
+    return this.cloudConnected && !this.huaweiSwitchOff && !this.hasDraft()
+  }
+
+  private canSync(): boolean {
+    if (this.task.started && !this.task.ended) return true
+    if (this.busyKind || this.hasDraft()) return false
+    return !this.inlineAccount() || this.verified() || this.huaweiSwitchOff
+  }
+
+  @Builder
+  private syncButton() {
+    Button() {
+      Row({ space: 7 }) {
+        SymbolGlyph($r('sys.symbol.arrow_clockwise')).fontSize(18).fontColor([this.onBrandColor()])
+        Text(this.task.started && !this.task.ended ? $r('app.string.cloud_ui_in_progress') :
+          this.huaweiSwitchOff ? $r('app.string.cloud_switch_off_open') :
+          this.inlineAccount() ? $r('app.string.cloud_upload') :
+          !this.configFilled() ? $r('app.string.cloud_ui_account') :
+          this.cloudConnected ? $r('app.string.cloud_upload') : $r('app.string.cloud_test_and_connect'))
+          .fontSize(this.ui.body).fontWeight(FontWeight.Medium).fontColor(this.onBrandColor())
+          .maxLines(2).minFontSize(12).maxFontSize(this.ui.body).constraintSize({ maxWidth: '82%' })
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+      }
+    }.width(this.cards() && this.roomy() ? 170 : '100%').height(this.ui.control)
+    .borderRadius(10).backgroundColor(this.brandFill)
+    .enabled(this.canSync())
+    .onClick(() => { if (this.canSync()) this.openOrSync() })
+  }
+
+  @Builder
+  private notices() {
+    if (this.task.ended && this.task.conflicts.length && this.task.target === PreferencesUtil.cloudTargetPrefix()) {
+      Button((PreferencesUtil.isAppLanguageZh() ? '处理待确认变更 · ' : 'Review changes · ') + this.task.conflicts.length)
+        .width('100%').height(this.ui.control).borderRadius(10).backgroundColor(this.inputBackground)
+        .fontSize(this.ui.body).fontColor(this.brandColor()).onClick(() => { this.taskOpen = true })
+    } else if (this.task.ended && this.task.target === PreferencesUtil.cloudTargetPrefix() &&
+      (this.task.files.length || !this.task.success || this.task.deferred)) {
+      if (this.task.fileSyncFailure && !this.statusText && !this.busyKind) {
+        Text(this.task.message).fontSize(this.ui.secondary).fontColor(this.fontPrimary).width('100%')
+      } else if (this.task.files[0]?.verifyReason && this.task.publication === 'confirmed' &&
+        !this.statusText && !this.busyKind) {
+        Text(this.task.message).fontSize(this.ui.secondary).fontColor(this.fontPrimary).width('100%')
+          .padding(10).backgroundColor(this.inputBackground).borderRadius(10)
+      }
+      Row({ space: 8 }) {
+        Button(this.task.files.length ? (PreferencesUtil.isAppLanguageZh() ? '待处理附件包 · ' : 'Pending packages · ') +
+          this.task.files.length : $r('app.string.cloud_ui_last_task'))
+          .layoutWeight(1).height(this.ui.control).borderRadius(10).backgroundColor(this.inputBackground)
+          .labelStyle({ maxLines: 2, minFontSize: 12, maxFontSize: this.ui.body })
+          .fontColor(this.brandColor()).onClick(() => { this.taskOpen = true })
+        if (this.task.canCheck) {
+          Button(PreferencesUtil.isAppLanguageZh() ? '检查确认' : 'Check again')
+            .layoutWeight(1).height(this.ui.control).borderRadius(10).backgroundColor(this.inputBackground)
+            .labelStyle({ maxLines: 2, minFontSize: 12, maxFontSize: this.ui.body })
+            .enabled(!this.busyKind && !this.hasDraft()).fontColor(this.brandColor())
+            .onClick(() => { this.recheckReceipt() })
+        }
+      }.width('100%')
+      if (this.task.success && this.task.downloadRequests > 0 && !this.statusText && !this.busyKind) {
+        Text(this.task.message).fontSize(this.ui.secondary).fontColor(this.fontPrimary).width('100%')
+      }
+    }
+  }
+
+  @Builder
+  private syncStamp() {
+    if (this.hasLiveTask()) {
+      Text(SyncProgress.heading(this.task, PreferencesUtil.isAppLanguageZh()) + (SyncProgress.percent(this.task) >= 0 ?
+        ' · ' + SyncProgress.percent(this.task) + '%' : '')).fontSize(this.ui.secondary).fontColor(this.brandColor())
+      if (SyncProgress.summary(this.task, PreferencesUtil.isAppLanguageZh())) {
+        Text(SyncProgress.summary(this.task, PreferencesUtil.isAppLanguageZh()))
+          .fontSize(this.ui.secondary).fontWeight(FontWeight.Medium).fontColor(this.fontPrimary)
+      }
+    } else {
+      Text(this.hasDraft() || (this.inlineAccount() && !this.verified()) ? $r('app.string.cloud_ui_connect_first') :
+        this.lastSync ? this.label($r('app.string.cloud_ui_last')) + ' · ' + this.lastSync :
+        this.task.ended && !this.task.success && this.task.target === PreferencesUtil.cloudTargetPrefix() ?
+          (PreferencesUtil.isAppLanguageZh() ? '尚未成功同步' : 'No completed sync yet') :
+        $r('app.string.cloud_ui_none')).fontSize(this.ui.caption).fontColor(this.fontSecondary)
+        .textAlign(this.cards() ? TextAlign.Start : TextAlign.Center)
+    }
+  }
+
+  @Builder
+  private operationsHeader() {
+    Column({ space: 10 }) {
+      if (this.roomy()) {
+        Row({ space: 12 }) {
+          Column({ space: 4 }) {
+            this.sectionHeading($r('app.string.cloud_ui_actions'))
+            this.syncStamp()
+          }.layoutWeight(1).alignItems(HorizontalAlign.Start)
+          this.syncButton()
+        }.width('100%')
+      } else {
+        this.sectionHeading($r('app.string.cloud_ui_actions'))
+        this.syncStamp()
+        this.syncButton()
+      }
+      if (this.task.started && !this.task.ended && this.task.target === PreferencesUtil.cloudTargetPrefix() &&
+        SyncProgress.percent(this.task) >= 0) {
+        Progress({ value: SyncProgress.percent(this.task), total: 100, type: ProgressType.Linear })
+          .style({ strokeWidth: 5 }).width('100%').color(this.brandFill).backgroundColor(this.inputBackground)
+      }
+      if (!this.hasDraft()) {
+        this.notices()
+      }
+      if (!this.panel || this.panel === 'history') {
+        this.feedback()
+      }
+    }.width('100%').alignItems(HorizontalAlign.Start).margin({ bottom: 12 })
+    Divider().color(this.dividerColor)
+  }
+
+  @Builder
+  private summary() {
+    Column({ space: this.wide() ? 18 : 9 }) {
+      this.providers()
+      if (this.stackedProfile()) {
+        this.logo()
+        this.profileText()
+      } else {
+        Row({ space: 12 }) {
+          this.logo()
+          Column() {
+            this.profileText()
+          }.layoutWeight(1).alignItems(HorizontalAlign.Start)
+        }.width('100%')
+      }
+      this.syncButton()
+      this.notices()
+      this.syncStamp()
+      this.feedback()
+    }.width('100%').padding({ left: this.ui.gutter, right: this.ui.gutter,
+      top: this.wide() ? 22 : 10, bottom: this.wide() ? 22 : 12 }).backgroundColor(this.inputBackground)
+  }
+
+  @Builder
+  private section(name: Resource) {
+    Text(name).fontSize(this.ui.caption).fontColor(this.fontSecondary).width('100%').margin({ bottom: 4 })
+  }
+
+  private rowValue(page: string, value: ResourceStr): ResourceStr {
+    if (page === 'location') return this.provider === 'huawei' ? $r('app.string.cloud_ui_private') : this.remoteDir
+    if (this.cards() && this.panel === page) return $r('app.string.cloud_ui_close_account')
+    if (this.cards() && page === 'history') return $r('app.string.cloud_ui_show_history')
+    if (this.cards() && page === 'advanced') return $r('app.string.cloud_ui_show_details')
+    return value
+  }
+
+  @Builder
+  private row(icon: Resource, name: Resource, page: string, value: ResourceStr = '') {
+    Row({ space: 8 }) {
+      SymbolGlyph(icon).fontSize(17).fontColor([this.brandPrimary])
+      Text(name).layoutWeight(1).fontSize(this.ui.body).fontColor(this.fontPrimary)
+      if (page === 'auto') {
+        Toggle({ type: ToggleType.Switch, isOn: this.autoSync }).selectedColor(this.brandFill)
+          .accessibilityText($r('app.string.cloud_auto_sync'))
+          .onChange((checked: boolean) => {
+            if (checked !== this.autoSync) this.setAutomatic(checked)
+          })
+      } else {
+        Text(this.rowValue(page, value)).fontSize(this.ui.secondary).fontColor(this.fontSecondary).maxLines(2)
+          .textOverflow({ overflow: TextOverflow.Ellipsis }).constraintSize({ maxWidth: '48%' })
+        SymbolGlyph(this.cards() ? (this.panel === page ? $r('sys.symbol.chevron_up') :
+          $r('sys.symbol.chevron_down')) : $r('sys.symbol.chevron_right')).fontSize(13).fontColor([this.fontSecondary])
+      }
+    }.width('100%').constraintSize({ minHeight: this.optionHeight() })
+    .focusable(page !== 'auto').accessibilityGroup(page !== 'auto')
+    .onClick(() => { if (page !== 'auto') this.openPanel(page) })
+    if (this.cards() && this.panel === page) {
+      Column({ space: 10 }) {
+        this.panelBody()
+      }.width('100%').padding({ bottom: 12 }).alignItems(HorizontalAlign.Start)
+    }
+  }
+
+  private chooseConflict(index: number): void {
+    const choice = this.conflictChoices[index]
+    if (!this.active || !choice || this.conflictStrategy === choice[0]) return
+    this.conflictStrategy = choice[0]
+    PreferencesUtil.setCloudConflictStrategy(choice[0])
+  }
+
+  @Builder
+  private options() {
+    Column() {
+      if (this.cards()) {
+        this.operationsHeader()
+      } else {
+        this.section($r('app.string.cloud_ui_prefs'))
+      }
+      this.row($r('sys.symbol.arrow_clockwise'), $r('app.string.cloud_auto_sync'), 'auto')
+      Divider().color(this.dividerColor)
+      if (this.embedded) {
+        SettingsChoiceRow({
+          leadingIcon: $r('sys.symbol.arrow_triangle_merge'), label: $r('app.string.cloud_ui_conflict'),
+          choices: this.conflictChoices.map((item: string[]): string => this.tr(item[1])),
+          current: this.conflictChoices.findIndex((item: string[]): boolean => item[0] === this.conflictStrategy),
+          minRowHeight: this.optionHeight(), onChoose: (index: number) => this.chooseConflict(index)
+        })
+      } else {
+        this.row($r('sys.symbol.arrow_triangle_merge'), $r('app.string.cloud_ui_conflict'), 'conflict',
+          this.conflictStrategy === 'ask' ? $r('app.string.cloud_conflict_ask') :
+            this.conflictStrategy === 'cloud' ? $r('app.string.cloud_conflict_cloud') : $r('app.string.cloud_conflict_local'))
+      }
+      if (this.conflictStrategy === 'local') {
+        Text($r('app.string.cloud_local_conflict_scope')).fontSize(this.ui.secondary).fontColor(this.fontSecondary)
+          .width('100%').padding({ bottom: 10, top: 4 })
+      }
+      Divider().color(this.dividerColor)
+      this.row($r('sys.symbol.folder'), $r('app.string.cloud_ui_location'), 'location')
+      if (!this.cards()) {
+        Blank().height(10)
+        this.section($r('app.string.cloud_ui_management'))
+        this.row($r('sys.symbol.person'), $r('app.string.cloud_ui_account'), 'account')
+      }
+      Divider().color(this.dividerColor)
+      this.row($r('sys.symbol.clock'), $r('app.string.cloud_ui_history'), 'history')
+      Divider().color(this.dividerColor)
+      this.row($r('sys.symbol.slider_horizontal_2'), $r('app.string.cloud_ui_advanced'), 'advanced')
+    }.width('100%').padding({ left: this.ui.gutter, right: this.ui.gutter,
+      top: this.embedded && !this.cards() ? 10 : this.ui.gutter,
+      bottom: this.embedded && !this.cards() ? 10 : this.ui.gutter })
+    .backgroundColor(this.componentBackground).borderRadius(this.cards() ? 14 : 0)
+  }
+
+  @Builder
+  private editAccount() {
+    if (this.provider === 'huawei') {
+      this.huaweiInfoRow($r('app.string.cloud_huawei_account'), $r('app.string.cloud_huawei_system_account'))
+      this.huaweiInfoRow($r('app.string.cloud_huawei_location'), $r('app.string.cloud_huawei_private_space'))
+      Text($r('app.string.cloud_huawei_system_hint')).fontSize(this.ui.secondary).fontColor(this.fontSecondary)
+      Button($r('app.string.cloud_switch_off_open')).width('100%').height(this.ui.control)
+        .backgroundColor(this.inputBackground).fontColor(this.brandColor()).fontSize(this.ui.body).borderRadius(9)
+        .onClick(() => { this.openCloudSpaceSettings() })
+    } else {
+      if (this.panel === 'account') {
+        this.configField($r('app.string.cloud_server'), (): string => this.server, true, (v: string) => { this.server = v })
+        this.configField($r('app.string.cloud_account'), (): string => this.user, true, (v: string) => { this.user = v })
+        Text($r('app.string.cloud_app_password')).fontSize(this.ui.secondary).fontColor(this.fontSecondary)
+        TextInput({ text: this.appPassword, placeholder: this.hasPassword && !this.accountChanged() ?
+          $r('app.string.cloud_ui_webdav_saved') : $r('app.string.cloud_app_password') })
+          .type(InputType.Password).width('100%').fontSize(this.ui.secondary).height(this.ui.control)
+          .backgroundColor(this.inputBackground).borderRadius(8)
+          .enabled(!this.busyKind && (!this.task.started || !!this.task.ended))
+          .onChange((value: string) => { this.editPassword(value) })
+        Text($r('app.string.cloud_password_hint')).fontSize(this.ui.caption).fontColor(this.fontSecondary)
+      }
+      this.configField($r('app.string.cloud_remote_dir'), (): string => this.remoteDir, false,
+        (v: string) => { this.remoteDir = v })
+      Text($r('app.string.cloud_dir_hint')).fontSize(this.ui.caption).fontColor(this.fontSecondary)
+    }
+    Button(this.provider === 'webdav' ? $r('app.string.cloud_ui_save_probe') : $r('app.string.cloud_test_connection'))
+      .width('100%').height(this.ui.control).fontSize(this.ui.body).fontColor(this.onBrandColor())
+      .backgroundColor(this.brandFill).borderRadius(9).enabled(!this.busyKind && (!this.task.started || !!this.task.ended))
+      .onClick(() => { this.runTest() })
+    if (this.panel === 'account' && (this.cloudConnected || this.hasPassword) &&
+      (this.provider === 'huawei' || !this.hasDraft())) {
+      Button(this.provider === 'huawei' ? $r('app.string.cloud_ui_logoff') : $r('app.string.cloud_logout'))
+        .width('100%').height(this.ui.control).fontSize(this.ui.body).fontColor(this.fontError)
+        .backgroundColor(this.inputBackground).borderRadius(9).enabled(!this.busyKind && (!this.task.started || !!this.task.ended))
+        .onClick(() => { this.logout() })
+    }
+  }
+
+  @Builder
+  private advanced() {
+    this.section($r('app.string.cloud_ui_diagnostics'))
+    if (this.restoreLines.length > 0) {
+      Column({ space: 6 }) {
+        ForEach(this.restoreLines, (line: string) => {
+          Text(line).fontSize(this.ui.secondary).fontColor(this.fontSecondary).width('100%')
+        }, (line: string) => line)
+      }.width('100%').padding(12).borderRadius(10).backgroundColor(this.inputBackground)
+    } else {
+      LoadingProgress().width(20).height(20).color(this.brandPrimary)
+    }
+    if (this.pendingAction === 'download') {
+      Text($r('app.string.cloud_confirm_restore')).fontSize(this.ui.secondary).fontColor(this.fontSecondary)
+    }
+    Button(this.pendingAction === 'download' ? $r('app.string.cloud_confirm_restore_short') :
+      $r('app.string.cloud_download')).width('100%').height(this.ui.control).fontSize(this.ui.body)
+      .fontColor(this.brandColor()).backgroundColor(this.inputBackground).borderRadius(9)
+      .enabled(!this.busyKind && (!this.task.started || !!this.task.ended)).onClick(() => { this.runDownload() })
+    if (this.provider === 'huawei') {
+      Button($r('app.string.cloud_mirror_button')).width('100%').height(this.ui.control).fontSize(this.ui.body)
+        .fontColor(this.brandColor()).backgroundColor(this.inputBackground).borderRadius(9)
+        .enabled(!this.busyKind && (!this.task.started || !!this.task.ended)).onClick(() => { this.runMirror() })
+    }
+    Divider().color(this.dividerColor)
+    Text(this.provider === 'huawei' ? $r('app.string.cloud_ui_hw_hint') : $r('app.string.cloud_ui_dav_hint'))
+      .fontSize(this.ui.secondary).fontColor(this.fontSecondary).width('100%')
+    Button(this.provider === 'huawei' ? $r('app.string.cloud_reset_cloud') : $r('app.string.cloud_ui_dav_reset'))
+      .width('100%').height(this.ui.control).fontSize(this.ui.body).fontColor(this.fontError)
+      .backgroundColor(this.inputBackground).borderRadius(9)
+      .enabled(!this.busyKind && (!this.task.started || !!this.task.ended)).onClick(() => { this.confirmResetCloud() })
+  }
+
+  @Builder
+  private subpage() {
+    Column({ space: 10 }) {
+      if (this.embedded && this.parentBack) {
+        Text(this.title()).fontSize(this.ui.heading).fontColor(this.fontPrimary).fontWeight(FontWeight.Medium)
+      }
+      Text(this.provider === 'huawei' ? $r('app.string.cloud_provider_huawei') : $r('app.string.cloud_ui_dav'))
+        .fontSize(this.ui.title).fontWeight(FontWeight.Medium).fontColor(this.fontPrimary)
+      this.panelBody()
+    }.width('100%').padding(this.ui.gutter).alignItems(HorizontalAlign.Start)
+  }
+
+  @Builder
+  private panelBody() {
+    if (this.panel === 'conflict') {
+      ForEach(this.conflictChoices, (choice: string[], index: number) => {
+        Row() {
+          Text(this.tr(choice[1])).fontSize(this.ui.body).layoutWeight(1)
+            .fontColor(this.conflictStrategy === choice[0] ? this.brandColor() : this.fontPrimary)
+          if (this.conflictStrategy === choice[0]) {
+            SymbolGlyph($r('sys.symbol.checkmark')).fontSize(16).fontColor([this.brandPrimary])
+          }
+        }.width('100%').constraintSize({ minHeight: this.ui.control })
+        .onClick(() => {
+          this.chooseConflict(index)
+          this.navigate('')
+        })
+        Divider().color(this.dividerColor)
+      }, (choice: string[]) => choice[0])
+    } else if (this.panel === 'history') {
+      if (this.task.started && this.task.target === PreferencesUtil.cloudTargetPrefix()) {
+        Button(this.task.ended ? $r('app.string.cloud_ui_last_task') : $r('app.string.cloud_ui_in_progress'))
+          .fontSize(this.ui.body).fontColor(this.brandColor()).height(this.ui.control)
+          .backgroundColor(this.inputBackground).borderRadius(9).onClick(() => { this.taskOpen = true })
+      }
+      if (this.history.length === 0) {
+        Text($r('app.string.cloud_ui_none')).fontSize(this.ui.body).fontColor(this.fontSecondary)
+      }
+      ForEach(this.history, (line: string) => {
+        Text(this.formatActivityEntry(line)).fontSize(this.ui.secondary).fontColor(this.fontPrimary).width('100%')
+        Divider().color(this.dividerColor)
+      }, (line: string, index: number) => index.toString() + line)
+    } else if (this.panel === 'advanced') {
+      this.advanced()
+    } else {
+      this.editAccount()
+    }
+    if (!this.cards() || this.panel !== 'history') {
+      this.feedback()
+    }
+  }
+
+  private heightLimit(): number {
+    const preferred = this.panel === 'conflict' ? 326 : this.panel === 'location' ? 380 : 680
+    return Math.min(preferred, Math.max(0, this.windowHeight - (this.windowHeight < 480 ? 8 : 32)))
+  }
+
+  @Builder
+  private content() {
+    Scroll(this.scroller) {
+      if (this.panel && (!this.cards() || this.panel === 'conflict')) {
+        this.subpage()
+      } else {
+        Column({ space: this.cards() ? (this.roomy() ? 16 : 12) : 0 }) {
+          if (this.cards()) {
+            this.accountCard()
+          } else {
+            this.summary()
+          }
+          this.options()
+        }.width('100%').constraintSize({ minHeight: this.embedded ? this.paneHeight : 0 })
+        .justifyContent(FlexAlign.Start).padding(this.cards() ? this.ui.gutter : 0)
+      }
+    }.layoutWeight(1).width('100%').scrollBar(BarState.Auto).align(Alignment.TopStart)
+    .backgroundColor(this.cards() ? $r('app.color.settings_bg') : this.componentBackground)
+  }
+
+  @Builder
+  private header() {
+    Row() {
+      if (this.panel) {
+        SymbolGlyph($r('sys.symbol.chevron_left')).fontSize(18).fontColor([this.fontSecondary])
+          .width(this.ui.control).height(this.ui.control).accessibilityText($r('app.string.cloud_ui_return'))
+          .onClick(() => { this.leave(false) })
+      }
+      Text(this.title()).fontColor(this.fontPrimary).fontSize(this.ui.heading).fontWeight(FontWeight.Bold)
+        .layoutWeight(1).maxLines(2).textOverflow({ overflow: TextOverflow.Ellipsis })
+      if (!this.embedded) {
+        SymbolGlyph($r('sys.symbol.xmark')).fontSize(18).fontColor([this.fontSecondary])
+          .width(this.ui.control).height(this.ui.control).accessibilityText($r('app.string.btn_close'))
+          .onClick(() => { this.leave(true) })
+      }
+    }.width('100%').constraintSize({ minHeight: this.ui.toolbar + 6 })
+    .padding({ left: this.panel ? 4 : this.ui.gutter, right: 6 })
+    Divider().color(this.dividerColor)
+  }
+
+  @Builder
+  private standalone() {
+    Stack({ alignContent: this.windowWidth < 600 ? Alignment.Bottom : Alignment.Center }) {
+      Column().width('100%').height('100%').backgroundColor($r('app.color.hover_overlay'))
+        .onClick(() => { this.leave(true) })
+      Column() {
+        if (this.windowWidth < 600) {
+          Row().width(40).height(4).backgroundColor(this.dividerColor).borderRadius(2).margin({ top: 10 })
+        }
+        this.header()
+        this.content()
+      }.width(this.windowWidth < 600 ? '100%' :
+        Math.min(this.windowWidth - 48, this.panel || !this.wide() ? 536 : 814))
+      .height(this.heightLimit())
+      .constraintSize({ maxHeight: this.windowHeight < 480 ? '99%' : '94%' })
+      .backgroundColor(this.componentBackground).clip(true)
+      .borderRadius({ topLeft: 20, topRight: 20, bottomLeft: this.windowWidth < 600 ? 0 : 20,
+        bottomRight: this.windowWidth < 600 ? 0 : 20 })
+      .shadow({ radius: 22, color: this.shadowTint, offsetY: 5 })
+    }.width('100%').height('100%').zIndex(190)
+  }
+
+  build() {
+    if (this.embedded) {
+      Column() {
+        if (this.panel && !this.parentBack) {
+          if (this.panel === 'conflict') {
+            this.header()
+          }
+        }
+        this.content()
+      }.width('100%').height('100%').backgroundColor(this.componentBackground)
+      .onAreaChange((_old: Area, area: Area) => {
+        this.paneWidth = Number(area.width)
+        this.paneHeight = Number(area.height)
+      })
+    } else {
+      this.standalone()
+    }
   }
 }

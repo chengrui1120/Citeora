@@ -277,6 +277,110 @@
       "value": "当前根目录: "
     },
     {
+      "name": "library_more_actions",
+      "value": "更多操作"
+    },
+    {
+      "name": "library_sort_year",
+      "value": "年份"
+    },
+    {
+      "name": "library_journal",
+      "value": "期刊"
+    },
+    {
+      "name": "library_already_added",
+      "value": "已添加"
+    },
+    {
+      "name": "library_show_selected",
+      "value": "查看已选"
+    },
+    {
+      "name": "library_selected",
+      "value": "已选 %s 项"
+    },
+    {
+      "name": "library_add_confirm",
+      "value": "确认添加 (%s)"
+    },
+    {
+      "name": "library_added",
+      "value": "已添加到 %s 个分类"
+    },
+    {
+      "name": "library_already_in_all",
+      "value": "文献已在所选分类中"
+    },
+    {
+      "name": "library_added_not_synced",
+      "value": "已在本地添加分类，但文件夹或元数据同步失败"
+    },
+    {
+      "name": "library_batch_add_failed",
+      "value": "添加失败，请检查文献和分类后重试"
+    },
+    {
+      "name": "library_name_exists",
+      "value": "该上级下已有同名分类"
+    },
+    {
+      "name": "library_sort_asc",
+      "value": "升序"
+    },
+    {
+      "name": "library_sort_desc",
+      "value": "降序"
+    },
+    {
+      "name": "import_search_category",
+      "value": "搜索分类或路径"
+    },
+    {
+      "name": "import_recent_categories",
+      "value": "最近使用"
+    },
+    {
+      "name": "import_all_categories",
+      "value": "全部分类"
+    },
+    {
+      "name": "import_new_category",
+      "value": "新建"
+    },
+    {
+      "name": "import_parent_category",
+      "value": "上级分类"
+    },
+    {
+      "name": "import_root_category",
+      "value": "顶级分类"
+    },
+    {
+      "name": "import_selected_category",
+      "value": "已选择"
+    },
+    {
+      "name": "import_no_category_selected",
+      "value": "未选择分类"
+    },
+    {
+      "name": "import_locate_category",
+      "value": "定位到所选分类"
+    },
+    {
+      "name": "import_load_categories_failed",
+      "value": "无法加载分类，请重试"
+    },
+    {
+      "name": "import_confirm_category",
+      "value": "确认导入"
+    },
+    {
+      "name": "import_clear_search",
+      "value": "清空搜索"
+    },
+    {
       "name": "label_save_to_category",
       "value": "保存到分类"
     },
@@ -495,6 +599,70 @@
     {
       "name": "ctx_rename",
       "value": "重命名"
+    },
+    {
+      "name": "ctx_move_position",
+      "value": "移动到指定位置"
+    },
+    {
+      "name": "ctx_move_parent",
+      "value": "移动到其他分类"
+    },
+    {
+      "name": "ctx_move_top",
+      "value": "置顶"
+    },
+    {
+      "name": "ctx_move_bottom",
+      "value": "置底"
+    },
+    {
+      "name": "move_current_path",
+      "value": "当前路径"
+    },
+    {
+      "name": "move_new_path",
+      "value": "新路径"
+    },
+    {
+      "name": "move_position_range",
+      "value": "当前位置 %s，请输入 1 至 %s 的整数"
+    },
+    {
+      "name": "move_destination_hint",
+      "value": "请选择新的上级分类"
+    },
+    {
+      "name": "move_no_destination",
+      "value": "没有可用的新上级分类"
+    },
+    {
+      "name": "move_confirm",
+      "value": "确认移动"
+    },
+    {
+      "name": "collection_grip",
+      "value": "拖动调整同级顺序，或按 Alt + ↑ / ↓"
+    },
+    {
+      "name": "collection_move_failed",
+      "value": "移动失败，请检查分类是否有变动后重试"
+    },
+    {
+      "name": "collection_undo",
+      "value": "撤销移动"
+    },
+    {
+      "name": "collection_undone",
+      "value": "已撤销移动"
+    },
+    {
+      "name": "collection_moving",
+      "value": "正在移动…"
+    },
+    {
+      "name": "collection_cancel_drag",
+      "value": "取消拖动"
     },
     {
       "name": "ctx_move_up",
@@ -1201,6 +1369,14 @@
       "value": "文件暂时无法删除，已保留记录供下次重试"
     },
     {
+      "name": "msg_delete_cleanup_pending",
+      "value": "文献记录已删除，部分文件未清理，请检查存储目录"
+    },
+    {
+      "name": "msg_delete_cleanup_incomplete",
+      "value": "。部分文件可能仍在存储目录中"
+    },
+    {
       "name": "msg_permanent_deleted",
       "value": "文献已永久删除"
     },
@@ -1663,6 +1839,30 @@
     {
       "name": "storage_save_location",
       "value": "保存位置："
+    },
+    {
+      "name": "pdf_annotations_read_only",
+      "value": "批注数据异常，已保留原始数据。当前仅可阅读 PDF。"
+    },
+    {
+      "name": "pdf_annotations_load_failed",
+      "value": "无法安全加载批注。为防止覆盖已有批注，请重试。"
+    },
+    {
+      "name": "pdf_annotations_conflict",
+      "value": "已保存的批注发生变化。请选择要保留的版本，另一版本将被覆盖。取消可先查看已保存版本，草稿仅保留到应用退出。"
+    },
+    {
+      "name": "pdf_annotations_keep_saved",
+      "value": "保留已保存版本"
+    },
+    {
+      "name": "pdf_annotations_use_draft",
+      "value": "使用本机草稿"
+    },
+    {
+      "name": "pdf_annotations_save_pending",
+      "value": "批注尚未保存。请在退出应用前重新打开此 PDF 重试。"
     },
     {
       "name": "pdf_loading",
@@ -2158,7 +2358,7 @@
     },
     {
       "name": "deleted_retained_count",
-      "value": "%s 篇因文件锁定而保留"
+      "value": "，%s 篇未删除"
     },
     {
       "name": "help_first_run_badge",
@@ -2346,11 +2546,11 @@
     },
     {
       "name": "help_web_feed_text1",
-      "value": "右键订阅源可刷新、编辑或取消订阅。"
+      "value": "长按或右键点击订阅源，可编辑或取消订阅。"
     },
     {
       "name": "help_web_feed_text2",
-      "value": "使用「全部标记已读」清除订阅源的未读计数。"
+      "value": "在详情中阅读文章后，未读计数会自动更新。"
     },
     {
       "name": "help_web_section_feed_article",
@@ -3357,6 +3557,10 @@
       "value": "注意：%s 个附件文件缺失，已跳过（下次同步将重试）"
     },
     {
+      "name": "cloud_zip_upload_pending",
+      "value": "附件同步未完成。请检查本地 PDF 和云端连接后重试。"
+    },
+    {
       "name": "cloud_artifact_failures",
       "value": "注意：%s 篇文献的按需文件上传失败（首篇：%s），其余已同步"
     },
@@ -3443,6 +3647,10 @@
     {
       "name": "cloud_conflict_title",
       "value": "冲突策略"
+    },
+    {
+      "name": "cloud_local_conflict_scope",
+      "value": "仅在同一条记录的内容冲突时优先使用本地版本。云端独有的文献仍会同步到本机。"
     },
     {
       "name": "cloud_conflict_local",
@@ -3851,6 +4059,1146 @@
     {
       "name": "browser_page_no_text",
       "value": "未找到可翻译内容"
+    },
+    {
+      "name": "bibkey_invalid",
+      "value": "请输入 1 至 128 个字符，至少包含一个英文字母或数字。可用符号 _ - . : + /"
+    },
+    {
+      "name": "bibkey_duplicate",
+      "value": "此 BibKey 已被其他文献使用"
+    },
+    {
+      "name": "bibkey_use",
+      "value": "采用"
+    },
+    {
+      "name": "bibkey_auto",
+      "value": "按规则生成并解锁"
+    },
+    {
+      "name": "bibkey_save",
+      "value": "保存并锁定"
+    },
+    {
+      "name": "bibkey_edit",
+      "value": "编辑 BibKey"
+    },
+    {
+      "name": "bibkey_reset_warn",
+      "value": "更改后，外部文档中的旧引用可能失效。"
+    },
+    {
+      "name": "bibkey_error",
+      "value": "保存失败，请重新打开文献后重试"
+    },
+    {
+      "name": "bibkey_copy",
+      "value": "复制 BibKey"
+    },
+    {
+      "name": "bibkey_latex",
+      "value": "复制 \\cite{}"
+    },
+    {
+      "name": "bibkey_locked",
+      "value": "已锁定"
+    },
+    {
+      "name": "bibkey_settings",
+      "value": "引用与导出"
+    },
+    {
+      "name": "bibkey_settings_desc",
+      "value": "设置模板、大小写和重名处理方式"
+    },
+    {
+      "name": "bibkey_short",
+      "value": "BibKey 规则"
+    },
+    {
+      "name": "citation_preview_heading",
+      "value": "引用预览"
+    },
+    {
+      "name": "citation_prev",
+      "value": "上一篇文献"
+    },
+    {
+      "name": "citation_next",
+      "value": "下一篇文献"
+    },
+    {
+      "name": "citation_export_format",
+      "value": "导出格式"
+    },
+    {
+      "name": "citation_copy_all",
+      "value": "复制引用"
+    },
+    {
+      "name": "citation_in_text",
+      "value": "文内引用"
+    },
+    {
+      "name": "citation_reload_failed",
+      "value": "无法核对最新 BibKey，请重新打开导出界面"
+    },
+    {
+      "name": "citation_ready",
+      "value": "正在核对 BibKey…"
+    },
+    {
+      "name": "citation_select_format",
+      "value": "选择导出格式"
+    },
+    {
+      "name": "bibkey_rule_title",
+      "value": "BibKey 生成规则"
+    },
+    {
+      "name": "bibkey_rule_methods",
+      "value": "生成方式"
+    },
+    {
+      "name": "bibkey_rule_presets",
+      "value": "常用规则"
+    },
+    {
+      "name": "bibkey_rule_standard",
+      "value": "作者姓氏 + 年份"
+    },
+    {
+      "name": "bibkey_rule_underscore",
+      "value": "下划线分隔"
+    },
+    {
+      "name": "bibkey_rule_short",
+      "value": "作者姓氏 + 两位年份"
+    },
+    {
+      "name": "bibkey_rule_keyword",
+      "value": "作者姓氏 + 年份 + 关键词"
+    },
+    {
+      "name": "bibkey_rule_pair",
+      "value": "前两位作者姓氏 + 年份"
+    },
+    {
+      "name": "bibkey_rule_custom",
+      "value": "自定义规则"
+    },
+    {
+      "name": "bibkey_rule_template",
+      "value": "规则模板"
+    },
+    {
+      "name": "bibkey_rule_author",
+      "value": "作者姓氏"
+    },
+    {
+      "name": "bibkey_rule_author2",
+      "value": "第二作者"
+    },
+    {
+      "name": "bibkey_rule_author3",
+      "value": "第三作者"
+    },
+    {
+      "name": "bibkey_rule_initials",
+      "value": "首字母"
+    },
+    {
+      "name": "bibkey_rule_yy",
+      "value": "两位年份"
+    },
+    {
+      "name": "bibkey_rule_title2",
+      "value": "标题前两词"
+    },
+    {
+      "name": "bibkey_rule_volume",
+      "value": "卷号"
+    },
+    {
+      "name": "bibkey_rule_page",
+      "value": "页码"
+    },
+    {
+      "name": "bibkey_rule_id",
+      "value": "文献编号"
+    },
+    {
+      "name": "bibkey_rule_more",
+      "value": "更多变量"
+    },
+    {
+      "name": "bibkey_rule_preview",
+      "value": "实时预览"
+    },
+    {
+      "name": "bibkey_rule_case",
+      "value": "大小写"
+    },
+    {
+      "name": "bibkey_rule_original",
+      "value": "保留原样"
+    },
+    {
+      "name": "bibkey_rule_lower",
+      "value": "全部小写"
+    },
+    {
+      "name": "bibkey_rule_upper",
+      "value": "全部大写"
+    },
+    {
+      "name": "bibkey_rule_capital",
+      "value": "首字母大写"
+    },
+    {
+      "name": "bibkey_rule_suffix",
+      "value": "重复时追加"
+    },
+    {
+      "name": "bibkey_rule_pinyin",
+      "value": "中文姓名转拼音"
+    },
+    {
+      "name": "bibkey_rule_full",
+      "value": "使用全名拼音"
+    },
+    {
+      "name": "bibkey_rule_invalid",
+      "value": "模板无效，请使用下方变量。"
+    },
+    {
+      "name": "bibkey_rule_hint",
+      "value": "保存后仅用于新增文献，已有 BibKey 保持不变。"
+    },
+    {
+      "name": "bibkey_rule_save",
+      "value": "保存规则"
+    },
+    {
+      "name": "bibkey_rule_reset",
+      "value": "恢复默认"
+    },
+    {
+      "name": "bibkey_rule_saved",
+      "value": "规则已保存"
+    },
+    {
+      "name": "bibkey_rule_save_failed",
+      "value": "规则保存失败，请重试"
+    },
+    {
+      "name": "bibkey_rule_update",
+      "value": "重新生成已有文献的 BibKey"
+    },
+    {
+      "name": "bibkey_rule_update_hint",
+      "value": "请先保存规则，再更新已有文献。"
+    },
+    {
+      "name": "bibkey_rule_update_warning",
+      "value": "将按已保存的规则重新生成文库中未锁定的 BibKey，已锁定的保持不变。修改后，外部文档中的旧引用可能失效。确定继续吗？"
+    },
+    {
+      "name": "bibkey_rule_update_confirm",
+      "value": "重新生成"
+    },
+    {
+      "name": "bibkey_rule_updated",
+      "value": "已更新 %s 篇文献的 BibKey"
+    },
+    {
+      "name": "bibkey_rule_update_failed",
+      "value": "重新生成失败，请重试"
+    },
+    {
+      "name": "bibkey_rule_unsaved",
+      "value": "尚有未保存的规则，离开后将丢失这些更改。"
+    },
+    {
+      "name": "bibkey_rule_discard",
+      "value": "放弃更改"
+    },
+    {
+      "name": "ctx_import_bibtex",
+      "value": "导入 BibTeX 文件"
+    },
+    {
+      "name": "import_bibtex_too_large",
+      "value": "BibTeX 文件超过 4 MB，请拆分后导入"
+    },
+    {
+      "name": "import_bibtex_file_failed",
+      "value": "无法读取文件，请选择 UTF-8 编码的 .bib 文件"
+    },
+    {
+      "name": "bibkey_suffix_title",
+      "value": "标题关键词"
+    },
+    {
+      "name": "ui_density",
+      "value": "界面密度"
+    },
+    {
+      "name": "ui_font",
+      "value": "界面字号"
+    },
+    {
+      "name": "ui_auto",
+      "value": "自动"
+    },
+    {
+      "name": "ui_standard",
+      "value": "标准"
+    },
+    {
+      "name": "ui_comfort",
+      "value": "舒适"
+    },
+    {
+      "name": "ui_compact",
+      "value": "紧凑"
+    },
+    {
+      "name": "ui_smaller",
+      "value": "较小"
+    },
+    {
+      "name": "ui_larger",
+      "value": "较大"
+    },
+    {
+      "name": "reader_adapt_marks",
+      "value": "标注"
+    },
+    {
+      "name": "reader_adapt_empty",
+      "value": "暂无标注"
+    },
+    {
+      "name": "reader_adapt_done",
+      "value": "完成"
+    },
+    {
+      "name": "reader_adapt_translate",
+      "value": "翻译"
+    },
+    {
+      "name": "reader_adapt_copy",
+      "value": "复制"
+    },
+    {
+      "name": "reader_adapt_note",
+      "value": "批注"
+    },
+    {
+      "name": "reader_adapt_area",
+      "value": "框选"
+    },
+    {
+      "name": "reader_adapt_ink",
+      "value": "手写"
+    },
+    {
+      "name": "reader_adapt_saved",
+      "value": "已保存"
+    },
+    {
+      "name": "reader_adapt_pending",
+      "value": "正在保存…"
+    },
+    {
+      "name": "reader_adapt_failed",
+      "value": "未保存，点击重试"
+    },
+    {
+      "name": "reader_adapt_conflict",
+      "value": "标注冲突，请重新打开文献选择版本"
+    },
+    {
+      "name": "reader_adapt_pen",
+      "value": "仅手写笔书写"
+    },
+    {
+      "name": "reader_adapt_finger",
+      "value": "允许手指书写"
+    },
+    {
+      "name": "reader_adapt_disabled",
+      "value": "请先在设置中启用翻译"
+    },
+    {
+      "name": "reader_adapt_filter",
+      "value": "全部类型"
+    },
+    {
+      "name": "reader_adapt_colors",
+      "value": "全部颜色"
+    },
+    {
+      "name": "reader_adapt_page",
+      "value": "页码"
+    },
+    {
+      "name": "reader_adapt_eraser",
+      "value": "橡皮擦"
+    },
+    {
+      "name": "reader_adapt_thin",
+      "value": "细笔"
+    },
+    {
+      "name": "reader_adapt_medium",
+      "value": "中笔"
+    },
+    {
+      "name": "reader_adapt_thick",
+      "value": "粗笔"
+    },
+    {
+      "name": "reader_adapt_follow",
+      "value": "跟随"
+    },
+    {
+      "name": "reader_adapt_all",
+      "value": "全部"
+    },
+    {
+      "name": "reader_adapt_red",
+      "value": "红色"
+    },
+    {
+      "name": "reader_adapt_yellow",
+      "value": "黄色"
+    },
+    {
+      "name": "reader_adapt_green",
+      "value": "绿色"
+    },
+    {
+      "name": "reader_adapt_blue",
+      "value": "蓝色"
+    },
+    {
+      "name": "reader_adapt_purple",
+      "value": "紫色"
+    },
+    {
+      "name": "reader_adapt_pink",
+      "value": "粉色"
+    },
+    {
+      "name": "reader_adapt_orange",
+      "value": "橙色"
+    },
+    {
+      "name": "reader_adapt_gray",
+      "value": "灰色"
+    },
+    {
+      "name": "reader_adapt_other",
+      "value": "其他颜色"
+    },
+    {
+      "name": "reader_adapt_opacity",
+      "value": "不透明度"
+    },
+    {
+      "name": "transfer_ui_details",
+      "value": "查看详情"
+    },
+    {
+      "name": "transfer_ui_collapse",
+      "value": "收起"
+    },
+    {
+      "name": "transfer_ui_back",
+      "value": "返回进度"
+    },
+    {
+      "name": "transfer_ui_done",
+      "value": "完成"
+    },
+    {
+      "name": "transfer_ui_loading",
+      "value": "正在导入文献库"
+    },
+    {
+      "name": "transfer_ui_saving",
+      "value": "正在导出文献库"
+    },
+    {
+      "name": "transfer_ui_imported",
+      "value": "文献库导入完成"
+    },
+    {
+      "name": "transfer_ui_exported",
+      "value": "文献库导出完成"
+    },
+    {
+      "name": "transfer_ui_warn",
+      "value": "已完成，有警告"
+    },
+    {
+      "name": "transfer_ui_fail",
+      "value": "文献库任务失败"
+    },
+    {
+      "name": "transfer_ui_read",
+      "value": "读取文库"
+    },
+    {
+      "name": "transfer_ui_unzip",
+      "value": "校验并解压文库"
+    },
+    {
+      "name": "transfer_ui_inspect",
+      "value": "核对文献及附件"
+    },
+    {
+      "name": "transfer_ui_preview_finish",
+      "value": "整理预览结果"
+    },
+    {
+      "name": "transfer_ui_rollback",
+      "value": "正在回滚本次导入"
+    },
+    {
+      "name": "transfer_ui_preserved_pdfs",
+      "value": "已按原样保留旧版备份中的 %s 份 PDF。"
+    },
+    {
+      "name": "transfer_ui_counts",
+      "value": "文献 %s · 附件 %s"
+    },
+    {
+      "name": "transfer_ui_parse",
+      "value": "解析文献信息"
+    },
+    {
+      "name": "transfer_ui_import",
+      "value": "导入文献及附件"
+    },
+    {
+      "name": "transfer_ui_sync",
+      "value": "同步并检查数据"
+    },
+    {
+      "name": "transfer_ui_prepare",
+      "value": "整理文献数据"
+    },
+    {
+      "name": "transfer_ui_collect",
+      "value": "归档文献及附件"
+    },
+    {
+      "name": "transfer_ui_zip",
+      "value": "压缩文献库"
+    },
+    {
+      "name": "transfer_ui_write",
+      "value": "写入目标位置"
+    },
+    {
+      "name": "transfer_ui_verify",
+      "value": "验证导出文件"
+    },
+    {
+      "name": "transfer_ui_elapsed",
+      "value": "已用时间"
+    },
+    {
+      "name": "transfer_ui_items",
+      "value": "文献"
+    },
+    {
+      "name": "transfer_ui_added",
+      "value": "新增"
+    },
+    {
+      "name": "transfer_ui_merged",
+      "value": "合并"
+    },
+    {
+      "name": "transfer_ui_files",
+      "value": "附件"
+    },
+    {
+      "name": "transfer_ui_missing",
+      "value": "缺失附件"
+    },
+    {
+      "name": "transfer_ui_reference",
+      "value": "文献处理进度"
+    },
+    {
+      "name": "transfer_ui_steps",
+      "value": "第 %s 步，共 %s 步"
+    },
+    {
+      "name": "transfer_ui_waiting",
+      "value": "等待中"
+    },
+    {
+      "name": "transfer_ui_complete",
+      "value": "已完成"
+    },
+    {
+      "name": "transfer_ui_skipped",
+      "value": "未执行"
+    },
+    {
+      "name": "transfer_ui_failure",
+      "value": "失败"
+    },
+    {
+      "name": "transfer_ui_errors",
+      "value": "警告或失败项"
+    },
+    {
+      "name": "transfer_ui_backup",
+      "value": "Citeora 文库备份"
+    },
+    {
+      "name": "transfer_ui_endnote",
+      "value": "EndNote 文献库"
+    },
+    {
+      "name": "transfer_ui_zotero",
+      "value": "Zotero 文献库"
+    },
+    {
+      "name": "transfer_ui_started",
+      "value": "开始时间"
+    },
+    {
+      "name": "transfer_ui_stage",
+      "value": "当前阶段"
+    },
+    {
+      "name": "transfer_ui_unknown",
+      "value": "未获得任务结果"
+    },
+    {
+      "name": "transfer_ui_working",
+      "value": "处理中"
+    },
+    {
+      "name": "export_ui_title",
+      "value": "导出参考文献"
+    },
+    {
+      "name": "export_ui_more",
+      "value": "更多格式"
+    },
+    {
+      "name": "export_ui_plain",
+      "value": "纯文本"
+    },
+    {
+      "name": "export_ui_file",
+      "value": "导出文件"
+    },
+    {
+      "name": "export_ui_bibkey",
+      "value": "生成规则"
+    },
+    {
+      "name": "export_ui_manual",
+      "value": "手动指定"
+    },
+    {
+      "name": "export_ui_generated",
+      "value": "自动生成"
+    },
+    {
+      "name": "export_ui_separator",
+      "value": "字段分隔符"
+    },
+    {
+      "name": "export_ui_no_separator",
+      "value": "无"
+    },
+    {
+      "name": "export_ui_dash",
+      "value": "短横线 -"
+    },
+    {
+      "name": "export_ui_underscore",
+      "value": "下划线 _"
+    },
+    {
+      "name": "export_ui_custom_separator",
+      "value": "自定义"
+    },
+    {
+      "name": "export_ui_example",
+      "value": "示例文献"
+    },
+    {
+      "name": "export_ui_title_word",
+      "value": "标题首词"
+    },
+    {
+      "name": "export_ui_keep",
+      "value": "手动指定的 BibKey 始终保留"
+    },
+    {
+      "name": "export_ui_preview",
+      "value": "导出预览"
+    },
+    {
+      "name": "export_ui_bad_template",
+      "value": "模板无效，请检查字段、分隔符及长度。"
+    },
+    {
+      "name": "export_ui_copy",
+      "value": "复制"
+    },
+    {
+      "name": "export_ui_rich",
+      "value": "富文本"
+    },
+    {
+      "name": "cloud_ui_title",
+      "value": "云同步设置"
+    },
+    {
+      "name": "cloud_ui_account",
+      "value": "账户管理"
+    },
+    {
+      "name": "cloud_ui_auto",
+      "value": "自动同步"
+    },
+    {
+      "name": "cloud_ui_manual",
+      "value": "手动同步"
+    },
+    {
+      "name": "cloud_ui_conflict",
+      "value": "冲突处理"
+    },
+    {
+      "name": "cloud_ui_location",
+      "value": "同步位置"
+    },
+    {
+      "name": "cloud_ui_history",
+      "value": "同步记录"
+    },
+    {
+      "name": "cloud_ui_advanced",
+      "value": "高级设置"
+    },
+    {
+      "name": "cloud_ui_prefs",
+      "value": "同步偏好"
+    },
+    {
+      "name": "cloud_ui_management",
+      "value": "管理"
+    },
+    {
+      "name": "cloud_ui_last",
+      "value": "上次成功同步"
+    },
+    {
+      "name": "cloud_ui_none",
+      "value": "暂无同步记录"
+    },
+    {
+      "name": "cloud_ui_unverified",
+      "value": "待验证"
+    },
+    {
+      "name": "cloud_ui_unset",
+      "value": "未配置"
+    },
+    {
+      "name": "cloud_ui_switch_off",
+      "value": "系统同步已关闭"
+    },
+    {
+      "name": "cloud_ui_return",
+      "value": "返回"
+    },
+    {
+      "name": "cloud_ui_dav",
+      "value": "WebDAV"
+    },
+    {
+      "name": "cloud_ui_system",
+      "value": "系统华为账号"
+    },
+    {
+      "name": "cloud_ui_private",
+      "value": "应用私有空间"
+    },
+    {
+      "name": "cloud_ui_error",
+      "value": "连接异常"
+    },
+    {
+      "name": "cloud_ui_logoff",
+      "value": "断开连接"
+    },
+    {
+      "name": "cloud_ui_dav_reset",
+      "value": "清除本机同步记录"
+    },
+    {
+      "name": "cloud_ui_dav_hint",
+      "value": "仅清除本机对当前 WebDAV 目录的同步跟踪记录。服务器文件、本地文献和 PDF 都会保留，下次同步将重新比对。"
+    },
+    {
+      "name": "cloud_ui_hw_hint",
+      "value": "清空当前华为账号下 Citeora 应用云空间中的文件及同步跟踪记录。所有设备的云端副本都会受影响，本地文献和 PDF 保留。完成后请手动同步以重新上传。"
+    },
+    {
+      "name": "cloud_ui_reset_done",
+      "value": "同步记录已重置。请手动同步以重新比对。"
+    },
+    {
+      "name": "cloud_ui_hw_done",
+      "value": "云端已重置。请手动同步以重新上传。"
+    },
+    {
+      "name": "cloud_ui_reset_action",
+      "value": "确认重置"
+    },
+    {
+      "name": "cloud_ui_diagnostics",
+      "value": "恢复进度"
+    },
+    {
+      "name": "cloud_ui_archive",
+      "value": "元数据归档"
+    },
+    {
+      "name": "cloud_ui_delivered",
+      "value": "已下发文件"
+    },
+    {
+      "name": "cloud_ui_local_pdf",
+      "value": "本地主 PDF"
+    },
+    {
+      "name": "cloud_ui_stats_error",
+      "value": "暂时无法读取恢复进度"
+    },
+    {
+      "name": "cloud_ui_queued",
+      "value": "本次同步已排队，等待当前任务完成"
+    },
+    {
+      "name": "cloud_ui_in_progress",
+      "value": "查看同步进度"
+    },
+    {
+      "name": "cloud_ui_progress",
+      "value": "云同步进度"
+    },
+    {
+      "name": "cloud_ui_min",
+      "value": "后台运行"
+    },
+    {
+      "name": "cloud_ui_complete",
+      "value": "云同步完成"
+    },
+    {
+      "name": "cloud_ui_failed",
+      "value": "云同步失败"
+    },
+    {
+      "name": "cloud_ui_deferred",
+      "value": "等待继续同步"
+    },
+    {
+      "name": "cloud_ui_prepare",
+      "value": "正在准备同步"
+    },
+    {
+      "name": "cloud_ui_pull",
+      "value": "正在获取云端变更"
+    },
+    {
+      "name": "cloud_ui_merge",
+      "value": "正在合并文献"
+    },
+    {
+      "name": "cloud_ui_pdfDownload",
+      "value": "正在下载 PDF"
+    },
+    {
+      "name": "cloud_ui_export",
+      "value": "正在整理文库"
+    },
+    {
+      "name": "cloud_ui_push",
+      "value": "正在上传文库"
+    },
+    {
+      "name": "cloud_ui_pdfUpload",
+      "value": "正在上传 PDF"
+    },
+    {
+      "name": "cloud_ui_verify",
+      "value": "核对同步结果"
+    },
+    {
+      "name": "cloud_ui_stage_pdfDownload",
+      "value": "PDF 下载队列检查"
+    },
+    {
+      "name": "cloud_ui_stage_pdfUpload",
+      "value": "PDF 上传队列检查"
+    },
+    {
+      "name": "cloud_ui_stage_progress",
+      "value": "当前阶段进度"
+    },
+    {
+      "name": "cloud_ui_counts",
+      "value": "新增 %s 篇 · 合并 %s 篇"
+    },
+    {
+      "name": "cloud_ui_pdfs",
+      "value": "已下载 PDF"
+    },
+    {
+      "name": "cloud_ui_items",
+      "value": "文献信息"
+    },
+    {
+      "name": "cloud_ui_merged",
+      "value": "文献库已刷新，可以继续阅读"
+    },
+    {
+      "name": "cloud_ui_labels",
+      "value": "分类与标签"
+    },
+    {
+      "name": "cloud_ui_refreshed",
+      "value": "已刷新"
+    },
+    {
+      "name": "cloud_ui_end",
+      "value": "结束时间"
+    },
+    {
+      "name": "cloud_ui_running",
+      "value": "同步进行中"
+    },
+    {
+      "name": "cloud_ui_scheduled",
+      "value": "下次自动同步会继续尝试"
+    },
+    {
+      "name": "cloud_ui_restore",
+      "value": "手动恢复"
+    },
+    {
+      "name": "cloud_ui_last_task",
+      "value": "上次任务详情"
+    },
+    {
+      "name": "cloud_ui_test_wait",
+      "value": "正在测试连接"
+    },
+    {
+      "name": "cloud_ui_resetting",
+      "value": "正在重置"
+    },
+    {
+      "name": "cloud_ui_confirm_dav",
+      "value": "清除记录"
+    },
+    {
+      "name": "cloud_ui_webdav_saved",
+      "value": "已保存应用密码，输入可替换"
+    },
+    {
+      "name": "metadata_info",
+      "value": "信息"
+    },
+    {
+      "name": "metadata_all_notes",
+      "value": "所有笔记"
+    },
+    {
+      "name": "metadata_files",
+      "value": "附件"
+    },
+    {
+      "name": "metadata_keep",
+      "value": "保留我的修改"
+    },
+    {
+      "name": "metadata_conflict",
+      "value": "相同字段已有其他修改，草稿已保留。"
+    },
+    {
+      "name": "metadata_missing",
+      "value": "文献已移除，草稿已保留。"
+    },
+    {
+      "name": "metadata_failed",
+      "value": "保存失败，草稿已保留。"
+    },
+    {
+      "name": "metadata_overwrite",
+      "value": "只覆盖你修改的字段，其他字段保留最新值。"
+    },
+    {
+      "name": "metadata_discard",
+      "value": "放弃未保存的修改？"
+    },
+    {
+      "name": "metadata_star",
+      "value": "收藏文献"
+    },
+    {
+      "name": "metadata_collapse",
+      "value": "收起文献信息"
+    },
+    {
+      "name": "metadata_pages",
+      "value": "页码 / 文章号"
+    },
+    {
+      "name": "metadata_discard_action",
+      "value": "放弃修改"
+    },
+    {
+      "name": "metadata_saved",
+      "value": "已保存"
+    },
+    {
+      "name": "metadata_saving",
+      "value": "保存中…"
+    },
+    {
+      "name": "metadata_retry",
+      "value": "重试"
+    },
+    {
+      "name": "metadata_reopen",
+      "value": "查看草稿"
+    },
+    {
+      "name": "cloud_ui_save_probe",
+      "value": "保存并测试连接"
+    },
+    {
+      "name": "transfer_ui_folders",
+      "value": "准备分类目录"
+    },
+    {
+      "name": "transfer_ui_mirror",
+      "value": "同步目录并核对附件"
+    },
+    {
+      "name": "transfer_ui_trash",
+      "value": "核对回收站附件"
+    },
+    {
+      "name": "transfer_ui_verify_paths",
+      "value": "核对外部文件位置"
+    },
+    {
+      "name": "transfer_ui_cleanup",
+      "value": "核对并清理临时副本"
+    },
+    {
+      "name": "transfer_ui_external",
+      "value": "复核导入的附件"
+    },
+    {
+      "name": "transfer_ui_finalize",
+      "value": "确认外部存储副本"
+    },
+    {
+      "name": "transfer_ui_primary",
+      "value": "复核已匹配的主 PDF"
+    },
+    {
+      "name": "transfer_ui_commit",
+      "value": "正在保存文库变更"
+    },
+    {
+      "name": "transfer_ui_metadata",
+      "value": "正在同步文献信息"
+    },
+    {
+      "name": "transfer_ui_processed",
+      "value": "已处理 %s"
+    },
+    {
+      "name": "cloud_ui_login",
+      "value": "登录与连接"
+    },
+    {
+      "name": "cloud_ui_manage",
+      "value": "管理账号"
+    },
+    {
+      "name": "cloud_ui_connection_settings",
+      "value": "连接设置"
+    },
+    {
+      "name": "cloud_ui_close_account",
+      "value": "收起"
+    },
+    {
+      "name": "cloud_ui_unsaved",
+      "value": "未保存"
+    },
+    {
+      "name": "cloud_ui_system_login",
+      "value": "使用本机已登录的华为账号"
+    },
+    {
+      "name": "cloud_ui_setup_dav",
+      "value": "请先配置 WebDAV 服务器和账号"
+    },
+    {
+      "name": "cloud_ui_connect_first",
+      "value": "连接账号后即可同步"
+    },
+    {
+      "name": "cloud_ui_actions",
+      "value": "同步操作"
+    },
+    {
+      "name": "cloud_ui_show_history",
+      "value": "查看记录"
+    },
+    {
+      "name": "cloud_ui_show_details",
+      "value": "查看详情"
+    },
+    {
+      "name": "reader_adapt_focus",
+      "value": "专注"
+    },
+    {
+      "name": "reader_adapt_exit_focus",
+      "value": "退出专注"
+    },
+    {
+      "name": "reader_adapt_annotate",
+      "value": "标注"
+    },
+    {
+      "name": "reader_adapt_jump",
+      "value": "跳转到页"
     }
   ]
 }

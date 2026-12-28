@@ -7,6 +7,8 @@ export class Attachment {
   mimeType: string = 'application/pdf'
   isPrimary: boolean = true
   createdTime: number = 0
+  /** Locally verified bytes for a promoted or collision-renamed primary. */
+  promotionDigest?: string
 
   clone(): Attachment {
     const copy: Attachment = new Attachment()
@@ -18,6 +20,7 @@ export class Attachment {
     copy.mimeType = this.mimeType
     copy.isPrimary = this.isPrimary
     copy.createdTime = this.createdTime
+    copy.promotionDigest = this.promotionDigest
     return copy
   }
 }

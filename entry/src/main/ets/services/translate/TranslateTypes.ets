@@ -42,6 +42,9 @@ export class TranslateTask {
 
 /** Environment accessor handed to every service implementation. */
 export interface TranslateExecContext {
+  /** Unsaved values, scoped to a single settings test. */
+  endpointOverride?: string
+  emailOverride?: string
   /** Read a service secret from the loaded secret store ('' when absent). */
   getSecret: (serviceId: string) => string
   /** Perform one HTTP request through the thin translation HTTP layer. */

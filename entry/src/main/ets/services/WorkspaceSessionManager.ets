@@ -14,6 +14,10 @@ export class WorkspaceSessionManager {
   private static onTabsChangedCallback: (() => void) | null = null
   private static onActiveTabChangedCallback: (() => void) | null = null
   private static initialized: boolean = false
+  private static closed: WorkspaceTab[] = []
+  private static closedFocus: string = ''
+  private static nextFocus: string = ''
+  private static revision: number = 0
 
   static setCallbacks(onTabsChanged: () => void, onActiveTabChanged: () => void): void {
     WorkspaceSessionManager.onTabsChangedCallback = onTabsChanged
@@ -70,7 +74,7 @@ export class WorkspaceSessionManager {
     for (let i: number = 0; i < restoredTabs.length; i++) {
       const tab: WorkspaceTab = restoredTabs[i]
       if (tab.type === 'pdf') {
-        pdfTabs.push(tab)
+        if (tab.articleId > 0 && !pdfTabs.some((prior: WorkspaceTab) => prior.id === tab.id)) pdfTabs.push(tab)
       } else if (tab.type === 'website') {
         // Legacy website context tabs migrate into the browser session below.
         legacyWebsites.push(tab)
@@ -216,6 +220,79 @@ export class WorkspaceSessionManager {
     WorkspaceSessionManager.switchTab(WorkspaceSessionManager.getCurrentContext().id)
   }
 
+  static movePdf(id: string, target: number, expected: string[]): boolean {
+    const order = WorkspaceSessionManager.getPdfTabs()
+    const from = order.findIndex((tab: WorkspaceTab) => tab.id === id)
+    if (!Number.isInteger(target) || target < 0 || target >= order.length || from < 0 || from === target ||
+      expected.length !== order.length || order.some((tab: WorkspaceTab, i: number) => tab.id !== expected[i])) return false
+    const moved = order.splice(from, 1)[0]
+    order.splice(target, 0, moved)
+    WorkspaceSessionManager.tabs = [WorkspaceSessionManager.getCurrentContext()].concat(order)
+    WorkspaceSessionManager.notifyTabsChanged()
+    WorkspaceSessionManager.saveState()
+    return true
+  }
+
+  // Only explicit user closes are reversible. Trash, purge and sync invalidations
+  // must never put a deleted document back into the history.
+  static dismissPdfs(id: string, action: string): number {
+    const tabs = WorkspaceSessionManager.getPdfTabs()
+    if (!tabs.length || (action !== 'all' && !tabs.some((tab: WorkspaceTab) => tab.id === id))) return 0
+    const prior = WorkspaceSessionManager.activeTabId
+    if (action === 'all') WorkspaceSessionManager.closeAllPdfs()
+    else if (action === 'others') WorkspaceSessionManager.closeOtherPdfs(id)
+    else WorkspaceSessionManager.closeTab(id)
+    const removed = tabs.length - WorkspaceSessionManager.getPdfTabs().length
+    if (removed > 0) {
+      WorkspaceSessionManager.closed = tabs
+      WorkspaceSessionManager.closedFocus = prior
+      WorkspaceSessionManager.nextFocus = WorkspaceSessionManager.activeTabId
+    }
+    return removed
+  }
+
+  static clearClosed(): void {
+    WorkspaceSessionManager.closed = []
+  }
+
+  static async undoDismiss(): Promise<boolean> {
+    const before = WorkspaceSessionManager.closed
+    const revision = WorkspaceSessionManager.revision
+    if (!before.length) return false
+    try {
+      // Keep validation and applying the order in the same committed read.
+      // A trash or sync writer must not invalidate a previously checked row.
+      return await DBHelper.readCommittedImport<boolean>(() => WorkspaceSessionManager.restoreClosed(before, revision))
+    } catch (_) {
+      return false
+    }
+  }
+
+  private static async restoreClosed(before: WorkspaceTab[], revision: number): Promise<boolean> {
+    const restored: WorkspaceTab[] = []
+    for (const tab of before) {
+      if (before !== WorkspaceSessionManager.closed || revision !== WorkspaceSessionManager.revision) return false
+      if (WorkspaceSessionManager.isTabOpen(tab.id)) {
+        restored.push(tab)
+        continue
+      }
+      const item = await DBHelper.queryActiveLiteratureItemById(tab.articleId)
+      if (item) restored.push(WorkspaceTab.pdf(item.id, item.title))
+    }
+    if (before !== WorkspaceSessionManager.closed || revision !== WorkspaceSessionManager.revision ||
+      restored.length <= WorkspaceSessionManager.getPdfTabs().length) return false
+    const current = WorkspaceSessionManager.activeTabId
+    const previous = WorkspaceSessionManager.closedFocus
+    WorkspaceSessionManager.tabs = [WorkspaceSessionManager.getCurrentContext()].concat(restored)
+    if (current === WorkspaceSessionManager.nextFocus && WorkspaceSessionManager.isTabOpen(previous)) {
+      WorkspaceSessionManager.activeTabId = previous
+    }
+    WorkspaceSessionManager.notifyTabsChanged()
+    if (current !== WorkspaceSessionManager.activeTabId) WorkspaceSessionManager.notifyActiveChanged()
+    WorkspaceSessionManager.saveState()
+    return true
+  }
+
   static closeTab(id: string): void {
     const idx: number = WorkspaceSessionManager.findTabIndex(id)
     if (idx < 0) {
@@ -229,14 +306,15 @@ export class WorkspaceSessionManager {
     }
 
     WorkspaceSessionManager.tabs.splice(idx, 1)
-    if (WorkspaceSessionManager.activeTabId === id) {
+    const closingActive = WorkspaceSessionManager.activeTabId === id
+    if (closingActive) {
       const newIdx: number = idx < WorkspaceSessionManager.tabs.length ?
         idx : WorkspaceSessionManager.tabs.length - 1
       WorkspaceSessionManager.activeTabId = newIdx >= 0 ?
         WorkspaceSessionManager.tabs[newIdx].id : WorkspaceSessionManager.getCurrentContext().id
     }
     WorkspaceSessionManager.notifyTabsChanged()
-    WorkspaceSessionManager.notifyActiveChanged()
+    if (closingActive) WorkspaceSessionManager.notifyActiveChanged()
     WorkspaceSessionManager.saveState()
     hilog.info(DOMAIN, TAG,
       `closePdf: ${id}, remaining=${WorkspaceSessionManager.getPdfTabs().length}`)
@@ -287,7 +365,7 @@ export class WorkspaceSessionManager {
 
   static updateTabLabel(id: string, label: string): void {
     const idx: number = WorkspaceSessionManager.findTabIndex(id)
-    if (idx >= 0) {
+    if (idx >= 0 && WorkspaceSessionManager.tabs[idx].label !== label) {
       WorkspaceSessionManager.tabs[idx].label = label
       WorkspaceSessionManager.notifyTabsChanged()
       WorkspaceSessionManager.saveState()
@@ -374,6 +452,8 @@ export class WorkspaceSessionManager {
   }
 
   private static notifyTabsChanged(): void {
+    WorkspaceSessionManager.revision++
+    WorkspaceSessionManager.clearClosed()
     if (WorkspaceSessionManager.onTabsChangedCallback !== null) {
       WorkspaceSessionManager.onTabsChangedCallback()
     }

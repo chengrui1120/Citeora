@@ -1,3 +1,4 @@
+import { FoldInsets, LayoutMetrics } from '../utils/LayoutMetrics'
 /** One batch AI task tracked by the queue dialog. */
 export interface AiTaskRec {
   articleId: number
@@ -16,6 +17,8 @@ const COLOR_FETCH: string = '#667eea'
 
 @CustomDialog
 export struct AiTaskQueueDialog {
+  @StorageProp('foldInsets') fold: FoldInsets = new FoldInsets()
+  @StorageProp('layoutMetrics') ui: LayoutMetrics = new LayoutMetrics()
   @Link tasks: Array<AiTaskRec>
   retryOne: (task: AiTaskRec) => void = (_task: AiTaskRec) => {}
   onCancelAll: () => void = () => {}
@@ -97,11 +100,11 @@ export struct AiTaskQueueDialog {
   private StatCard(key: string, label: string, color: string) {
     Column() {
       Text(this.statCount(key).toString())
-        .fontSize(18)
+        .fontSize(this.ui.heading)
         .fontWeight(FontWeight.Bold)
         .fontColor(color)
       Text(label)
-        .fontSize(10)
+        .fontSize(this.ui.caption)
         .fontColor(this.fontSecondary)
         .margin({ top: 2 })
     }
@@ -113,16 +116,25 @@ export struct AiTaskQueueDialog {
   }
 
   build() {
+    Stack() {
+      Row().width('100%').height('100%').onClick(() => { this.controller?.close() })
+      this.dialogContent()
+    }.width('100%').height('100%')
+      .padding({ left: this.fold.left, right: this.fold.right, top: this.fold.top, bottom: this.fold.bottom })
+  }
+
+  @Builder
+  private dialogContent() {
     Column() {
       // header
       Row() {
         Column() {
           Text('📋 AI 任务队列')
-            .fontSize(15)
+            .fontSize(this.ui.title)
             .fontWeight(FontWeight.Bold)
             .fontColor(this.fontPrimary)
           Text(this.overallPercent() >= 100 ? '全部任务已结束，可重试失败项' : '批量总结进行中，可最小化窗口继续其他操作')
-            .fontSize(10)
+            .fontSize(this.ui.caption)
             .fontColor(this.fontTertiary)
             .margin({ top: 2 })
         }
@@ -132,7 +144,7 @@ export struct AiTaskQueueDialog {
         Row({ space: 8 }) {
           if (this.countOf('running') + this.countOf('pending') > 0) {
             Text('取消队列')
-              .fontSize(10)
+              .fontSize(this.ui.caption)
               .fontColor(COLOR_FAIL)
               .padding({ left: 8, right: 8, top: 4, bottom: 4 })
               .borderRadius(6)
@@ -143,7 +155,7 @@ export struct AiTaskQueueDialog {
           }
           Row() {
             Text('✕')
-              .fontSize(13)
+              .fontSize(this.ui.secondary)
               .fontColor(this.fontSecondary)
           }
           .width(28)
@@ -176,11 +188,11 @@ export struct AiTaskQueueDialog {
       Column() {
         Row() {
           Text('整体进度')
-            .fontSize(10)
+            .fontSize(this.ui.caption)
             .fontColor(this.fontSecondary)
           Blank()
           Text(`${this.finishedCount()}/${this.tasks.length} · ${this.overallPercent().toString()}%`)
-            .fontSize(10)
+            .fontSize(this.ui.caption)
             .fontWeight(FontWeight.Medium)
             .fontColor(this.brandPrimary)
         }
@@ -221,7 +233,7 @@ export struct AiTaskQueueDialog {
 
               Column() {
                 Text(t.title)
-                  .fontSize(12)
+                  .fontSize(this.ui.caption)
                   .fontWeight(FontWeight.Medium)
                   .fontColor(this.fontPrimary)
                   .maxLines(1)
@@ -234,7 +246,7 @@ export struct AiTaskQueueDialog {
                       .color(COLOR_RUN)
                   }
                   Text(this.statusLabel(t))
-                    .fontSize(10)
+                    .fontSize(this.ui.caption)
                     .fontColor(t.status === 'failed' ? COLOR_FAIL :
                       (t.status === 'done' ? COLOR_OK : this.fontTertiary))
                     .maxLines(1)
@@ -248,7 +260,7 @@ export struct AiTaskQueueDialog {
 
               if (t.status === 'failed') {
                 Text('↻ 重试')
-                  .fontSize(10)
+                  .fontSize(this.ui.caption)
                   .fontWeight(FontWeight.Medium)
                   .fontColor(COLOR_FETCH)
                   .padding({ left: 9, right: 9, top: 4, bottom: 4 })
@@ -260,7 +272,7 @@ export struct AiTaskQueueDialog {
                   })
               } else if (t.status === 'done') {
                 Text('✓')
-                  .fontSize(11)
+                  .fontSize(this.ui.caption)
                   .fontColor(COLOR_OK)
               }
             }
@@ -282,8 +294,8 @@ export struct AiTaskQueueDialog {
       .edgeEffect(EdgeEffect.None)
       .align(Alignment.Top)
     }
-    .width('90%')
-    .constraintSize({ maxWidth: 460, minWidth: 300 })
+    .width(this.ui.compactWindow ? '94%' : '90%')
+    .constraintSize({ maxWidth: 460 })
     .height('80%')
     .backgroundColor(this.componentBackground)
     .borderRadius(14)

@@ -92,6 +92,7 @@ export class PdfFetchBridge {
   }
 
   notifyFetchResult(sessionId: string, status: string, message: string): void {
+    if (this.status === 'complete' || this.status === 'error') return
     hilog.info(DOMAIN, TAG, `notifyFetchResult: sessionId=${sessionId}, status=${status}, message=${message}`)
 
     if (this.sessionId.length > 0 && sessionId !== this.sessionId) {
@@ -174,7 +175,7 @@ export class PdfFetchBridge {
     }
     this.timeoutTimerId = setInterval(() => {
       const elapsed: number = Date.now() - this.lastChunkTime
-      if (elapsed > TIMEOUT_MS && this.status === 'receiving') {
+      if (elapsed > TIMEOUT_MS && (this.status === 'idle' || this.status === 'receiving')) {
         hilog.error(DOMAIN, TAG, `Timeout: no chunk received for ${elapsed}ms`)
         this.failTransfer('PDF 下载超时，30秒内未收到数据')
         if (this.timeoutTimerId !== -1) {

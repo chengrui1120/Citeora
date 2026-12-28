@@ -1,7 +1,8 @@
+import { FoldInsets, LayoutMetrics } from '../utils/LayoutMetrics'
 import { PreferencesUtil } from '../utils/PreferencesUtil'
 import { LlmService, RoundPrompt } from '../services/llm/LlmService'
 import { SecretStore } from '../services/SecretStore'
-import { AiHistoryLauncher } from './AiHistoryDialog'
+import { AiHistoryPanel } from './AiHistoryDialog'
 import { pasteboard } from '@kit.BasicServicesKit'
 import { common } from '@kit.AbilityKit'
 
@@ -43,6 +44,10 @@ const AI_PRESETS: Record<string, string> = {
   'OpenRouter': 'https://openrouter.ai/api/v1',
   'Ollama 本地': 'http://127.0.0.1:11434'
 }
+const AI_PRESET_NAMES: string[] = Object.keys(AI_PRESETS)
+const AI_FORMAT_KEYS: string[] = Object.keys(AI_FORMAT_LABELS)
+const AI_SUMMARY_MODES: string[] = ['single', 'multiConcat', 'multiSum']
+const AI_SUMMARY_LABELS: string[] = ['单次对话', '多轮拼接', '多轮总结']
 /** One row of the recent AI activity log (dashboard list). */
 interface AiActivityRow {
   kind: string
@@ -58,10 +63,16 @@ const COLOR_DANGER: string = '#f44336'
 const COLOR_OK: string = '#4caf50'
 const COLOR_NEUTRAL: string = '#888888'
 
-@CustomDialog
+@Component
 export struct AiConfigDialog {
+  @Prop parentBack: boolean = false
+  @StorageProp('foldInsets') fold: FoldInsets = new FoldInsets()
+  @StorageProp('layoutMetrics') ui: LayoutMetrics = new LayoutMetrics()
   @Watch('onTabChange')
   @State currentTab: number = 0
+  @State panelWidth: number = 0
+  @State detailOpen: boolean = false
+  private readonly contentScroll: Scroller = new Scroller()
   @State activities: Array<AiActivityRow> = []
   @State endpoints: Array<AiEndpointRec> = []
   @State activeId: string = ''
@@ -69,6 +80,7 @@ export struct AiConfigDialog {
   @State models: Array<string> = []
   @State modelsOpen: boolean = false
   @State fetchingModels: boolean = false
+  private probeId: number = 0
   @State testing: boolean = false
   @State testReport: string = ''
   @State testOk: boolean = false
@@ -91,6 +103,8 @@ export struct AiConfigDialog {
   @State skipExisting: boolean = false
   /** taskKind -> endpointId ('' = follow the active endpoint). */
   @State taskRouteIds: Record<string, string> = {}
+  // History shares the detail pane. Keep the last editor and its drafts intact.
+  @Watch('onTabChange')
   @State historyOpen: boolean = false
   // US5 toggle: mirrors AppStorage('aiEnabled'); flipping the switch persists
   // immediately and gates every AI entry (Index buttons + LLM translation).
@@ -112,11 +126,57 @@ export struct AiConfigDialog {
   @StorageLink('themeTransparent') transparent: string = ''
   @StorageLink('themeRowHover') rowHover: string = ''
 
-  controller: CustomDialogController = new CustomDialogController({
-    builder: AiConfigDialog()
-  })
+  // A settings section change and a system back have different destinations.
+  // Only the host knows where to go after the local draft check succeeds.
+  registerLeave: (handler: ((back: boolean, leave: () => void) => void) | null) => void = () => {}
+  onRequestClose?: () => void
+  controller?: CustomDialogController
+  private disposed: boolean = false
+
+  aboutToDisappear(): void {
+    this.disposed = true
+    this.probeId++
+    this.registerLeave(null)
+  }
+
+  private hasPromptDraft(): boolean {
+    const round = this.roundPrompts[this.editingRound]
+    return this.summaryPromptBuf.trim() !== PreferencesUtil.getAiSummaryPrompt().trim() ||
+      this.mindmapPromptBuf.trim() !== PreferencesUtil.getAiMindmapPrompt().trim() ||
+      this.tableBuf.trim() !== PreferencesUtil.getAiReviewTableTemplate().trim() ||
+      this.fillBuf.trim() !== PreferencesUtil.getAiReviewFillPrompt().trim() ||
+      this.reviewSumBuf.trim() !== PreferencesUtil.getAiReviewSummaryPrompt().trim() ||
+      (!!round && (this.roundTitleBuf !== round.title || this.roundPromptBuf !== round.prompt))
+  }
+
+  private requestClose(back: boolean, leave?: () => void): void {
+    if (this.disposed) return
+    if (back && !this.splitPanel() && this.detailOpen) {
+      this.detailOpen = false
+      this.historyOpen = false
+      return
+    }
+    const done = (): void => {
+      if (this.disposed) return
+      if (leave) leave()
+      else if (this.onRequestClose) this.onRequestClose()
+      else this.controller?.close()
+    }
+    if (!this.hasPromptDraft()) {
+      done()
+      return
+    }
+    this.getUIContext().showAlertDialog({
+      title: '放弃未保存的提示词？',
+      message: '离开后，未保存的提示词修改将丢失。',
+      primaryButton: { value: '继续编辑', action: () => { if (!this.disposed) this.openSection(3) } },
+      secondaryButton: { value: '放弃修改', action: done }
+    })
+  }
 
   aboutToAppear(): void {
+    this.disposed = false
+    this.registerLeave((back: boolean, leave: () => void): void => this.requestClose(back, leave))
     this.loadEndpoints()
     this.activeId = PreferencesUtil.getActiveAiEndpointId()
     if (this.selectedId.length === 0 && this.endpoints.length > 0) {
@@ -148,7 +208,7 @@ export struct AiConfigDialog {
         AppStorage.get<common.UIAbilityContext>('abilityContext')
       if (ctx !== undefined) {
         SecretStore.init(ctx).then((): void => {
-          this.loadEndpoints()
+          if (!this.disposed) this.loadEndpoints()
         })
       }
     }
@@ -215,14 +275,15 @@ export struct AiConfigDialog {
   }
 
   private setTaskRoute(kind: string, optionIndex: number): void {
+    if (this.disposed || !Number.isInteger(optionIndex) || optionIndex < 0 || optionIndex > this.endpoints.length) return
     const arr: Record<string, string> = {}
     const keys: Array<string> = Object.keys(this.taskRouteIds)
     for (let i: number = 0; i < keys.length; i++) {
       arr[keys[i]] = this.taskRouteIds[keys[i]]
     }
-    if (optionIndex <= 0) {
+    if (optionIndex === 0) {
       arr[kind] = ''
-    } else if (optionIndex - 1 < this.endpoints.length) {
+    } else {
       arr[kind] = this.endpoints[optionIndex - 1].id
     }
     this.taskRouteIds = arr
@@ -230,7 +291,10 @@ export struct AiConfigDialog {
   }
 
   private onTabChange(): void {
-    if (this.currentTab === 0) {
+    if (this.splitPanel() || this.detailOpen) {
+      this.contentScroll.scrollTo({ xOffset: 0, yOffset: 0 })
+    }
+    if (!this.historyOpen && this.currentTab === 0) {
       this.loadActivities()
     }
   }
@@ -353,7 +417,17 @@ export struct AiConfigDialog {
     return null
   }
 
+  private resetProbe(): void {
+    this.probeId++
+    this.testReport = ''
+    this.testing = false
+    this.fetchingModels = false
+    this.models = []
+    this.modelsOpen = false
+  }
+
   private patchSelected(field: string, v: string): void {
+    if (field !== 'name') this.resetProbe()
     const arr: Array<AiEndpointRec> = this.endpoints.slice(0)
     for (let i: number = 0; i < arr.length; i++) {
       if (arr[i].id !== this.selectedId) {
@@ -418,6 +492,7 @@ export struct AiConfigDialog {
   // ---------- endpoint actions ----------
 
   private addEndpoint(): void {
+    this.resetProbe()
     const rec: AiEndpointRec = {
       id: 'ep' + Date.now().toString(),
       name: '新端点 ' + (this.endpoints.length + 1).toString(),
@@ -450,6 +525,7 @@ export struct AiConfigDialog {
   }
 
   private deleteEndpoint(id: string): void {
+    this.resetProbe()
     const arr: Array<AiEndpointRec> = []
     for (let i: number = 0; i < this.endpoints.length; i++) {
       if (this.endpoints[i].id !== id) {
@@ -469,6 +545,7 @@ export struct AiConfigDialog {
   }
 
   private toggleEndpoint(id: string, on: boolean): void {
+    this.resetProbe()
     const arr: Array<AiEndpointRec> = this.endpoints.slice(0)
     for (let i: number = 0; i < arr.length; i++) {
       if (arr[i].id === id) {
@@ -499,6 +576,7 @@ export struct AiConfigDialog {
   }
 
   private activateEndpoint(id: string): void {
+    this.resetProbe()
     this.activeId = id
     PreferencesUtil.setActiveAiEndpointId(id)
     const ep: AiEndpointRec | null = this.selectedEndpoint()
@@ -517,16 +595,20 @@ export struct AiConfigDialog {
       this.testReport = '✗ 请先填写接口地址再拉取模型'
       return
     }
+    this.resetProbe()
+    const request = this.probeId
     this.fetchingModels = true
     this.modelsOpen = true
     this.models = []
     try {
       const list: Array<string> = await LlmService.listModelsFor(ep.format, ep.url, this.firstKey(ep))
+      if (request !== this.probeId) return
       this.models = list
       this.testOk = list.length > 0
       this.testReport = list.length > 0 ?
         `✓ 拉取到 ${list.length} 个模型，点击列表选择` : '✗ 服务商未返回任何模型'
     } catch (e) {
+      if (request !== this.probeId) return
       this.models = []
       this.modelsOpen = false
       this.testOk = false
@@ -548,16 +630,24 @@ export struct AiConfigDialog {
       return
     }
     // testConnection() probes the active endpoint — activate this one first.
+    if (!ep.enabled) {
+      this.testOk = false
+      this.testReport = '请先启用该接口，再测试连接'
+      return
+    }
     this.activateEndpoint(ep.id)
+    const request = this.probeId
     this.testing = true
     this.testReport = '… 正在连接（自动尝试地址与参数适配）'
     try {
       const err: string = await LlmService.testConnection()
+      if (request !== this.probeId) return
       this.testOk = err.length === 0
       this.testReport = err.length === 0 ? '✓ 连接成功，模型可正常对话' : '✗ 连接失败 ' + err
       // testConnection may auto-correct the persisted URL — reload to reflect it.
       this.loadEndpoints()
     } catch (e) {
+      if (request !== this.probeId) return
       this.testOk = false
       this.testReport = '✗ 连接失败 ' + (e as Error).message
     }
@@ -565,14 +655,18 @@ export struct AiConfigDialog {
   }
 
   private async testOverview(): Promise<void> {
+    this.resetProbe()
+    const request = this.probeId
     this.testing = true
     this.testReport = '… 正在连接'
     try {
       const err: string = await LlmService.testConnection()
+      if (request !== this.probeId) return
       this.testOk = err.length === 0
       this.testReport = err.length === 0 ? '✓ 连接成功，模型可正常对话' : '✗ 连接失败 ' + err
       this.loadEndpoints()
     } catch (e) {
+      if (request !== this.probeId) return
       this.testOk = false
       this.testReport = '✗ 连接失败 ' + (e as Error).message
     }
@@ -601,6 +695,7 @@ export struct AiConfigDialog {
   }
 
   private toast(msg: string): void {
+    if (this.disposed) return
     try {
       this.getUIContext().getPromptAction().showToast({ message: msg })
     } catch (_e) {
@@ -684,15 +779,29 @@ export struct AiConfigDialog {
   }
 
   private addRound(): void {
+    if (this.editingRound >= 0) {
+      this.toast('请先保存或取消当前轮次的编辑')
+      return
+    }
     const rec: RoundPrompt = { title: '新提示词 ' + (this.roundPrompts.length + 1).toString(), prompt: '' }
     this.roundPrompts = this.roundPrompts.concat([rec])
-    this.persistRoundPrompts()
     this.editingRound = this.roundPrompts.length - 1
     this.roundTitleBuf = rec.title
     this.roundPromptBuf = ''
   }
 
+  private cancelRound(): void {
+    if (this.editingRound >= 0 && !this.roundPrompts[this.editingRound].prompt) {
+      this.roundPrompts = this.roundPrompts.filter((_round: RoundPrompt, index: number) => index !== this.editingRound)
+    }
+    this.editingRound = -1
+  }
+
   private startEditRound(idx: number): void {
+    if (this.editingRound >= 0) {
+      this.toast('请先保存或取消当前轮次的编辑')
+      return
+    }
     this.editingRound = idx
     this.roundTitleBuf = this.roundPrompts[idx].title
     this.roundPromptBuf = this.roundPrompts[idx].prompt
@@ -715,6 +824,10 @@ export struct AiConfigDialog {
   }
 
   private deleteRound(idx: number): void {
+    if (this.editingRound >= 0) {
+      this.toast('请先保存或取消当前轮次的编辑')
+      return
+    }
     const arr: Array<RoundPrompt> = []
     for (let i: number = 0; i < this.roundPrompts.length; i++) {
       if (i !== idx) {
@@ -770,14 +883,14 @@ export struct AiConfigDialog {
   @Builder
   private OutlinedBtn(label: string, color: string, enabled: boolean, action: () => void) {
     Text(label)
-      .fontSize(11)
+      .fontSize(this.ui.caption)
       .fontWeight(FontWeight.Medium)
       .fontColor(enabled ? color : this.fontTertiary)
-      .padding({ left: 12, right: 12, top: 6, bottom: 6 })
+      .padding({ left: this.panelWidth < 400 ? 6 : 12, right: this.panelWidth < 400 ? 6 : 12, top: 6, bottom: 6 })
       .borderRadius(6)
       .backgroundColor(enabled ? this.cardBackground : this.componentBackground)
       .border({ width: 1.5, color: enabled ? color : this.dividerColor })
-      .maxLines(1)
+      .flexShrink(1).maxLines(2).textAlign(TextAlign.Center)
       .onClick(() => {
         if (enabled) {
           action()
@@ -848,7 +961,7 @@ export struct AiConfigDialog {
   private SectionTitle(title: string) {
     Column() {
       Text(title)
-        .fontSize(16)
+        .fontSize(this.ui.title)
         .fontWeight(FontWeight.Bold)
         .fontColor(this.brandPrimary)
       Row()
@@ -864,7 +977,7 @@ export struct AiConfigDialog {
   @Builder
   private FieldLabel(text: string) {
     Text(text)
-      .fontSize(13)
+      .fontSize(this.ui.secondary)
       .fontWeight(FontWeight.Medium)
       .fontColor(this.fontPrimary)
       .width('100%')
@@ -874,10 +987,9 @@ export struct AiConfigDialog {
   @Builder
   private HintText(text: string) {
     Text(text)
-      .fontSize(10)
+      .fontSize(this.ui.caption)
       .fontColor(this.fontTertiary)
       .width('100%')
-      .lineHeight(15)
       .margin({ top: 5 })
   }
 
@@ -885,8 +997,8 @@ export struct AiConfigDialog {
   @Builder
   private FieldInput(text: string, placeholder: string, onChange: (v: string) => void) {
     TextInput({ text: text, placeholder: placeholder })
-      .fontSize(12)
-      .height(38)
+      .fontSize(this.ui.caption)
+      .height(this.ui.control)
       .padding({ left: 11, right: 11 })
       .backgroundColor(this.inputBackground)
       .borderRadius(6)
@@ -900,7 +1012,7 @@ export struct AiConfigDialog {
   @Builder
   private StatusBlock(text: string, ok: boolean, busy: boolean) {
     Text(text)
-      .fontSize(11)
+      .fontSize(this.ui.caption)
       .fontFamily('monospace')
       .fontColor(busy ? this.fontSecondary : (ok ? COLOR_OK : COLOR_DANGER))
       .textAlign(TextAlign.Start)
@@ -910,45 +1022,172 @@ export struct AiConfigDialog {
       .backgroundColor(this.componentBackground)
       .borderRadius(6)
       .border({ width: 1, color: this.dividerColor })
-      .lineHeight(17)
   }
 
   @Builder
-  private FormatChip(key: string) {
-    Text(AI_FORMAT_LABELS[key] ?? key)
-      .fontSize(10)
-      .fontColor(this.formatOf(key) ? Color.White : this.fontSecondary)
-      .padding({ left: 10, right: 10, top: 4, bottom: 4 })
-      .borderRadius(10)
-      .backgroundColor(this.formatOf(key) ? this.brandPrimary : this.buttonSecondaryBg)
-      .onClick(() => {
-        this.patchSelected('format', key)
+  private SettingChoice(label: string, options: string[], selected: number, fallback: string,
+    choose: (index: number) => void) {
+    Select(options.map((item: string): SelectOption => ({ value: item })))
+      .menuAlign(this.ui.selectAlignment).avoidance(this.ui.selectAvoidance)
+      .selected(selected).value(options[selected] ?? fallback)
+      .width('100%').constraintSize({ minHeight: this.ui.control })
+      .font({ size: this.ui.secondary }).fontColor(this.fontPrimary)
+      .backgroundColor(this.inputBackground).borderRadius(10).margin({ bottom: 12 })
+      .accessibilityText(label).focusable(true)
+      .onSelect((index: number) => {
+        if (this.disposed || !Number.isInteger(index) || index < 0 || index >= options.length) return
+        choose(index)
       })
   }
 
-  private formatOf(key: string): boolean {
-    const ep: AiEndpointRec | null = this.selectedEndpoint()
-    return ep !== null && ep.format === key
+  @Builder
+  private PresetChoice(ep: AiEndpointRec) {
+    this.SettingChoice('常用服务商', AI_PRESET_NAMES,
+      AI_PRESET_NAMES.findIndex((name: string) => AI_PRESETS[name] === ep.url), '选择服务商', (index: number) => {
+        if (this.selectedId === ep.id) this.applyPreset(AI_PRESET_NAMES[index])
+      })
   }
 
   @Builder
-  private TabCell(icon: string, label: string, index: number) {
+  private FormatChoice(ep: AiEndpointRec) {
+    this.SettingChoice('接口格式', AI_FORMAT_KEYS.map((key: string) => AI_FORMAT_LABELS[key]),
+      AI_FORMAT_KEYS.indexOf(ep.format), ep.format || '选择接口格式', (index: number) => {
+        if (this.selectedId === ep.id) this.patchSelected('format', AI_FORMAT_KEYS[index])
+      })
+  }
+
+  @Builder
+  private RouteChoices() {
+    this.FieldLabel('路由策略')
+    this.SettingChoice('路由策略', ['多 Key 轮询', '主备故障转移'], this.routeStrategy === 'failover' ? 1 : 0,
+      '选择策略', (index: number) => {
+        this.routeStrategy = index === 1 ? 'failover' : 'roundRobin'
+        PreferencesUtil.setAiRouteStrategy(this.routeStrategy)
+      })
+    this.FieldLabel('失败最大切换次数')
+    this.SettingChoice('失败最大切换次数', ['1', '2', '3', '4', '5'], this.maxSwitchIndex, '选择次数',
+      (index: number) => {
+        this.maxSwitchIndex = index
+        PreferencesUtil.setAiMaxSwitch(index + 1)
+      })
+  }
+
+  @Builder
+  private SummaryChoice() {
+    this.SettingChoice('总结模式', AI_SUMMARY_LABELS, AI_SUMMARY_MODES.indexOf(this.summaryMode),
+      '选择总结模式', (index: number) => {
+        this.summaryMode = AI_SUMMARY_MODES[index]
+        PreferencesUtil.setAiSummaryMode(this.summaryMode)
+      })
+  }
+
+  private splitPanel(): boolean {
+    return this.panelWidth >= (this.fold.expanded ? 664 : 712)
+  }
+
+  private navTitle(index: number): string {
+    const labels: string[] = ['概览', '模型与接口', '生成参数', '提示词管理', '任务分配', '会话历史']
+    return labels[index]
+  }
+
+  private openSection(index: number): void {
+    if (this.disposed) return
+    const history = index === 5
+    if (this.historyOpen !== history || (!history && this.currentTab !== index)) this.resetProbe()
+    if (!history) this.currentTab = index
+    this.historyOpen = history
+    this.detailOpen = true
+  }
+
+  private sectionSelected(index: number): boolean {
+    return (this.historyOpen ? 5 : this.currentTab) === index
+  }
+
+  @Builder
+  private EnableSwitch() {
+    Row({ space: 8 }) {
+      Column({ space: 4 }) {
+        Text($r('app.string.ai_config_enable_label')).fontSize(this.ui.body)
+          .fontWeight(FontWeight.Medium).fontColor(this.fontPrimary)
+        Text($r('app.string.ai_config_enable_desc')).fontSize(this.ui.caption).fontColor(this.fontSecondary)
+      }.alignItems(HorizontalAlign.Start).layoutWeight(1)
+      Toggle({ type: ToggleType.Switch, isOn: this.aiEnabled }).selectedColor(this.brandPrimary)
+        .onChange((isOn: boolean): void => this.onAiToggleChanged(isOn))
+    }.width('100%').padding(12).backgroundColor(this.cardBackground).borderRadius(12)
+  }
+
+  @Builder
+  private NavItem(index: number, caption: string) {
+    Row({ space: 10 }) {
+      Column({ space: 3 }) {
+        Text(this.navTitle(index)).fontSize(this.ui.body).fontWeight(FontWeight.Medium).fontColor(this.fontPrimary)
+        Text(caption).fontSize(this.ui.caption).fontColor(this.fontSecondary)
+      }.alignItems(HorizontalAlign.Start).layoutWeight(1)
+      SymbolGlyph($r('sys.symbol.chevron_right')).fontSize(13).fontColor([this.fontSecondary])
+    }.width('100%').constraintSize({ minHeight: this.ui.control })
+    .padding({ left: 12, right: 12, top: 10, bottom: 10 }).borderRadius(10)
+    .backgroundColor(this.cardBackground).focusable(true).onClick(() => this.openSection(index))
+  }
+
+  @Builder
+  private Navigation() {
+    Scroll() {
+      Column({ space: 6 }) {
+        this.EnableSwitch()
+        this.NavItem(0, '使用情况与连接测试')
+        this.NavItem(1, '服务地址、密钥与故障转移')
+        this.NavItem(4, '为各项任务指定模型接口')
+        this.NavItem(2, '温度、输出长度与质量控制')
+        this.NavItem(3, '总结、思维导图与综述模板')
+        this.NavItem(5, '查看以往的提问与回答')
+      }.width('100%').padding(this.ui.gutter)
+    }.width('100%').layoutWeight(1).align(Alignment.Top).scrollBar(BarState.Auto)
+  }
+
+  @Builder
+  private SectionTabs() {
+    Row({ space: 4 }) {
+      ForEach([0, 1, 4, 2, 3, 5], (index: number) => {
+        Button(this.navTitle(index), { type: ButtonType.Normal })
+          .layoutWeight(1).height(this.ui.control).padding({ left: 2, right: 2 }).borderRadius(9)
+          .labelStyle({ maxLines: 2, minFontSize: 12, maxFontSize: this.ui.secondary })
+          .fontColor(this.sectionSelected(index) ? this.brandPrimary : this.fontPrimary)
+          .backgroundColor(this.sectionSelected(index) ? this.accentBackgroundLight : Color.Transparent)
+          .accessibilitySelected(this.sectionSelected(index))
+          .onClick(() => this.openSection(index))
+      }, (index: number) => String(index))
+    }.width('100%').padding({ left: this.ui.gutter, right: this.ui.gutter, top: 4, bottom: 4 })
+    .backgroundColor(this.cardBackground)
+  }
+
+  @Builder
+  private TaskPage() {
     Column() {
-      Text(`${icon} ${label}`)
-        .fontSize(13)
-        .fontWeight(this.currentTab === index ? FontWeight.Medium : FontWeight.Normal)
-        .fontColor(this.currentTab === index ? this.brandPrimary : this.fontSecondary)
-        .maxLines(1)
-    }
-    .layoutWeight(1)
-    .height(44)
-    .justifyContent(FlexAlign.Center)
-    .alignItems(HorizontalAlign.Center)
-    .backgroundColor(this.currentTab === index ? this.accentBackgroundLight : this.transparent)
-    .border({ width: { bottom: 2.5 }, color: this.currentTab === index ? this.brandPrimary : this.transparent })
-    .onClick(() => {
-      this.currentTab = index
-    })
+      this.SectionTitle('任务分配')
+      this.HintText('为不同任务选择模型接口。未单独指定时，使用当前启用的接口。')
+      ForEach(AI_TASK_KINDS, (tk: AiTaskKind) => {
+        Row() {
+          Text(tk.label)
+            .fontSize(this.ui.caption)
+            .fontColor(this.fontSecondary)
+            .layoutWeight(1)
+          Select(this.taskRouteSelectOptions())
+            .menuAlign(this.ui.selectAlignment).avoidance(this.ui.selectAvoidance)
+            .selected(this.taskRouteIndex(tk.key))
+            .value(this.taskRouteOptions()[this.taskRouteIndex(tk.key)])
+            .font({ size: this.ui.secondary })
+            .accessibilityText(tk.label).focusable(true)
+            .width('60%').constraintSize({ maxWidth: 260, minHeight: this.ui.control })
+            .onSelect((index: number): void => {
+              this.setTaskRoute(tk.key, index)
+            })
+        }
+        .width('100%')
+        .padding({ top: 5, bottom: 5 })
+        .alignItems(VerticalAlign.Center)
+      }, (tk: AiTaskKind) => tk.key)
+    }.width('100%').padding(14).backgroundColor(this.cardBackground).borderRadius(12)
+    .alignItems(HorizontalAlign.Start)
   }
 
   // ---------- overview page ----------
@@ -971,14 +1210,14 @@ export struct AiConfigDialog {
   private StatCard(icon: string, value: string, label: string, color: string) {
     Column() {
       Text(icon)
-        .fontSize(16)
+        .fontSize(this.ui.title)
       Text(value)
-        .fontSize(19)
+        .fontSize(this.ui.heading)
         .fontWeight(FontWeight.Bold)
         .fontColor(color)
         .margin({ top: 4 })
       Text(label)
-        .fontSize(10)
+        .fontSize(this.ui.caption)
         .fontColor(this.fontSecondary)
         .margin({ top: 2 })
     }
@@ -993,14 +1232,14 @@ export struct AiConfigDialog {
   private InfoRow(icon: string, label: string, value: string) {
     Row() {
       Text(icon)
-        .fontSize(13)
+        .fontSize(this.ui.secondary)
         .width(22)
       Text(label)
-        .fontSize(12)
+        .fontSize(this.ui.caption)
         .fontColor(this.fontSecondary)
         .layoutWeight(1)
       Text(value)
-        .fontSize(12)
+        .fontSize(this.ui.caption)
         .fontWeight(FontWeight.Medium)
         .fontColor(this.fontPrimary)
         .maxLines(1)
@@ -1020,12 +1259,12 @@ export struct AiConfigDialog {
           .fontSize(38)
           .margin({ bottom: 10 })
         Text('尚未配置 AI 服务')
-          .fontSize(15)
+          .fontSize(this.ui.title)
           .fontWeight(FontWeight.Medium)
           .fontColor(this.fontPrimary)
-        this.HintText('切换到「接口配置」页签，新增一个端点并填写地址、Key 与模型，即可在文献右键菜单中使用 AI 总结、思维导图与追问对话。')
+        this.HintText('在「模型与接口」中新增端点并填写地址、密钥与模型，即可在文献菜单中使用 AI 总结、思维导图与追问对话。')
         this.OutlinedBtn('去配置接口 →', this.brandPrimary, true, () => {
-          this.currentTab = 1
+          this.openSection(1)
         })
       }
       .width('100%')
@@ -1053,13 +1292,13 @@ export struct AiConfigDialog {
               .borderRadius(4)
               .backgroundColor(this.overviewActive() !== null ? COLOR_OK : COLOR_DANGER)
             Text('当前使用的端点')
-              .fontSize(12)
+              .fontSize(this.ui.caption)
               .fontWeight(FontWeight.Medium)
               .fontColor(this.fontPrimary)
               .margin({ left: 7 })
             Blank()
             Text('● 运行中')
-              .fontSize(10)
+              .fontSize(this.ui.caption)
               .fontColor(this.overviewActive() !== null ? COLOR_OK : COLOR_DANGER)
           }
           .width('100%')
@@ -1074,7 +1313,7 @@ export struct AiConfigDialog {
             this.InfoRow('🔑', '可用 Key', this.overviewKeys())
           } else {
             Text('所有端点均已停用，请在「接口配置」中至少启用一个。')
-              .fontSize(11)
+              .fontSize(this.ui.caption)
               .fontColor(COLOR_DANGER)
               .width('100%')
               .padding({ top: 8, bottom: 4 })
@@ -1106,22 +1345,22 @@ export struct AiConfigDialog {
         Column() {
           Row() {
             Text('🕐')
-              .fontSize(13)
+              .fontSize(this.ui.secondary)
             Text('最近 AI 活动')
-              .fontSize(12)
+              .fontSize(this.ui.caption)
               .fontWeight(FontWeight.Medium)
               .fontColor(this.fontPrimary)
               .margin({ left: 6 })
             Blank()
             Text('查看全部')
-              .fontSize(10)
+              .fontSize(this.ui.caption)
               .fontColor(this.brandPrimary)
               .padding({ left: 6, right: 6, top: 3, bottom: 3 })
               .onClick(() => {
-                this.historyOpen = true
+                this.openSection(5)
               })
             Text(`共 ${this.activities.length.toString()} 条`)
-              .fontSize(10)
+              .fontSize(this.ui.caption)
               .fontColor(this.fontTertiary)
               .margin({ left: 6 })
           }
@@ -1130,25 +1369,24 @@ export struct AiConfigDialog {
 
           if (this.activities.length === 0) {
             Text('暂无记录：在文献上右键执行 AI 总结、思维导图或追问后，这里会显示最近 12 条动态。')
-              .fontSize(10)
+              .fontSize(this.ui.caption)
               .fontColor(this.fontTertiary)
               .width('100%')
-              .lineHeight(15)
               .padding({ top: 8, bottom: 8 })
           } else {
             ForEach(this.activities, (act: AiActivityRow) => {
               Row() {
                 Text(this.activityIcon(act.kind))
-                  .fontSize(13)
+                  .fontSize(this.ui.secondary)
                   .width(24)
                 Column() {
                   Text(act.title.length > 0 ? act.title : '（无标题）')
-                    .fontSize(11)
+                    .fontSize(this.ui.caption)
                     .fontColor(this.fontPrimary)
                     .maxLines(1)
                     .textOverflow({ overflow: TextOverflow.Ellipsis })
                   Text(`${this.activityKindLabel(act.kind)} · ${act.model}`)
-                    .fontSize(9)
+                    .fontSize(this.ui.caption)
                     .fontColor(this.fontTertiary)
                     .maxLines(1)
                     .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -1165,7 +1403,7 @@ export struct AiConfigDialog {
                     .borderRadius(3)
                     .backgroundColor(act.ok ? COLOR_OK : COLOR_DANGER)
                   Text(this.activityTime(act.ts))
-                    .fontSize(9)
+                    .fontSize(this.ui.caption)
                     .fontColor(this.fontTertiary)
                     .margin({ top: 3 })
                 }
@@ -1190,10 +1428,10 @@ export struct AiConfigDialog {
             this.testOverview()
           })
           this.OutlinedBtn('🔌 管理端点', this.brandPrimary, true, () => {
-            this.currentTab = 1
+            this.openSection(1)
           })
           this.OutlinedBtn('📝 提示词', COLOR_NEUTRAL, true, () => {
-            this.currentTab = 3
+            this.openSection(3)
           })
         }
         .width('100%')
@@ -1247,7 +1485,7 @@ export struct AiConfigDialog {
         Column() {
           this.SectionTitle('接口端点')
           Text('管理多个模型服务商，失败自动切换，密钥轮询冷却')
-            .fontSize(10)
+            .fontSize(this.ui.caption)
             .fontColor(this.fontTertiary)
         }
         .alignItems(HorizontalAlign.Start)
@@ -1264,12 +1502,12 @@ export struct AiConfigDialog {
       if (this.endpoints.length === 0) {
         Column() {
           Text('暂无端点')
-            .fontSize(13)
+            .fontSize(this.ui.secondary)
             .fontWeight(FontWeight.Medium)
             .fontColor(this.fontSecondary)
             .margin({ bottom: 4 })
           Text('点击右上角「＋ 新增端点」，或从常用服务商预设一键填入地址。')
-            .fontSize(11)
+            .fontSize(this.ui.caption)
             .fontColor(this.fontTertiary)
         }
         .width('100%')
@@ -1281,49 +1519,49 @@ export struct AiConfigDialog {
 
       ForEach(this.endpoints, (ep: AiEndpointRec) => {
         Column() {
-          // card header: state-tinted like the reference (green when enabled)
-          Row() {
-            this.SwitchPill(ep.enabled, () => {
-              this.toggleEndpoint(ep.id, !ep.enabled)
-            })
+          Column({ space: 6 }) {
+            Row() {
+              this.SwitchPill(ep.enabled, () => {
+                this.toggleEndpoint(ep.id, !ep.enabled)
+              })
 
-            Column() {
-              Row({ space: 6 }) {
-                Text(ep.name.length > 0 ? ep.name : '未命名端点')
-                  .fontSize(13)
-                  .fontWeight(FontWeight.Bold)
-                  .fontColor(this.fontPrimary)
+              Column() {
+                Row({ space: 6 }) {
+                  Text(ep.name.length > 0 ? ep.name : '未命名端点')
+                    .fontSize(this.ui.secondary)
+                    .fontWeight(FontWeight.Bold).layoutWeight(1)
+                    .fontColor(this.fontPrimary)
+                    .maxLines(1)
+                    .textOverflow({ overflow: TextOverflow.Ellipsis })
+                  if (ep.id === this.activeId) {
+                    Text('使用中')
+                      .fontSize(this.ui.caption)
+                      .fontWeight(FontWeight.Medium)
+                      .fontColor(this.brandPrimary)
+                      .backgroundColor(this.accentBackgroundLight)
+                      .borderRadius(8)
+                      .padding({ left: 6, right: 6, top: 2, bottom: 2 })
+                  }
+                }
+                .width('100%')
+
+                Text(this.endpointSubtitle(ep))
+                  .fontSize(this.ui.caption)
+                  .fontColor(this.fontSecondary)
                   .maxLines(1)
                   .textOverflow({ overflow: TextOverflow.Ellipsis })
-                if (ep.id === this.activeId) {
-                  Text('使用中')
-                    .fontSize(9)
-                    .fontWeight(FontWeight.Medium)
-                    .fontColor(this.brandPrimary)
-                    .backgroundColor(this.accentBackgroundLight)
-                    .borderRadius(8)
-                    .padding({ left: 6, right: 6, top: 2, bottom: 2 })
-                }
+                  .margin({ top: 3 })
               }
-              .width('100%')
-
-              Text(this.endpointSubtitle(ep))
-                .fontSize(10)
-                .fontColor(this.fontSecondary)
-                .maxLines(1)
-                .textOverflow({ overflow: TextOverflow.Ellipsis })
-                .margin({ top: 3 })
-            }
-            .layoutWeight(1)
-            .alignItems(HorizontalAlign.Start)
-            .margin({ left: 10 })
-
+              .layoutWeight(1)
+              .alignItems(HorizontalAlign.Start)
+              .margin({ left: 10 })
+            }.width('100%')
             Row({ space: 5 }) {
               Text('↑')
-                .fontSize(12)
+                .fontSize(this.ui.caption)
                 .fontColor(COLOR_NEUTRAL)
-                .width(24)
-                .height(24)
+                .width(this.ui.control)
+                .height(this.ui.control)
                 .textAlign(TextAlign.Center)
                 .borderRadius(12)
                 .backgroundColor(this.cardBackground)
@@ -1332,10 +1570,10 @@ export struct AiConfigDialog {
                   this.moveEndpoint(ep.id, -1)
                 })
               Text('↓')
-                .fontSize(12)
+                .fontSize(this.ui.caption)
                 .fontColor(COLOR_NEUTRAL)
-                .width(24)
-                .height(24)
+                .width(this.ui.control)
+                .height(this.ui.control)
                 .textAlign(TextAlign.Center)
                 .borderRadius(12)
                 .backgroundColor(this.cardBackground)
@@ -1344,6 +1582,7 @@ export struct AiConfigDialog {
                   this.moveEndpoint(ep.id, 1)
                 })
               this.OutlinedBtn(this.selectedId === ep.id ? '收起' : '详情', this.brandPrimary, true, () => {
+                this.resetProbe()
                 if (this.selectedId === ep.id) {
                   this.selectedId = ''
                 } else {
@@ -1354,7 +1593,7 @@ export struct AiConfigDialog {
                 }
               })
               Text('删除')
-                .fontSize(11)
+                .fontSize(this.ui.caption)
                 .fontWeight(FontWeight.Medium)
                 .fontColor(COLOR_DANGER)
                 .padding({ left: 10, right: 10, top: 6, bottom: 6 })
@@ -1365,15 +1604,16 @@ export struct AiConfigDialog {
                   this.confirmDelete(ep)
                 })
             }
-            .alignItems(VerticalAlign.Center)
+            .alignItems(VerticalAlign.Center).width('100%').justifyContent(FlexAlign.End)
           }
           .width('100%')
           .padding(10)
           .backgroundColor(ep.enabled ? '#144CAF50' : '#14808080')
           .borderRadius({ topLeft: 11, topRight: 11 })
-          .alignItems(VerticalAlign.Center)
+          .alignItems(HorizontalAlign.Start)
           .onClick(() => {
             if (this.selectedId !== ep.id) {
+              this.resetProbe()
               this.selectedId = ep.id
               this.models = []
               this.modelsOpen = false
@@ -1394,23 +1634,8 @@ export struct AiConfigDialog {
               .width('100%')
               .margin({ bottom: 12 })
 
-              // quick presets
-              this.FieldLabel('常用服务商（点击自动填入地址与格式）')
-              Row({ space: 6 }) {
-                ForEach(Object.keys(AI_PRESETS), (preset: string) => {
-                  Text(preset)
-                    .fontSize(10)
-                    .fontColor(this.presetActive(preset, ep) ? Color.White : this.fontSecondary)
-                    .padding({ left: 9, right: 9, top: 4, bottom: 4 })
-                    .borderRadius(10)
-                    .backgroundColor(this.presetActive(preset, ep) ? this.brandPrimary : this.buttonSecondaryBg)
-                    .onClick(() => {
-                      this.applyPreset(preset)
-                    })
-                })
-              }
-              .width('100%')
-              .margin({ bottom: 12 })
+              this.FieldLabel('常用服务商（选择后填入地址与格式）')
+              this.PresetChoice(ep)
 
               // url
               this.FieldLabel('接口地址')
@@ -1419,10 +1644,10 @@ export struct AiConfigDialog {
               })
               Row() {
                 Text('必填')
-                  .fontSize(10)
+                  .fontSize(this.ui.caption)
                   .fontColor(COLOR_DANGER)
                 Text(`实际请求 ${LlmService.previewUrl(ep.format, ep.url.length > 0 ? ep.url : '…')}`)
-                  .fontSize(10)
+                  .fontSize(this.ui.caption)
                   .fontColor(this.fontTertiary)
                   .maxLines(1)
                   .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -1432,17 +1657,8 @@ export struct AiConfigDialog {
               .width('100%')
               .margin({ top: 5, bottom: 12 })
 
-              // format
               this.FieldLabel('接口格式')
-              Row({ space: 6 }) {
-                this.FormatChip('openai')
-                this.FormatChip('gemini')
-                this.FormatChip('anthropic')
-                this.FormatChip('ollama')
-                this.FormatChip('local')
-              }
-              .width('100%')
-              .margin({ bottom: 12 })
+              this.FormatChoice(ep)
 
               if (this.selectedEndpoint() !== null && this.selectedEndpoint()!.format === 'local') {
                 this.HintText('端侧模型直连系统「本地AI模型管理」（Qwen2.5-7B-Instruct），无需地址与 Key。' +
@@ -1452,11 +1668,11 @@ export struct AiConfigDialog {
               // keys
               Row() {
                 Text('API Key')
-                  .fontSize(13)
+                  .fontSize(this.ui.secondary)
                   .fontWeight(FontWeight.Medium)
                   .fontColor(this.fontPrimary)
                 Text('必填')
-                  .fontSize(9)
+                  .fontSize(this.ui.caption)
                   .fontColor(COLOR_DANGER)
                   .backgroundColor('#14F44336')
                   .borderRadius(7)
@@ -1464,7 +1680,7 @@ export struct AiConfigDialog {
                   .margin({ left: 6 })
                 Blank()
                 Text(`${this.keyCount(ep)} 个 Key`)
-                  .fontSize(10)
+                  .fontSize(this.ui.caption)
                   .fontColor(this.brandPrimary)
                   .backgroundColor(this.accentBackgroundLight)
                   .borderRadius(9)
@@ -1474,8 +1690,8 @@ export struct AiConfigDialog {
               .margin({ bottom: 6 })
 
               TextInput({ text: ep.keys, placeholder: 'sk-…（多个用英文逗号分隔）' })
-                .fontSize(12)
-                .height(38)
+                .fontSize(this.ui.caption)
+                .height(this.ui.control)
                 .padding({ left: 11, right: 11 })
                 .backgroundColor(this.inputBackground)
                 .borderRadius(6)
@@ -1495,8 +1711,8 @@ export struct AiConfigDialog {
               this.FieldLabel('模型')
               Row({ space: 8 }) {
                 TextInput({ text: ep.model, placeholder: '模型 ID，如 glm-4.7' })
-                  .fontSize(12)
-                  .height(38)
+                  .fontSize(this.ui.caption)
+                  .height(this.ui.control)
                   .padding({ left: 11, right: 11 })
                   .backgroundColor(this.inputBackground)
                   .borderRadius(6)
@@ -1521,7 +1737,7 @@ export struct AiConfigDialog {
                         .height(14)
                         .color(COLOR_FETCH)
                       Text('正在获取模型列表…')
-                        .fontSize(11)
+                        .fontSize(this.ui.caption)
                         .fontColor(this.fontSecondary)
                         .margin({ left: 6 })
                     }
@@ -1529,7 +1745,7 @@ export struct AiConfigDialog {
                     .padding({ top: 10, bottom: 10 })
                   } else if (this.models.length === 0) {
                     Text('暂无模型，请先确认地址与 Key')
-                      .fontSize(11)
+                      .fontSize(this.ui.caption)
                       .fontColor(this.fontTertiary)
                       .width('100%')
                       .padding({ top: 10, bottom: 10 })
@@ -1539,7 +1755,7 @@ export struct AiConfigDialog {
                         ForEach(this.models, (m: string) => {
                           Row() {
                             Text(m)
-                              .fontSize(11)
+                              .fontSize(this.ui.caption)
                               .fontColor(m === ep.model ? this.brandPrimary : this.fontPrimary)
                               .fontWeight(m === ep.model ? FontWeight.Medium : FontWeight.Normal)
                               .maxLines(1)
@@ -1547,7 +1763,7 @@ export struct AiConfigDialog {
                               .layoutWeight(1)
                             if (m === ep.model) {
                               Text('✓')
-                                .fontSize(11)
+                                .fontSize(this.ui.caption)
                                 .fontColor(this.brandPrimary)
                             }
                           }
@@ -1626,65 +1842,11 @@ export struct AiConfigDialog {
       Column() {
         this.SectionTitle('路由与容灾')
         Text('请求失败时在多个 Key 之间自动切换')
-          .fontSize(10)
+          .fontSize(this.ui.caption)
           .fontColor(this.fontTertiary)
           .margin({ bottom: 10 })
 
-        Row() {
-          Column() {
-            this.FieldLabel('路由策略')
-            Row({ space: 6 }) {
-              Text('🔁 多 Key 轮询')
-                .fontSize(10)
-                .fontColor(this.routeStrategy !== 'failover' ? Color.White : this.fontSecondary)
-                .padding({ left: 10, right: 10, top: 5, bottom: 5 })
-                .borderRadius(11)
-                .backgroundColor(this.routeStrategy !== 'failover' ? this.brandPrimary : this.buttonSecondaryBg)
-                .onClick(() => {
-                  this.routeStrategy = 'roundRobin'
-                  PreferencesUtil.setAiRouteStrategy('roundRobin')
-                })
-              Text('🛡 主备故障转移')
-                .fontSize(10)
-                .fontColor(this.routeStrategy === 'failover' ? Color.White : this.fontSecondary)
-                .padding({ left: 10, right: 10, top: 5, bottom: 5 })
-                .borderRadius(11)
-                .backgroundColor(this.routeStrategy === 'failover' ? this.brandPrimary : this.buttonSecondaryBg)
-                .onClick(() => {
-                  this.routeStrategy = 'failover'
-                  PreferencesUtil.setAiRouteStrategy('failover')
-                })
-            }
-          }
-          .layoutWeight(1)
-          .alignItems(HorizontalAlign.Start)
-
-          Column() {
-            this.FieldLabel('失败最大切换次数')
-            Row({ space: 5 }) {
-              ForEach(['1', '2', '3', '4', '5'], (n: string) => {
-                Text(n)
-                  .fontSize(11)
-                  .fontWeight(this.maxSwitchIndex === parseInt(n) - 1 ? FontWeight.Medium : FontWeight.Normal)
-                  .fontColor(this.maxSwitchIndex === parseInt(n) - 1 ? Color.White : this.fontSecondary)
-                  .width(26)
-                  .textAlign(TextAlign.Center)
-                  .padding({ top: 4, bottom: 4 })
-                  .borderRadius(7)
-                  .backgroundColor(this.maxSwitchIndex === parseInt(n) - 1 ? this.brandPrimary : this.buttonSecondaryBg)
-                  .onClick(() => {
-                    this.maxSwitchIndex = parseInt(n) - 1
-                    PreferencesUtil.setAiMaxSwitch(parseInt(n))
-                  })
-              })
-            }
-          }
-          .layoutWeight(1)
-          .alignItems(HorizontalAlign.Start)
-          .margin({ left: 14 })
-        }
-        .width('100%')
-        .alignItems(VerticalAlign.Top)
+        this.RouteChoices()
       }
       .width('100%')
       .padding(14)
@@ -1708,10 +1870,6 @@ export struct AiConfigDialog {
     return false
   }
 
-  private presetActive(preset: string, ep: AiEndpointRec): boolean {
-    return ep.url === AI_PRESETS[preset]
-  }
-
   private applyPreset(preset: string): void {
     this.patchSelected('url', AI_PRESETS[preset])
     if (preset === 'Ollama 本地') {
@@ -1732,11 +1890,11 @@ export struct AiConfigDialog {
         Row() {
           Column() {
             Text(this.genTempEnabled ? this.tempValue.toFixed(1) : '默认')
-              .fontSize(18)
+              .fontSize(this.ui.heading)
               .fontWeight(FontWeight.Bold)
               .fontColor(this.genTempEnabled ? this.brandPrimary : this.fontTertiary)
             Text(this.genTempEnabled ? '自定义' : '跟随服务商')
-              .fontSize(9)
+              .fontSize(this.ui.caption)
               .fontColor(this.fontTertiary)
               .margin({ top: 2 })
           }
@@ -1782,8 +1940,8 @@ export struct AiConfigDialog {
         this.FieldLabel('单次回答的最大 Token 数')
         Row({ space: 8 }) {
           TextInput({ text: this.maxTokensBuf, placeholder: '留空使用内置默认 2048' })
-            .fontSize(12)
-            .height(38)
+            .fontSize(this.ui.caption)
+            .height(this.ui.control)
             .padding({ left: 11, right: 11 })
             .backgroundColor(this.inputBackground)
             .borderRadius(6)
@@ -1809,29 +1967,7 @@ export struct AiConfigDialog {
       .alignItems(HorizontalAlign.Start)
 
       Column() {
-        this.SectionTitle('任务模型分工')
-      this.HintText('可为不同任务指定不同端点（如批量总结用便宜模型、追问用强模型）。未设置的任务统一使用当前激活端点。')
-      ForEach(AI_TASK_KINDS, (tk: AiTaskKind) => {
-        Row() {
-          Text(tk.label)
-            .fontSize(11)
-            .fontColor(this.fontSecondary)
-            .layoutWeight(1)
-          Select(this.taskRouteSelectOptions())
-            .selected(this.taskRouteIndex(tk.key))
-            .value(this.taskRouteOptions()[this.taskRouteIndex(tk.key)])
-            .font({ size: 11 })
-            .width(190)
-            .onSelect((index: number): void => {
-              this.setTaskRoute(tk.key, index)
-            })
-        }
-        .width('100%')
-        .padding({ top: 5, bottom: 5 })
-        .alignItems(VerticalAlign.Center)
-      }, (tk: AiTaskKind) => tk.key)
-
-      this.SectionTitle('质量机制')
+        this.SectionTitle('质量机制')
         Row() {
           Column()
             .width(7)
@@ -1839,7 +1975,7 @@ export struct AiConfigDialog {
             .borderRadius(3.5)
             .backgroundColor(COLOR_OK)
           Text('两轮审校：检测到「文献全文」时自动追加第二轮，对照原文核对修正')
-            .fontSize(11)
+            .fontSize(this.ui.caption)
             .fontColor(this.fontSecondary)
             .layoutWeight(1)
             .margin({ left: 7 })
@@ -1853,7 +1989,7 @@ export struct AiConfigDialog {
             .borderRadius(3.5)
             .backgroundColor(COLOR_OK)
           Text('截断续写：finish_reason=length 时自动携带上下文续写（最多 2 轮）')
-            .fontSize(11)
+            .fontSize(this.ui.caption)
             .fontColor(this.fontSecondary)
             .layoutWeight(1)
             .margin({ left: 7 })
@@ -1867,7 +2003,7 @@ export struct AiConfigDialog {
             .borderRadius(3.5)
             .backgroundColor(COLOR_OK)
           Text('Key 冷却：失败 Key 5 分钟内不再参与，跨端点自动容灾')
-            .fontSize(11)
+            .fontSize(this.ui.caption)
             .fontColor(this.fontSecondary)
             .layoutWeight(1)
             .margin({ left: 7 })
@@ -1877,10 +2013,10 @@ export struct AiConfigDialog {
         Row() {
           Column() {
             Text('批量时跳过已有总结')
-              .fontSize(11)
+              .fontSize(this.ui.caption)
               .fontColor(this.fontPrimary)
             Text('批量总结时自动跳过笔记中已含 AI 总结的文献，避免重复消耗 token')
-              .fontSize(9)
+              .fontSize(this.ui.caption)
               .fontColor(this.fontTertiary)
               .margin({ top: 2 })
           }
@@ -1911,28 +2047,13 @@ export struct AiConfigDialog {
   // ---------- prompts page ----------
 
   @Builder
-  private ModeChip(label: string, key: string) {
-    Text(label)
-      .fontSize(10)
-      .fontColor(this.summaryMode === key ? Color.White : this.fontSecondary)
-      .padding({ left: 10, right: 10, top: 5, bottom: 5 })
-      .borderRadius(11)
-      .backgroundColor(this.summaryMode === key ? this.brandPrimary : this.buttonSecondaryBg)
-      .onClick(() => {
-        this.summaryMode = key
-        PreferencesUtil.setAiSummaryMode(key)
-      })
-  }
-
-  @Builder
   private InfoBanner(icon: string, text: string) {
     Row() {
       Text(icon)
-        .fontSize(12)
+        .fontSize(this.ui.caption)
       Text(text)
-        .fontSize(10)
+        .fontSize(this.ui.caption)
         .fontColor('#1976d2')
-        .lineHeight(15)
         .layoutWeight(1)
         .margin({ left: 6 })
     }
@@ -1948,7 +2069,7 @@ export struct AiConfigDialog {
     Column() {
       Row() {
         Text((idx + 1).toString())
-          .fontSize(11)
+          .fontSize(this.ui.caption)
           .fontWeight(FontWeight.Bold)
           .fontColor(Color.White)
           .width(20)
@@ -1959,13 +2080,13 @@ export struct AiConfigDialog {
 
         Column() {
           Text(rp.title)
-            .fontSize(12)
+            .fontSize(this.ui.caption)
             .fontWeight(FontWeight.Bold)
             .fontColor(this.fontPrimary)
             .maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
           Text(rp.prompt.replace(new RegExp('\\s+', 'g'), ' '))
-            .fontSize(10)
+            .fontSize(this.ui.caption)
             .fontColor(this.fontTertiary)
             .maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -1976,19 +2097,19 @@ export struct AiConfigDialog {
         .margin({ left: 9 })
 
         Text('✎')
-          .fontSize(13)
+          .fontSize(this.ui.secondary)
           .fontColor('#ff9800')
-          .width(26)
-          .height(26)
+          .width(this.ui.control)
+          .height(this.ui.control)
           .textAlign(TextAlign.Center)
           .onClick(() => {
             this.startEditRound(idx)
           })
         Text('🗑')
-          .fontSize(12)
+          .fontSize(this.ui.caption)
           .fontColor(COLOR_NEUTRAL)
-          .width(26)
-          .height(26)
+          .width(this.ui.control)
+          .height(this.ui.control)
           .textAlign(TextAlign.Center)
           .onClick(() => {
             this.deleteRound(idx)
@@ -2001,13 +2122,13 @@ export struct AiConfigDialog {
         Divider().color(this.dividerColor).margin({ top: 10, bottom: 10 })
 
         Text('标题')
-          .fontSize(11)
+          .fontSize(this.ui.caption)
           .fontWeight(FontWeight.Medium)
           .fontColor(this.fontPrimary)
           .width('100%')
           .margin({ bottom: 5 })
         TextInput({ text: this.roundTitleBuf, placeholder: '如：研究方法与技术' })
-          .fontSize(12)
+          .fontSize(this.ui.caption)
           .height(36)
           .padding({ left: 10, right: 10 })
           .backgroundColor(this.inputBackground)
@@ -2019,13 +2140,13 @@ export struct AiConfigDialog {
           .margin({ bottom: 10 })
 
         Text('提示词内容')
-          .fontSize(11)
+          .fontSize(this.ui.caption)
           .fontWeight(FontWeight.Medium)
           .fontColor(this.fontPrimary)
           .width('100%')
           .margin({ bottom: 5 })
         TextArea({ text: this.roundPromptBuf, placeholder: '这一轮要求模型分析什么…' })
-          .fontSize(11)
+          .fontSize(this.ui.caption)
           .height(120)
           .padding(10)
           .backgroundColor(this.inputBackground)
@@ -2040,7 +2161,7 @@ export struct AiConfigDialog {
             this.saveRoundEdit()
           })
           this.OutlinedBtn('取消', COLOR_NEUTRAL, true, () => {
-            this.editingRound = -1
+            this.cancelRound()
           })
         }
         .margin({ top: 10 })
@@ -2061,16 +2182,10 @@ export struct AiConfigDialog {
       Column() {
         this.SectionTitle('🔄 总结模式')
         Text('多轮模式将按下方多轮提示词逐轮与 AI 对话')
-          .fontSize(10)
+          .fontSize(this.ui.caption)
           .fontColor(this.fontTertiary)
           .margin({ bottom: 10 })
-        Row({ space: 6 }) {
-          this.ModeChip('单次对话', 'single')
-          this.ModeChip('多轮拼接', 'multiConcat')
-          this.ModeChip('多轮总结', 'multiSum')
-        }
-        .width('100%')
-        .margin({ bottom: 10 })
+        this.SummaryChoice()
         this.InfoBanner('ℹ',
           '单次对话：一次对话完成总结，使用「单次总结提示词」；' +
           '多轮拼接：按「多轮提示词」逐轮对话后按顺序拼接为笔记；' +
@@ -2087,11 +2202,11 @@ export struct AiConfigDialog {
       Column() {
         this.SectionTitle('📝 单次总结提示词')
         Text('单次对话模式使用；留空使用内置七段学术模板')
-          .fontSize(10)
+          .fontSize(this.ui.caption)
           .fontColor(this.fontTertiary)
           .margin({ bottom: 10 })
         TextArea({ text: this.summaryPromptBuf, placeholder: '留空使用内置七段学术模板' })
-          .fontSize(11)
+          .fontSize(this.ui.caption)
           .height(170)
           .padding(10)
           .backgroundColor(this.inputBackground)
@@ -2102,7 +2217,7 @@ export struct AiConfigDialog {
           })
         Row() {
           Text(`${this.summaryPromptBuf.length.toString()} 字`)
-            .fontSize(10)
+            .fontSize(this.ui.caption)
             .fontColor(this.fontTertiary)
           Blank()
           this.OutlinedBtn('💾 保存', this.brandPrimary, true, () => {
@@ -2126,7 +2241,7 @@ export struct AiConfigDialog {
       // ---- multi-round prompts ----
       Column() {
         Text('🔁 多轮提示词设置')
-          .fontSize(15)
+          .fontSize(this.ui.title)
           .fontWeight(FontWeight.Bold)
           .fontColor('#0e9488')
         Row()
@@ -2135,7 +2250,7 @@ export struct AiConfigDialog {
           .backgroundColor('#0e9488')
           .margin({ top: 6 })
         Text('多轮拼接 / 多轮总结模式按此列表逐轮执行')
-          .fontSize(10)
+          .fontSize(this.ui.caption)
           .fontColor(this.fontTertiary)
           .margin({ top: 6, bottom: 12 })
 
@@ -2163,11 +2278,11 @@ export struct AiConfigDialog {
       Column() {
         this.SectionTitle('🧠 思维导图提示词')
         Text('要求模型输出 Markdown 层级大纲，渲染为可交互导图；留空使用内置模板')
-          .fontSize(10)
+          .fontSize(this.ui.caption)
           .fontColor(this.fontTertiary)
           .margin({ bottom: 10 })
         TextArea({ text: this.mindmapPromptBuf, placeholder: '留空使用内置大纲模板' })
-          .fontSize(11)
+          .fontSize(this.ui.caption)
           .height(120)
           .padding(10)
           .backgroundColor(this.inputBackground)
@@ -2199,7 +2314,7 @@ export struct AiConfigDialog {
       // ---- literature review pipeline ----
       Column() {
         Text('📚 文献综述表格设置')
-          .fontSize(15)
+          .fontSize(this.ui.title)
           .fontWeight(FontWeight.Bold)
           .fontColor(this.brandPrimary)
         Row()
@@ -2208,7 +2323,7 @@ export struct AiConfigDialog {
           .backgroundColor(this.brandPrimary)
           .margin({ top: 6 })
         Text('在分类右键菜单执行「AI 文献综述」时使用')
-          .fontSize(10)
+          .fontSize(this.ui.caption)
           .fontColor(this.fontTertiary)
           .margin({ top: 6, bottom: 12 })
 
@@ -2216,13 +2331,13 @@ export struct AiConfigDialog {
           '综述流程：先逐篇按「表格模板」提取关键信息（并行填表），再由 AI 汇总生成结构化文献综述，引用处标注 [编号]。')
 
         Text('表格模板（Markdown）')
-          .fontSize(12)
+          .fontSize(this.ui.caption)
           .fontWeight(FontWeight.Medium)
           .fontColor(this.fontPrimary)
           .width('100%')
           .margin({ bottom: 5 })
         TextArea({ text: this.tableBuf, placeholder: '留空使用内置表格模板' })
-          .fontSize(11)
+          .fontSize(this.ui.caption)
           .height(150)
           .padding(10)
           .backgroundColor(this.inputBackground)
@@ -2238,13 +2353,13 @@ export struct AiConfigDialog {
         .margin({ bottom: 12 })
 
         Text('逐篇填表提示词')
-          .fontSize(12)
+          .fontSize(this.ui.caption)
           .fontWeight(FontWeight.Medium)
           .fontColor(this.fontPrimary)
           .width('100%')
           .margin({ bottom: 5 })
         TextArea({ text: this.fillBuf, placeholder: '留空使用内置提取提示词' })
-          .fontSize(11)
+          .fontSize(this.ui.caption)
           .height(130)
           .padding(10)
           .backgroundColor(this.inputBackground)
@@ -2260,13 +2375,13 @@ export struct AiConfigDialog {
         .margin({ bottom: 12 })
 
         Text('汇总综述提示词')
-          .fontSize(12)
+          .fontSize(this.ui.caption)
           .fontWeight(FontWeight.Medium)
           .fontColor(this.fontPrimary)
           .width('100%')
           .margin({ bottom: 5 })
         TextArea({ text: this.reviewSumBuf, placeholder: '留空使用内置综述提示词' })
-          .fontSize(11)
+          .fontSize(this.ui.caption)
           .height(150)
           .padding(10)
           .backgroundColor(this.inputBackground)
@@ -2277,21 +2392,16 @@ export struct AiConfigDialog {
           })
 
         Row() {
-          Text('并行填表任务数')
-            .fontSize(12)
-            .fontWeight(FontWeight.Medium)
-            .fontColor(this.fontPrimary)
-          Text('同时提取的文献篇数')
-            .fontSize(9)
-            .fontColor(this.fontTertiary)
-            .margin({ left: 6 })
-          Blank()
+          Column({ space: 3 }) {
+            Text('并行填表任务数').fontSize(this.ui.secondary).fontWeight(FontWeight.Medium).fontColor(this.fontPrimary)
+            Text('同时提取的文献篇数').fontSize(this.ui.caption).fontColor(this.fontTertiary)
+          }.layoutWeight(1).alignItems(HorizontalAlign.Start)
           Row({ space: 10 }) {
             Text('−')
-              .fontSize(15)
+              .fontSize(this.ui.title)
               .fontColor(this.fontPrimary)
-              .width(26)
-              .height(26)
+              .width(this.ui.control)
+              .height(this.ui.control)
               .textAlign(TextAlign.Center)
               .borderRadius(13)
               .backgroundColor(this.buttonSecondaryBg)
@@ -2299,16 +2409,16 @@ export struct AiConfigDialog {
                 this.setReviewParallel(-1)
               })
             Text(this.reviewParallel.toString())
-              .fontSize(13)
+              .fontSize(this.ui.secondary)
               .fontWeight(FontWeight.Bold)
               .fontColor(this.fontPrimary)
               .width(28)
               .textAlign(TextAlign.Center)
             Text('＋')
-              .fontSize(15)
+              .fontSize(this.ui.title)
               .fontColor(this.fontPrimary)
-              .width(26)
-              .height(26)
+              .width(this.ui.control)
+              .height(this.ui.control)
               .textAlign(TextAlign.Center)
               .borderRadius(13)
               .backgroundColor(this.buttonSecondaryBg)
@@ -2346,135 +2456,52 @@ export struct AiConfigDialog {
 
   // ---------- root ----------
 
+  @Builder
+  private Details() {
+    Scroll(this.contentScroll) {
+      Column() {
+        if (this.splitPanel()) {
+          this.EnableSwitch()
+          Row().height(12)
+        }
+        if (this.historyOpen) {
+          this.SectionTitle(this.navTitle(5))
+          AiHistoryPanel()
+        } else if (this.currentTab === 0) {
+          this.OverviewPage()
+        } else if (this.currentTab === 1) {
+          this.ApiPage()
+        } else if (this.currentTab === 2) {
+          this.ParamsPage()
+        } else if (this.currentTab === 4) {
+          this.TaskPage()
+        } else {
+          this.PromptsPage()
+        }
+      }.width('100%').alignItems(HorizontalAlign.Start)
+      .padding(this.fold.expanded || this.panelWidth < 400 ? 10 : 16)
+    }.layoutWeight(1).width('100%').backgroundColor(this.pageBackground)
+    .scrollBar(BarState.Auto).edgeEffect(EdgeEffect.None).align(Alignment.Top)
+  }
+
   build() {
     Column() {
-      Row() {
-        Row() {
-          Text('AI')
-            .fontSize(14)
-            .fontWeight(FontWeight.Bold)
-            .fontColor(Color.White)
-        }
-        .width(32)
-        .height(32)
-        .borderRadius(9)
-        .backgroundColor(this.brandPrimary)
-        .justifyContent(FlexAlign.Center)
-        .alignItems(VerticalAlign.Center)
-
-        Column() {
-          Text('AI 助手 · 智能文献管家')
-            .fontSize(14)
-            .fontWeight(FontWeight.Bold)
-            .fontColor(this.fontPrimary)
-          Text('配置模型接口、生成参数与提示词')
-            .fontSize(10)
-            .fontColor(this.fontSecondary)
-            .margin({ top: 2 })
-        }
-        .alignItems(HorizontalAlign.Start)
-        .margin({ left: 10 })
-
-        Blank()
-
-        Row() {
-          Text('✕')
-            .fontSize(13)
-            .fontColor(this.fontSecondary)
-        }
-        .width(28)
-        .height(28)
-        .borderRadius(14)
-        .backgroundColor(this.componentBackground)
-        .justifyContent(FlexAlign.Center)
-        .alignItems(VerticalAlign.Center)
-        .onClick(() => {
-          this.controller.close()
-        })
+      if (this.splitPanel()) {
+        this.SectionTabs()
+      } else if (this.detailOpen && !this.parentBack) {
+        Button('‹  所有 AI 设置', { type: ButtonType.Normal }).fontSize(this.ui.secondary)
+          .fontColor(this.brandPrimary).backgroundColor(Color.Transparent).height(this.ui.control)
+          .accessibilityText('返回 AI 设置').onClick(() => this.requestClose(true))
       }
-      .width('100%')
-      .padding({ left: 16, right: 12, top: 10, bottom: 10 })
-      .backgroundColor(this.cardBackground)
-      .alignItems(VerticalAlign.Center)
-
-      Row() {
-        this.TabCell('📊', '概览', 0)
-        this.TabCell('🔌', '接口配置', 1)
-        this.TabCell('⚙', '生成参数', 2)
-        this.TabCell('📝', '提示词', 3)
+      if (this.splitPanel() || this.detailOpen) {
+        this.Details()
+      } else {
+        this.Navigation()
       }
-      .width('100%')
-      .backgroundColor(this.cardBackground)
-      .border({ width: { bottom: 1 }, color: this.dividerColor })
-
-      // US5: enable-AI toggle pinned above the tab content. Flipping it
-      // persists instantly; the endpoint/param/prompt config below stays
-      // visible and editable regardless of the switch state.
-      Column() {
-        Row() {
-          Column() {
-            Text($r('app.string.ai_config_enable_label'))
-              .fontSize(13)
-              .fontWeight(FontWeight.Medium)
-              .fontColor(this.fontPrimary)
-            Text($r('app.string.ai_config_enable_desc'))
-              .fontSize(10)
-              .fontColor(this.fontSecondary)
-              .lineHeight(14)
-              .margin({ top: 2 })
-          }
-          .alignItems(HorizontalAlign.Start)
-          .layoutWeight(1)
-
-          Toggle({ type: ToggleType.Switch, isOn: this.aiEnabled })
-            .selectedColor(this.brandPrimary)
-            .onChange((isOn: boolean): void => {
-              this.onAiToggleChanged(isOn)
-            })
-        }
-        .width('100%')
-        .alignItems(VerticalAlign.Center)
-
-        Divider()
-          .color(this.dividerColor)
-          .strokeWidth(1)
-          .margin({ top: 10 })
-      }
-      .width('100%')
-      .padding({ left: 16, right: 16, top: 10, bottom: 10 })
-      .backgroundColor(this.cardBackground)
-      .alignItems(HorizontalAlign.Start)
-
-      Scroll() {
-        Column() {
-          if (this.currentTab === 0) {
-            this.OverviewPage()
-          } else if (this.currentTab === 1) {
-            this.ApiPage()
-          } else if (this.currentTab === 2) {
-            this.ParamsPage()
-          } else {
-            this.PromptsPage()
-          }
-        }
-        .width('100%')
-        .alignItems(HorizontalAlign.Start)
-        .padding({ left: 16, right: 16, top: 16, bottom: 20 })
-      }
-      .layoutWeight(1)
-      .width('100%')
-      .backgroundColor(this.pageBackground)
-      .scrollBar(BarState.Auto)
-      .edgeEffect(EdgeEffect.None)
-      .align(Alignment.Top)
-
-      AiHistoryLauncher({ openFlag: $historyOpen })
-    }
-    .width('90%')
-    .constraintSize({ maxWidth: 880, minWidth: 300 })
-    .height('86%')
-    .backgroundColor(this.pageBackground)
-    .borderRadius(14)
-    .clip(true)
+    }.width('100%').height('100%').alignItems(HorizontalAlign.Start).backgroundColor(this.pageBackground)
+    .onAreaChange((_old: Area, area: Area) => {
+      this.panelWidth = Number(area.width)
+      if (this.splitPanel()) this.detailOpen = true
+    })
   }
 }

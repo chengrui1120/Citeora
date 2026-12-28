@@ -1,6 +1,8 @@
 import { cloudSync, fileIo as fs, fileUri } from '@kit.CoreFileKit'
 import { util } from '@kit.ArkTS'
+import { BusinessError } from '@kit.BasicServicesKit'
 import { hilog } from '@kit.PerformanceAnalysisKit'
+import { StorageService } from './StorageService'
 import {
   CloudStorageClient,
   WebDavEntry,
@@ -14,6 +16,11 @@ const DOMAIN: number = 0xA000
  * 15s (was 20s): with the 3×15s manual wait rounds the worst manual path
  * converges within the 90s budget while staying generous on slow links. */
 const CACHE_WAIT_MS: number = 15000
+
+interface RetiredFile {
+  path: string
+  digest: string
+}
 /**
  * Local-filesystem adapter for HarmonyOS application cloud file sync.
  * Every resolved path is confined to context.cloudFileDir; the operating
@@ -32,6 +39,7 @@ export class HuaweiCloudClient implements CloudStorageClient {
    * `delete` operator, so cleared entries are overwritten with 0, which the
    * TTL check always treats as expired. */
   private static brokenPaths: Record<string, number> = {}
+  private static retired: Map<string, RetiredFile> = new Map<string, RetiredFile>()
 
   constructor(cloudRoot: string) {
     this.cloudRoot = HuaweiCloudClient.trimTrailingSlash(cloudRoot)
@@ -45,11 +53,14 @@ export class HuaweiCloudClient implements CloudStorageClient {
    * Shared with CloudSyncService for its batch download queue.
    */
   static withTimeout<T>(p: Promise<T>, ms: number, timeoutValue: T): Promise<T> {
+    let handle: number = -1
     const timer: Promise<T> = new Promise<T>((resolve: (v: T) => void) => {
-      setTimeout((): void => { resolve(timeoutValue) }, ms)
+      handle = setTimeout((): void => { resolve(timeoutValue) }, ms)
     })
     const racers: Array<Promise<T>> = [p, timer]
-    return Promise.race<T>(racers)
+    return Promise.race<T>(racers).finally((): void => {
+      if (handle !== -1) clearTimeout(handle)
+    })
   }
 
   /** Async existence check for the cloud FUSE layer: accessSync false-negatives on
@@ -59,9 +70,15 @@ export class HuaweiCloudClient implements CloudStorageClient {
     try {
       await fs.stat(path)
       return true
-    } catch (_e) {
-      return false
+    } catch (e) {
+      if (HuaweiCloudClient.isAbsent(e as BusinessError)) return false
+      throw e as Error
     }
+  }
+
+  private static isAbsent(error: BusinessError): boolean {
+    const message: string = error.message ?? ''
+    return error.code === 13900002 || message.includes('ENOENT') || message.includes('No such file')
   }
 
   private static trimTrailingSlash(value: string): string {
@@ -135,13 +152,18 @@ export class HuaweiCloudClient implements CloudStorageClient {
     return result
   }
 
-  /** ETag stand-in (size+mtime) for the sync engine's change detection. */
-  private static async etagOf(path: string): Promise<string> {
+  /** Include the inode and sub-second modification time when the mount
+   * exposes them. Two daemon revisions can have the same size and second. */
+  private static async etagOf(path: string | number): Promise<string> {
     try {
       const stat: fs.Stat = await fs.stat(path)
-      return '"' + stat.size.toString() + '-' + stat.mtime.toString() + '"'
-    } catch (_e) {
-      return ''
+      const modified: string = stat.mtimeNs?.toString() ?? stat.mtime.toString()
+      const inode: string = stat.ino !== undefined ? '-' + stat.ino.toString() : ''
+      return '"' + stat.size.toString() + '-' + modified + inode + '"'
+    } catch (e) {
+      // Only an absent file can satisfy a conditional create.
+      if (HuaweiCloudClient.isAbsent(e as BusinessError)) return ''
+      throw e as Error
     }
   }
 
@@ -310,8 +332,11 @@ export class HuaweiCloudClient implements CloudStorageClient {
     if (lastSegment.indexOf('.') <= 0) return false
     const cache: cloudSync.CloudFileCache = new cloudSync.CloudFileCache()
     try {
-      await cache.start(fileUri.getUriFromPath(target))
+      const queued: boolean = await HuaweiCloudClient.withTimeout<boolean>(
+        cache.start(fileUri.getUriFromPath(target)).then((): boolean => true), 10000, false)
+      if (!queued) throw new Error('Cloud cache start timed out')
     } catch (e) {
+      if ((e as Error).message === 'Cloud cache start timed out') throw e as Error
       hilog.info(DOMAIN, TAG, `force materialize rejected: ${(e as Error).message}`)
       return false
     }
@@ -329,7 +354,7 @@ export class HuaweiCloudClient implements CloudStorageClient {
       const buffer: ArrayBuffer = new ArrayBuffer(size)
       const file: fs.File = await fs.open(path, fs.OpenMode.READ_ONLY)
       try {
-        if (size > 0) await fs.read(file.fd, buffer)
+        if (size > 0 && await fs.read(file.fd, buffer) !== size) throw new Error('Incomplete cloud read')
       } finally {
         try {
           await fs.close(file)
@@ -355,9 +380,12 @@ export class HuaweiCloudClient implements CloudStorageClient {
    * the parent directory for a moment — so every phase is retried with a
    * guaranteed parent, ending in an in-place create-write.
    */
-  private async writeAtomic(path: string, data: ArrayBuffer): Promise<void> {
+  private async writeAtomic(path: string, data: ArrayBuffer, expectedEtag?: string,
+    expectedDigest?: string): Promise<string> {
     await this.ensureParent(path)
-    const tempPath: string = path + '.citeora-tmp'
+    // Keep sibling names short even for a filename close to NAME_MAX.
+    const tempPath: string = path.substring(0, path.lastIndexOf('/') + 1) + '.' +
+      Date.now().toString() + '-' + Math.floor(Math.random() * 1000000000).toString() + '.citeora-tmp'
     let lastError: Error = new Error('write not attempted')
     for (let round: number = 0; round < 3; round++) {
       try {
@@ -398,7 +426,9 @@ export class HuaweiCloudClient implements CloudStorageClient {
             tempPath.substring(this.cloudRoot.length + 1))
         }
         try {
-          if (data.byteLength > 0) await fs.write(file.fd, data)
+          if (data.byteLength > 0 && await fs.write(file.fd, data) !== data.byteLength) {
+            throw new Error('Incomplete cloud write')
+          }
           try {
             await fs.fsync(file.fd)
           } catch (syncError) {
@@ -412,14 +442,28 @@ export class HuaweiCloudClient implements CloudStorageClient {
           } catch (_closeError) {
           }
         }
+        // Keep the staged revision for the receipt. Reading the target tag
+        // after rename could acknowledge a newer daemon revision unseen.
+        const staged: string = await HuaweiCloudClient.etagOf(tempPath)
+        if (!staged) throw new Error('Cloud ZIP revision changed')
+        if (expectedDigest !== undefined && expectedEtag !== undefined) {
+          await this.commitGuardedFile(path, tempPath, expectedEtag, expectedDigest)
+          return staged
+        }
         for (let attempt: number = 0; ; attempt++) {
+          // The daemon may deliver a different ZIP while the temp file is being
+          // written. Recheck before every rename and never unlink a guarded target.
+          if (expectedEtag !== undefined && await HuaweiCloudClient.etagOf(path) !== expectedEtag) {
+            throw new Error('Cloud ZIP revision changed')
+          }
           try {
             await fs.rename(tempPath, path)
-            return
+            return staged
           } catch (renameError) {
             hilog.warn(DOMAIN, TAG,
               `writeAtomic: rename attempt ${attempt} on ${path} failed: ${(renameError as Error).message}`)
             if (attempt >= 1) {
+              if (expectedEtag !== undefined) throw renameError as Error
               // The cloud mount refuses rename-over and refuses rewrite-opens
               // on cloud-managed entries it is still reconciling. Replace by
               // deletion instead: drop the old entry, recreate from the temp
@@ -433,7 +477,7 @@ export class HuaweiCloudClient implements CloudStorageClient {
               await this.ensureParent(path)
               try {
                 await fs.rename(tempPath, path)
-                return
+                return staged
               } catch (recreateError) {
                 hilog.warn(DOMAIN, TAG,
                   `writeAtomic: rename after unlink failed: ${(recreateError as Error).message}`)
@@ -453,8 +497,15 @@ export class HuaweiCloudClient implements CloudStorageClient {
               if (direct === undefined) {
                 throw new Error('cloud write failed: ' + path.substring(this.cloudRoot.length + 1))
               }
+              let directTag: string = ''
               try {
-                if (data.byteLength > 0) await fs.write(direct.fd, data)
+                if (data.byteLength > 0 && await fs.write(direct.fd, data) !== data.byteLength) {
+                  throw new Error('Incomplete cloud write')
+                }
+                // The path can already refer to a daemon replacement.
+                // Use the open descriptor of the bytes we wrote.
+                directTag = await HuaweiCloudClient.etagOf(direct.fd)
+                if (!directTag) throw new Error('Cloud ZIP revision changed')
               } finally {
                 try {
                   await fs.close(direct)
@@ -465,13 +516,25 @@ export class HuaweiCloudClient implements CloudStorageClient {
                 await fs.unlink(tempPath)
               } catch (_cleanupError) {
               }
-              return
+              return directTag
             }
             await HuaweiCloudClient.sleep(200)
           }
         }
       } catch (roundError) {
         lastError = roundError as Error
+        // The temporary name is unique per operation. The next upload
+        // cannot reclaim it if the final write attempt fails.
+        if (lastError.message === 'Cloud ZIP revision changed' || round === 2) {
+          try {
+            await fs.unlink(tempPath)
+          } catch (cleanupError) {
+            if (!HuaweiCloudClient.isAbsent(cleanupError as BusinessError)) {
+              hilog.warn(DOMAIN, TAG, 'Failed to remove an incomplete cloud upload')
+            }
+          }
+          throw lastError
+        }
         hilog.warn(DOMAIN, TAG,
           `writeAtomic: round ${round} on ${path} failed: ${lastError.message}`)
         await HuaweiCloudClient.sleep(600)
@@ -555,9 +618,16 @@ export class HuaweiCloudClient implements CloudStorageClient {
           empty.errorMessage = 'cloud file is empty (download failed)'
           return empty
         }
+        const before: string = await HuaweiCloudClient.etagOf(target)
+        const body: ArrayBuffer = await this.readBuffer(target)
+        if (!before || body.byteLength === 0 || before !== await HuaweiCloudClient.etagOf(target)) {
+          const conflict: WebDavResponse = this.response(412, false)
+          conflict.errorMessage = 'Cloud ZIP revision changed'
+          return conflict
+        }
         const result: WebDavResponse = this.response(200, true)
-        result.body = await this.readBuffer(target)
-        result.headers['etag'] = await HuaweiCloudClient.etagOf(target)
+        result.body = body
+        result.headers['etag'] = before
         return result
       } catch (e) {
         const message: string = (e as Error).message
@@ -572,38 +642,104 @@ export class HuaweiCloudClient implements CloudStorageClient {
     }
   }
 
-  async putBuffer(path: string, data: ArrayBuffer): Promise<WebDavResponse> {
+  private async retryRetirement(target: string): Promise<void> {
+    const pending: RetiredFile | undefined = HuaweiCloudClient.retired.get(target)
+    if (!pending) return
+    if (await this.pathExists(pending.path)) {
+      if (await StorageService.sha256File(pending.path, true, '', false, false, { digestOnly: true }) !== pending.digest) {
+        throw new Error('Cloud ZIP revision changed')
+      }
+      try {
+        await fs.unlink(pending.path)
+      } catch (e) {
+        if (!HuaweiCloudClient.isAbsent(e as BusinessError)) throw e as Error
+      }
+    }
+    HuaweiCloudClient.retired.delete(target)
+  }
+
+  // Checking the pathname and then unlinking or overwriting it races a
+  // daemon replacement, even with nanosecond stat fields. Move the actual
+  // predecessor aside without overwriting anything and verify its bytes.
+  // Mode 1 also protects a second delivery during publication or rollback.
+  private async commitGuardedFile(target: string, staged: string, etag: string, digest: string): Promise<void> {
+    const previous: string = target.substring(0, target.lastIndexOf('/') + 1) + '.citeora-held-' + Date.now().toString() + '-' +
+      Math.floor(Math.random() * 1000000000).toString()
+    let displaced: boolean = false
+    let verified: boolean = false
+    try {
+      await this.retryRetirement(target)
+      if (await HuaweiCloudClient.etagOf(target) !== etag) throw new Error('Cloud ZIP revision changed')
+      if (etag) {
+        if (!digest || (await fs.stat(target)).isDirectory()) throw new Error('Cloud ZIP revision changed')
+        await fs.moveFile(target, previous, 1)
+        displaced = true
+        if (await StorageService.sha256File(previous, true, '', false, false, { digestOnly: true }) !== digest) throw new Error('Cloud ZIP revision changed')
+        verified = true
+      }
+      if (staged) {
+        await fs.moveFile(staged, target, 1)
+      } else {
+        if (!displaced || await this.pathExists(target)) throw new Error('Cloud ZIP revision changed')
+        // Deletion is incomplete until the displaced file is gone. Restore
+        // the tracked pathname on failure so even a restart can retry.
+        await fs.unlink(previous)
+        return
+      }
+    } catch (_conflict) {
+      if (displaced) {
+        try {
+          await fs.moveFile(previous, target, 1)
+        } catch (_race) {
+          if (!staged && verified) HuaweiCloudClient.retired.set(target, { path: previous, digest: digest })
+          // Both versions survive if another file already owns the target.
+          hilog.warn(DOMAIN, TAG, 'Concurrent delivery retained a displaced cloud file for recovery')
+        }
+      }
+      throw new Error('Cloud ZIP revision changed')
+    }
+    if (displaced) {
+      try {
+        await fs.unlink(previous)
+      } catch (_cleanupError) {
+        // Never roll back over a published replacement. A later HEAD can
+        // safely retry cleanup of the verified predecessor alone.
+        HuaweiCloudClient.retired.set(target, { path: previous, digest: digest })
+      }
+    }
+  }
+
+  async putBuffer(path: string, data: ArrayBuffer, expectedEtag?: string, expectedDigest?: string): Promise<WebDavResponse> {
     try {
       const target: string = this.localPath(path)
-      await this.writeAtomic(target, data)
-      const result: WebDavResponse = this.response(201, true)
-      result.headers['etag'] = await HuaweiCloudClient.etagOf(target)
+      const staged: string = await this.writeAtomic(target, data, expectedEtag, expectedDigest)
+      const cleanup: boolean = HuaweiCloudClient.retired.has(target)
+      const result: WebDavResponse = this.response(cleanup ? 500 : 201, !cleanup)
+      result.retirementPending = cleanup
+      if (cleanup) result.errorMessage = 'Previous cloud file cleanup pending'
+      result.headers['etag'] = staged
       return result
     } catch (e) {
-      const result: WebDavResponse = this.response(500, false)
+      const result: WebDavResponse = this.response((e as Error).message === 'Cloud ZIP revision changed' ? 412 : 500, false)
       result.errorMessage = (e as Error).message
       return result
     }
   }
 
-  async putText(path: string, text: string): Promise<WebDavResponse> {
+  async putText(path: string, text: string, expectedEtag?: string, expectedDigest?: string): Promise<WebDavResponse> {
     const bytes: Uint8Array = new util.TextEncoder().encodeInto(text)
-    return this.putBuffer(path, bytes.buffer as ArrayBuffer)
+    return this.putBuffer(path, bytes.buffer as ArrayBuffer, expectedEtag, expectedDigest)
   }
 
   async head(path: string): Promise<WebDavResponse | null> {
+    // Only a genuine missing entry means there is no cloud backup.
     const target: string = this.localPath(path)
-    try {
-      if (!(await this.pathExists(target))) return null
-      const result: WebDavResponse = this.response(200, true)
-      result.headers['etag'] = await HuaweiCloudClient.etagOf(target)
-      return result
-    } catch (e) {
-      if (HuaweiCloudClient.isFlappingError((e as Error).message)) {
-        return null
-      }
-      throw e as Error
-    }
+    await this.retryRetirement(target)
+    const tag: string = await HuaweiCloudClient.etagOf(target)
+    if (!tag) return null
+    const result: WebDavResponse = this.response(200, true)
+    result.headers['etag'] = tag
+    return result
   }
 
   async makeCollection(path: string): Promise<WebDavResponse> {
@@ -688,6 +824,20 @@ export class HuaweiCloudClient implements CloudStorageClient {
     }
   }
 
+  /** Mirror cleanup owns only a previously verified file, never a folder. */
+  async deleteFileIfMatch(path: string, etag: string, digest: string): Promise<WebDavResponse> {
+    try {
+      const target: string = this.localPath(path)
+      if (!etag || !target.startsWith(this.cloudRoot + '/') || (await fs.stat(target)).isDirectory() ||
+        await HuaweiCloudClient.etagOf(target) !== etag) return this.response(412, false)
+      await this.commitGuardedFile(target, '', etag, digest)
+      return this.response(204, true)
+    } catch (e) {
+      if ((e as Error).message === 'Cloud ZIP revision changed') return this.response(412, false)
+      return this.response(HuaweiCloudClient.isAbsent(e as BusinessError) ? 404 : 500, false)
+    }
+  }
+
   async delete(path: string): Promise<WebDavResponse> {
     try {
       const target: string = this.localPath(path)
@@ -737,71 +887,41 @@ export class HuaweiCloudClient implements CloudStorageClient {
     onProgress(removed)
   }
 
-  /**
-   * Remove conflict copies created by the FUSE sync daemon when it detected
-   * two directory trees with the same name during reconciliation.  The daemon
-   * renames the newer one with a (1), (2), … suffix — these are stale
-   * leftovers after our data is canonical, so they should be cleaned up.
-   * Returns the number of conflict entries removed.
-   */
-  /**
-   * Recursively remove FUSE-daemon conflict copies under the cloud root.
-   * The daemon appends "(N)" to file/directory names when local writes race
-   * reconciliation — e.g. "Citeora(1)/", "library(1)(1).citeora".
-   * The pattern can appear at the END of a name (directory) or IN THE MIDDLE
-   * before the extension (file), so we check every path segment, not just
-   * the leaf name suffix.
-   */
+  /** Names like "Study (2)" can be genuine categories. Never sweep a tree
+   * or remove a differently-versioned backup merely because of its name.
+   * Only an exact duplicate of a known, materialized internal object can
+   * be retired, with the same conditional operation as a mirror cleanup. */
   async removeConflictCopies(): Promise<number> {
     let removed: number = 0
-    try {
-      removed = await this.removeConflictCopiesRecursive(this.cloudRoot)
-    } catch (e) {
-      hilog.warn(DOMAIN, TAG,
-        `removeConflictCopies: failed: ${(e as Error).message}`)
-    }
-    return removed
-  }
-
-  /**
-   * A name segment contains a conflict marker if it has "(N)" somewhere
-   * inside it — e.g. "library(1).citeora", "library(1)(1).citeora",
-   * "Citeora(1)".  The marker is NEVER part of a valid Citeora file name.
-   */
-  private static isConflictName(name: string): boolean {
-    return /\(\d+\)/.test(name)
-  }
-
-  private async removeConflictCopiesRecursive(dir: string): Promise<number> {
-    let removed: number = 0
-    let names: Array<string>
-    try {
-      names = await fs.listFile(dir)
-    } catch (_e) {
-      return removed
-    }
-    for (let i: number = 0; i < names.length; i++) {
-      const child: string = dir + '/' + names[i]
-      // Check if this entry's name contains a conflict marker "(N)"
-      if (HuaweiCloudClient.isConflictName(names[i])) {
-        hilog.info(DOMAIN, TAG, `removing conflict copy: ${child}`)
-        try {
-          await this.removeTree(child)
-          removed++
-        } catch (e) {
-          hilog.warn(DOMAIN, TAG,
-            `removeConflictCopies: remove ${child} failed: ${(e as Error).message}`)
-        }
+    for (const dir of ['Citeora/.citeora-sync', 'Citeora/attachments']) {
+      let names: string[]
+      try {
+        names = await fs.listFile(this.localPath(dir))
+      } catch (_missing) {
         continue
       }
-      // Recurse into subdirectories that are NOT conflict copies themselves.
-      try {
-        const stat: fs.Stat = await fs.stat(child)
-        if (stat.isDirectory()) {
-          removed += await this.removeConflictCopiesRecursive(child)
+      for (const name of names) {
+        const archive = dir === 'Citeora/.citeora-sync'
+        if (archive ? !/^library(?:\(\d+\))+\.citeora$/.test(name) :
+          !/^[a-f0-9]{16}(?:\(\d+\))+\.zip$/.test(name)) continue
+        const duplicate = dir + '/' + name
+        const canonical = dir + '/' + name.replace(/\(\d+\)/g, '')
+        try {
+          const copy = this.localPath(duplicate)
+          const source = this.localPath(canonical)
+          const tag = await HuaweiCloudClient.etagOf(copy)
+          const original = await HuaweiCloudClient.etagOf(source)
+          if (!tag || !original) continue
+          const from = await fs.stat(source)
+          const to = await fs.stat(copy)
+          if (!from.isFile() || !to.isFile() || from.size <= 0 || from.size !== to.size) continue
+          const digest = await StorageService.sha256File(copy, true, '', false, false, { digestOnly: true })
+          if (!digest || digest !== await StorageService.sha256File(source, true, '', false, false, { digestOnly: true }) ||
+            original !== await HuaweiCloudClient.etagOf(source)) continue
+          if ((await this.deleteFileIfMatch(duplicate, tag, digest)).ok) removed++
+        } catch (_unverified) {
+          // Absent, unavailable or changing files are retained.
         }
-      } catch (_e) {
-        // Flapping FUSE entry — skip
       }
     }
     return removed

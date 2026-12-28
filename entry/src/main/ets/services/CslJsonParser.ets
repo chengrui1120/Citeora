@@ -82,6 +82,27 @@ export class CslJsonParser {
     // Type
     const cslType: string = CslJsonParser.extractStringValue(jsonStr, 'type')
     item.itemType = CslJsonParser.mapType(cslType)
+    if (cslType === 'article' && /^preprint$/i.test(CslJsonParser.extractStringValue(jsonStr, 'genre'))) {
+      item.itemType = 'preprint'
+    }
+    item.place = CslJsonParser.extractStringValue(jsonStr, 'event-place') ||
+      CslJsonParser.extractStringValue(jsonStr, 'publisher-place')
+    item.edition = CslJsonParser.extractStringValue(jsonStr, 'edition') ||
+      CslJsonParser.extractStringValue(jsonStr, 'version')
+    try {
+      const record = JSON.parse(jsonStr) as Record<string, Object>
+      const date = record['accessed'] as Record<string, Object>
+      if (date) item.accessDate = String(date['literal'] ?? date['raw'] ?? '')
+    } catch (_) {
+      // Tolerant parsing below still recovers the other fields.
+    }
+    if (item.itemType === 'thesis') {
+      const genre = CslJsonParser.extractStringValue(jsonStr, 'genre')
+      item.itemType = /master|硕士/i.test(genre) ? 'mastersthesis' :
+        /ph\.?\s?d|doctor|博士/i.test(genre) ? 'thesis' : 'unclassifiedThesis'
+    }
+    item.conference = CslJsonParser.extractStringValue(jsonStr, 'event-title') ||
+      CslJsonParser.extractStringValue(jsonStr, 'event')
 
     // Title
     item.title = CslJsonParser.extractStringValue(jsonStr, 'title')
@@ -470,11 +491,12 @@ export class CslJsonParser {
       return 'book'
     }
     if (cslType === 'chapter') {
-      return 'bookSection'
+      return 'bookChapter'
     }
     if (cslType === 'paper-conference') {
       return 'conferencePaper'
     }
+    if (cslType === 'patent' || cslType === 'standard' || cslType === 'dataset' || cslType === 'software') return cslType
     if (cslType === 'thesis') {
       return 'thesis'
     }
@@ -484,6 +506,7 @@ export class CslJsonParser {
     if (cslType === 'webpage' || cslType === 'post' || cslType === 'post-weblog') {
       return 'webpage'
     }
+    if (cslType === 'document') return 'misc'
     if (cslType === 'manuscript') {
       return 'manuscript'
     }

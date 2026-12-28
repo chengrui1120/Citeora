@@ -102,6 +102,10 @@ function parseInlineSpans(line: string): Array<MdSpan> {
   return spans
 }
 
+function isAiNoteMetadata(line: string): boolean {
+  return line.startsWith('<!--AI-META:{') && line.endsWith('}-->')
+}
+
 function parseBlocks(content: string): Array<MdBlock> {
   const blocks: Array<MdBlock> = []
   const lines: Array<string> = content.split('\n')
@@ -109,7 +113,7 @@ function parseBlocks(content: string): Array<MdBlock> {
   while (i < lines.length) {
     const raw: string = lines[i]
     const trimmed: string = raw.trim()
-    if (trimmed.length === 0) {
+    if (trimmed.length === 0 || isAiNoteMetadata(trimmed)) {
       i++
       continue
     }
@@ -193,10 +197,17 @@ function parseBlocks(content: string): Array<MdBlock> {
     const block: MdBlock = new MdBlock()
     block.kind = 'paragraph'
     while (i < lines.length && lines[i].trim().length > 0 &&
-      !lines[i].trim().startsWith('#') && !lines[i].trim().startsWith('```') &&
+      !isAiNoteMetadata(lines[i].trim()) && !lines[i].trim().startsWith('#') &&
+      !lines[i].trim().startsWith('```') &&
       !lines[i].trim().startsWith('> ') && !lines[i].trim().startsWith('- ') &&
       !lines[i].trim().startsWith('* ') && lines[i].trim() !== '---') {
       block.lines.push(lines[i].trim())
+      i++
+    }
+    // Literal hashtags and unsupported headings (e.g. ####) are text.
+    // Always consume a line even when no block classifier handled it.
+    if (block.lines.length === 0) {
+      block.lines.push(trimmed)
       i++
     }
     blocks.push(block)

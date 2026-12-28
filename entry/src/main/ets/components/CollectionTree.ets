@@ -1,9 +1,15 @@
+import { LayoutMetrics } from '../utils/LayoutMetrics'
 import { TreeNode, VisibleNode } from '../model/TreeNode'
 import { RssFeed } from '../model/RssFeed'
 import { Collection } from '../model/Collection'
 import { Website } from '../model/Website'
 import { WorkspaceTab } from '../model/WorkspaceTab'
-import { DBHelper, CollectionSortUpdate } from '../model/DBHelper'
+import { DBHelper, CollectionDeletionPreview } from '../model/DBHelper'
+import { CollectionDrag, TREE_ROW_HEIGHT, TREE_ROW_SPACE } from '../model/CollectionDrag'
+import { MoveCollectionDialog } from './MoveCollectionDialog'
+import { SmartImportDialog } from './SmartImportDialog'
+import { KeyCode } from '@kit.InputKit'
+import { FrameCallback } from '@kit.ArkUI'
 import { RssParser } from '../services/RssParser'
 import { WorkspaceSessionManager as TabManager } from '../services/WorkspaceSessionManager'
 import { EditFeedDialog } from './EditFeedDialog'
@@ -27,13 +33,40 @@ const COL_RECENT: string = 'col_recent'
 const COL_READING: string = 'col_reading'
 const COL_TRASH: string = 'col_trash'
 
+interface FailedRename {
+  nodeId: string
+  before: string
+  draft: string
+}
+
 class TreeTraversalEntry {
   node: TreeNode = new TreeNode()
   depth: number = 0
 }
 
+class CollectionUndo {
+  id: number = 0
+  parentId: number = 0
+  position: number = 0
+  expected: Collection[] = []
+}
+
+class CollectionRevealFrame extends FrameCallback {
+  private action: () => void
+
+  constructor(action: () => void) {
+    super()
+    this.action = action
+  }
+
+  onIdle(_time: number): void {
+    this.action()
+  }
+}
+
 @Component
 export struct CollectionTree {
+  @StorageProp('layoutMetrics') ui: LayoutMetrics = new LayoutMetrics()
   @StorageLink('themeFontPrimary') fontPrimary: string = ''
   @StorageLink('themeFontTertiary') fontTertiary: string = ''
   @StorageLink('themeFontAccent') fontAccent: string = ''
@@ -52,12 +85,15 @@ export struct CollectionTree {
   onExportCollectionCitations: (collectionId: number) => void = () => {}
   onUploadPdfToCollection: (collectionId: number) => void = () => {}
   onEmptyTrash: () => void = () => {}
+  onRefreshAllFeeds: () => Promise<void> = async (): Promise<void> => {}
+  onFeedRefreshed: (feed: RssFeed) => void = (_feed: RssFeed): void => {}
   onOpenSettings: () => void = () => {}
   @State collections: Array<Collection> = []
   @State feeds: Array<RssFeed> = []
   @State websites: Array<Website> = []
   @State selectedId: string = ''
   @State expandedIds: string[] = []
+  @StorageProp('sidebarOrder') @Watch('rebuildVisibleNodes') sidebarOrder: string = PreferencesUtil.defaultSidebarOrder
   @State cachedVisibleNodes: VisibleNode[] = []
   @State refreshingFeedId: number = 0
   @State isRefreshingAll: boolean = false
@@ -69,16 +105,33 @@ export struct CollectionTree {
   // DB reload finishes and updates cachedVisibleNodes.
   @State pendingRenameNodeId: string = ''
   @State pendingRenameName: string = ''
-  // ---- Drag-sort session state (same-level reordering of user collections) ----
-  // Node id of the user collection currently being dragged ('' = idle).
+  @Prop @Watch('onViewportChanged') viewportWidth: number = 0
   @State dragNodeId: string = ''
-  // Label shown inside the drag ghost while dragging.
+  @State dragTarget: number = -1
+  @State dragLine: number = -1
+  @State dragY: number = 0
   @State dragPreviewName: string = ''
-  // Node id of the row whose top edge renders the 2px insertion indicator.
-  @State dragIndicatorTopNodeId: string = ''
-  // Node id of the row whose bottom edge renders the 2px insertion indicator
-  // (used when the drop lands after the last visible row).
-  @State dragIndicatorBottomNodeId: string = ''
+  @State reviewingDrop: boolean = false
+  @State moving: boolean = false
+  @State undoMove: CollectionUndo | null = null
+  private scroller: Scroller = new Scroller()
+  private drag: CollectionDrag | null = null
+  private dragSnapshot: Collection[] = []
+  private panning: boolean = false
+  private gripOffsetX: number = 0
+  private gripOffsetY: number = 0
+  private edgeTimer: number = -1
+  private listHeight: number = 0
+  @State private listWidth: number = 0
+  @State private renameFailures: FailedRename[] = []
+  private draftId: number = 0
+  private draftParent: number = 0
+  private draftAdded: number = 0
+  private creatingDraft: boolean = false
+  private collectionLoadToken: number = 0
+  private disposed: boolean = false
+  private moveDialog: CustomDialogController | null = null
+  private bibtexDialog: CustomDialogController | null = null
   @StorageLink('prefsReady') @Watch('onPrefsReady') prefsReady: number = 0
   @StorageLink('selectedNodeVersion') @Watch('onSelectedNodeVersionChanged') selectedNodeVersion: number = 0
   @State deleteAnimActive: boolean = false
@@ -101,22 +154,16 @@ export struct CollectionTree {
   @StorageLink('addWebsiteResult') @Watch('onAddWebsiteResult') addWebsiteResult: string = ''
   @StorageProp('currentColorMode') currentColorMode: number = 1
 
-  private leftWidth: number = 260
   private editingFeedId: number = 0
+  private collectionById: Map<number, Collection> = new Map<number, Collection>()
   private collectionsByParent: Map<number, Array<Collection>> = new Map<number, Array<Collection>>()
   private expandedIdSet: Set<string> = new Set<string>()
   private editFeedController: CustomDialogController = new CustomDialogController({
     builder: EditFeedDialog({
       getFeedId: (): number => this.editingFeedId,
-      onFeedUpdated: (): void => {
-        this.loadFeeds()
+      onFeedUpdated: (id: number, title: string): void => {
+        TabManager.updateTabLabel('feed_' + id.toString(), title)
         this.feedDataVersion++
-        for (let i: number = 0; i < this.feeds.length; i++) {
-          if (this.feeds[i].id === this.editingFeedId) {
-            TabManager.updateTabLabel('feed_' + this.editingFeedId.toString(), this.feeds[i].title)
-            break
-          }
-        }
       }
     }),
     alignment: DialogAlignment.Center,
@@ -125,6 +172,7 @@ export struct CollectionTree {
 
 
   aboutToAppear(): void {
+    this.disposed = false
     hilog.info(DOMAIN, TAG, 'aboutToAppear')
     // Expanded/selected state is read in onPrefsReady once PreferencesUtil has initialized.
     // Use default expanded state until prefs are ready.
@@ -134,6 +182,12 @@ export struct CollectionTree {
     this.loadCollections()
     this.loadWebsites()
     this.rebuildVisibleNodes()
+  }
+
+  aboutToDisappear(): void {
+    this.disposed = true
+    this.collectionLoadToken++
+    this.cancelDrag()
   }
 
   private onPrefsReady(): void {
@@ -209,12 +263,18 @@ export struct CollectionTree {
     this.rebuildVisibleNodes()
   }
 
+  private feedLoadToken: number = 0
+
   private async loadFeeds(): Promise<void> {
+    const token: number = ++this.feedLoadToken
     try {
-      this.feeds = await DBHelper.queryAllFeeds()
+      const feeds: RssFeed[] = await DBHelper.queryAllFeeds()
+      if (token !== this.feedLoadToken) return
+      this.feeds = feeds
       AppStorage.setOrCreate('feedCount', this.feeds.length)
-      // Use batch query instead of N+1 individual queries
-      this.feedUnreadCounts = await DBHelper.queryAllUnreadCounts()
+      const counts = await DBHelper.queryAllUnreadCounts()
+      if (token !== this.feedLoadToken) return
+      this.feedUnreadCounts = counts
       this.rebuildVisibleNodes()
     } catch (e) {
       hilog.error(DOMAIN, TAG, `loadFeeds failed: ${(e as Error).message}`)
@@ -222,8 +282,11 @@ export struct CollectionTree {
   }
 
   private async loadCollections(): Promise<void> {
+    const token: number = ++this.collectionLoadToken
     try {
-      this.collections = await DBHelper.queryAllCollections()
+      const loaded: Collection[] = await DBHelper.queryAllCollections()
+      if (this.disposed || token !== this.collectionLoadToken) return
+      this.collections = loaded
       this.rebuildCollectionIndex()
       this.rebuildVisibleNodes()
     } catch (e) {
@@ -273,9 +336,11 @@ export struct CollectionTree {
   }
 
   private rebuildCollectionIndex(): void {
+    const byId = new Map<number, Collection>()
     const next: Map<number, Array<Collection>> = new Map<number, Array<Collection>>()
     for (let i: number = 0; i < this.collections.length; i++) {
       const collection: Collection = this.collections[i]
+      byId.set(collection.id, collection)
       let children: Array<Collection> | undefined = next.get(collection.parentId)
       if (children === undefined) {
         children = []
@@ -283,6 +348,7 @@ export struct CollectionTree {
       }
       children.push(collection)
     }
+    this.collectionById = byId
     this.collectionsByParent = next
   }
 
@@ -297,8 +363,8 @@ export struct CollectionTree {
   private getChildren(parentId: string): TreeNode[] {
     const result: TreeNode[] = []
     if (parentId === '') {
-      result.push(TreeNode.of(ROOT_MY_LIBRARY, 'My Library', $r('sys.symbol.book'), '', 0))
       result.push(TreeNode.of(ROOT_SUBSCRIPTIONS, 'Subscriptions', $r('sys.symbol.doc_text'), '', 0))
+      result.push(TreeNode.of(ROOT_MY_LIBRARY, 'My Library', $r('sys.symbol.book'), '', 0))
       result.push(TreeNode.of(ROOT_WEBSITES, 'Websites', $r('sys.symbol.doc_text'), '', 0))
       return result
     }
@@ -376,7 +442,11 @@ export struct CollectionTree {
 
   private buildVisibleNodes(): VisibleNode[] {
     const result: VisibleNode[] = []
+    // Reorder only the three top-level subtrees. Nested database order and
+    // the active workspace tab remain unchanged, including during a refresh.
+    const order = this.sidebarOrder.split(',')
     const roots: TreeNode[] = this.getChildren('')
+    roots.sort((a: TreeNode, b: TreeNode): number => order.indexOf(a.id) - order.indexOf(b.id))
     const pending: Array<TreeTraversalEntry> = []
     for (let i: number = roots.length - 1; i >= 0; i--) {
       const rootEntry: TreeTraversalEntry = new TreeTraversalEntry()
@@ -409,7 +479,19 @@ export struct CollectionTree {
   /** Rebuild and cache the visible nodes list. Call this when the tree
    *  structure changes (expand/collapse, data reload, selection change). */
   private rebuildVisibleNodes(): void {
-    this.cachedVisibleNodes = this.buildVisibleNodes()
+    const next = this.buildVisibleNodes()
+    // Refreshing a badge or an article must not dismiss a pending confirmation.
+    // Any change to the categories or visible row positions invalidates the drop.
+    const keep = this.reviewingDrop && next.length === this.cachedVisibleNodes.length &&
+      next.every((row: VisibleNode, i: number) => row.node.id === this.cachedVisibleNodes[i].node.id &&
+        row.depth === this.cachedVisibleNodes[i].depth) && this.collections.length === this.dragSnapshot.length &&
+      this.collections.every((row: Collection, i: number) => {
+        const old = this.dragSnapshot[i]
+        return row.id === old.id && row.parentId === old.parentId && row.sortOrder === old.sortOrder &&
+          row.dateAdded === old.dateAdded && row.name === old.name
+      })
+    if (!keep) this.cancelDrag()
+    this.cachedVisibleNodes = next
   }
 
   // ---- Drag-sort: user collections, same parent level only (RD-001/RD-002) ----
@@ -439,268 +521,346 @@ export struct CollectionTree {
     return -1
   }
 
-  /** True when the visible row at visIdx is a user collection whose DB parentId equals dbParentId. */
-  private isVisibleColSibling(visIdx: number, dbParentId: number): boolean {
-    if (visIdx < 0 || visIdx >= this.cachedVisibleNodes.length) {
-      return false
-    }
-    const col: Collection | null = this.findCollectionByNodeId(this.cachedVisibleNodes[visIdx].node.id)
-    return col !== null && col.parentId === dbParentId
+  private onViewportChanged(): void {
+    this.cancelDrag()
   }
 
-  /**
-   * Whether dropping the dragged collection at visible insertion position
-   * insertIndex keeps it inside its own sibling group (RD-002). The insertion
-   * point must be anchored by nodes of the same DB parent: either between two
-   * sibling rows, or at the start/end edge of the sibling run. Fixed virtual
-   * items, root nodes, feed/site rows and rows inside an expanded sibling's
-   * subtree never anchor a valid insertion.
-   */
-  private isInsertPositionValid(insertIndex: number): boolean {
-    if (this.dragNodeId.length === 0) {
-      return false
-    }
-    const count: number = this.cachedVisibleNodes.length
-    if (insertIndex < 0 || insertIndex > count) {
-      return false
-    }
-    const dragged: Collection | null = this.findCollectionByNodeId(this.dragNodeId)
-    if (dragged === null) {
-      return false
-    }
-    const srcVisIdx: number = this.findVisibleIndexByNodeId(this.dragNodeId)
-    if (srcVisIdx < 0) {
-      return false
-    }
-    const sibDepth: number = this.cachedVisibleNodes[srcVisIdx].depth
-    const prevIsSib: boolean = this.isVisibleColSibling(insertIndex - 1, dragged.parentId)
-    const nextIsSib: boolean = this.isVisibleColSibling(insertIndex, dragged.parentId)
-    if (prevIsSib && nextIsSib) {
-      return true
-    }
-    if (prevIsSib) {
-      // "After the previous sibling": invalid only when the insertion point
-      // would open inside that sibling's expanded subtree (a deeper row follows).
-      if (insertIndex >= count) {
-        return true
-      }
-      return this.cachedVisibleNodes[insertIndex].depth <= sibDepth
-    }
-    if (nextIsSib) {
-      // "Before the next sibling": structurally well-defined in every case.
-      return true
-    }
-    return false
+  private resizeList(width: number, height: number): void {
+    if (width !== this.listWidth || height !== this.listHeight) this.cancelDrag()
+    this.listWidth = width
+    this.listHeight = height
   }
 
-  /** Keep the insertion indicator in sync while the dragged row moves over the list. */
-  private updateDragIndicator(insertIndex: number): void {
-    if (this.dragNodeId.length === 0) {
-      return
-    }
-    this.dragIndicatorTopNodeId = ''
-    this.dragIndicatorBottomNodeId = ''
-    if (!this.isInsertPositionValid(insertIndex)) {
-      return
-    }
-    const count: number = this.cachedVisibleNodes.length
-    if (insertIndex < count) {
-      this.dragIndicatorTopNodeId = this.cachedVisibleNodes[insertIndex].node.id
-    } else {
-      // Drop position after the last visible row: draw the line under it.
-      this.dragIndicatorBottomNodeId = count > 0 ? this.cachedVisibleNodes[count - 1].node.id : ''
-    }
+  private snapshot(): Collection[] {
+    return this.collections.map((item: Collection) => item.clone())
   }
 
-  private clearDragIndicator(): void {
-    this.dragIndicatorTopNodeId = ''
-    this.dragIndicatorBottomNodeId = ''
-  }
-
-  private clearDragState(): void {
-    this.dragNodeId = ''
-    this.dragPreviewName = ''
-    this.clearDragIndicator()
-  }
-
-  /**
-   * Start a drag-sort session for the visible row at itemIndex. Returns true
-   * when the row is a draggable user-collection row and the session started.
-   * Non-collection rows (fixed virtual items, roots, feeds, sites) are refused;
-   * in practice they never start a drag because only col_* rows set draggable.
-   */
-  private beginItemDrag(itemIndex: number): boolean {
-    this.clearDragState()
-    if (itemIndex < 0 || itemIndex >= this.cachedVisibleNodes.length) {
-      hilog.warn(DOMAIN, TAG, `beginItemDrag: index out of range: ${itemIndex}`)
-      return false
-    }
-    const nodeId: string = this.cachedVisibleNodes[itemIndex].node.id
-    if (!this.isColNode(nodeId)) {
-      hilog.info(DOMAIN, TAG, `beginItemDrag: rejected non-draggable node: ${nodeId}`)
-      return false
-    }
-    const col: Collection | null = this.findCollectionByNodeId(nodeId)
-    if (col === null) {
-      hilog.warn(DOMAIN, TAG, `beginItemDrag: collection missing for node: ${nodeId}`)
-      return false
-    }
-    this.dragNodeId = nodeId
-    this.dragPreviewName = col.name
-    hilog.info(DOMAIN, TAG, `drag start: node=${nodeId}, index=${itemIndex}`)
-    return true
-  }
-
-  /**
-   * Commit (or reject) a drag-sort drop. Validation per RD-002: the insertion
-   * point must land inside the dragged collection's own DB-parent sibling
-   * group; fixed items, roots, feed/site rows, cross-level targets, failed
-   * drops and drop-back-to-original-position are all no-ops that only clean
-   * up the session state.
-   */
-  private handleItemDrop(itemIndex: number, insertIndex: number, isSuccess: boolean): void {
-    if (this.dragNodeId.length === 0) {
-      return
-    }
-    if (!isSuccess) {
-      hilog.info(DOMAIN, TAG,
-        `drop rejected: not successful (from=${itemIndex}, insertIndex=${insertIndex})`)
-      this.clearDragState()
-      return
-    }
-    if (!this.isInsertPositionValid(insertIndex)) {
-      hilog.info(DOMAIN, TAG,
-        `drop rejected: invalid insertion position ${insertIndex} for ${this.dragNodeId}`)
-      this.clearDragState()
-      return
-    }
-    const dragged: Collection | null = this.findCollectionByNodeId(this.dragNodeId)
-    if (dragged === null) {
-      hilog.warn(DOMAIN, TAG, 'drop rejected: dragged collection vanished')
-      this.clearDragState()
-      return
-    }
-    const srcVisIdx: number = this.findVisibleIndexByNodeId(this.dragNodeId)
-    if (srcVisIdx < 0) {
-      hilog.warn(DOMAIN, TAG, 'drop rejected: dragged row no longer visible')
-      this.clearDragState()
-      return
-    }
-    // Visible indices of the sibling run, in order. The dragged row is visible,
-    // so its parent is expanded and every sibling is part of the run.
-    const sibVisIndices: Array<number> = []
-    for (let i: number = 0; i < this.cachedVisibleNodes.length; i++) {
-      if (this.isVisibleColSibling(i, dragged.parentId)) {
-        sibVisIndices.push(i)
-      }
-    }
-    const srcGroupPos: number = sibVisIndices.indexOf(srcVisIdx)
-    if (srcGroupPos < 0) {
-      hilog.warn(DOMAIN, TAG, 'drop rejected: source not in sibling group')
-      this.clearDragState()
-      return
-    }
-    if (sibVisIndices.length <= 1) {
-      // Single sibling: nothing to reorder.
-      hilog.info(DOMAIN, TAG, 'drop no-op: single sibling in group')
-      this.clearDragState()
-      return
-    }
-    // Anchor the insertion either on the sibling that follows the gap
-    // ("before next") or on the one that precedes it ("after previous").
-    const nextIsSib: boolean = this.isVisibleColSibling(insertIndex, dragged.parentId)
-    const anchorVisIdx: number = nextIsSib ? insertIndex : insertIndex - 1
-    const anchorGroupPos: number = sibVisIndices.indexOf(anchorVisIdx)
-    if (anchorGroupPos < 0) {
-      hilog.warn(DOMAIN, TAG, `drop rejected: anchor not in sibling group (visIdx=${anchorVisIdx})`)
-      this.clearDragState()
-      return
-    }
-    let targetGroupPos: number = nextIsSib ? anchorGroupPos : anchorGroupPos + 1
-    if (targetGroupPos > srcGroupPos) {
-      // The dragged row leaves its old slot first, shifting the target by one.
-      targetGroupPos -= 1
-    }
-    if (targetGroupPos === srcGroupPos) {
-      hilog.info(DOMAIN, TAG,
-        `drop no-op: same position (target=${targetGroupPos}, source=${srcGroupPos})`)
-      this.clearDragState()
-      return
-    }
-    this.commitCollectionReorder(dragged, targetGroupPos)
-    this.clearDragState()
-  }
-
-  /**
-   * Apply the reorder in memory, recompute compact sort orders for the
-   * affected sibling group and persist the changed rows (RD-003/RD-006).
-   * The UI updates from memory immediately; persistence is best-effort and a
-   * failure never rolls the visible order back (the next DB load re-syncs).
-   */
-  private commitCollectionReorder(dragged: Collection, targetGroupPos: number): void {
-    const siblings: Array<Collection> | undefined = this.collectionsByParent.get(dragged.parentId)
-    if (siblings === undefined) {
-      hilog.warn(DOMAIN, TAG,
-        `commitCollectionReorder: no sibling group for parent=${dragged.parentId}`)
-      return
-    }
-    // New sibling order: remove the dragged collection, reinsert at the target.
-    const newOrder: Array<Collection> = []
-    for (let i: number = 0; i < siblings.length; i++) {
-      if (siblings[i].id !== dragged.id) {
-        newOrder.push(siblings[i])
-      }
-    }
-    if (targetGroupPos < 0 || targetGroupPos > newOrder.length) {
-      hilog.warn(DOMAIN, TAG,
-        `commitCollectionReorder: target out of range: ${targetGroupPos}`)
-      return
-    }
-    newOrder.splice(targetGroupPos, 0, dragged)
-    // Write the new relative order back into the global collections array:
-    // the sibling members keep their global slots, only their sequence changes.
-    let cursor: number = 0
-    for (let i: number = 0; i < this.collections.length; i++) {
-      if (this.collections[i].parentId === dragged.parentId) {
-        if (cursor < newOrder.length) {
-          this.collections[i] = newOrder[cursor]
-          cursor++
-        }
-      }
-    }
-    this.rebuildCollectionIndex()
-    this.rebuildVisibleNodes()
-    // Compact sortOrder 0..n-1 across the sibling group; collect only the rows
-    // whose value actually changed (typically 2-10 rows per drop).
-    const updates: Array<CollectionSortUpdate> = []
-    for (let i: number = 0; i < newOrder.length; i++) {
-      const col: Collection = newOrder[i]
-      if (col.sortOrder !== i) {
-        col.sortOrder = i
-        const update: CollectionSortUpdate = new CollectionSortUpdate()
-        update.id = col.id
-        update.sortOrder = i
-        updates.push(update)
-      }
-    }
-    hilog.info(DOMAIN, TAG,
-      `reorder committed: collection=${dragged.id}, parent=${dragged.parentId}, ` +
-        `target=${targetGroupPos}, rows to persist=${updates.length}`)
-    this.persistSortOrderUpdates(updates)
-  }
-
-  private async persistSortOrderUpdates(updates: Array<CollectionSortUpdate>): Promise<void> {
-    if (updates.length === 0) {
+  private beginDrag(nodeId: string): void {
+    if (this.drag || this.moving || this.editingNodeId || this.confirmInlineEditGuard ||
+      this.disposed || this.listHeight <= 0 || this.listWidth <= 0) return
+    const dragged: Collection | null = this.findCollectionByNodeId(nodeId)
+    if (!dragged) return
+    const siblings: Collection[] = this.collectionsByParent.get(dragged.parentId) ?? []
+    if (siblings.length < 2) return
+    try {
+      const session = new CollectionDrag(this.cachedVisibleNodes, nodeId,
+        siblings.map((c: Collection) => c.id), this.scroller.currentOffset().yOffset)
+      this.dragSnapshot = this.snapshot()
+      this.drag = session
+      this.dragNodeId = nodeId
+      this.dragPreviewName = dragged.name
+      this.dragTarget = session.source
+      this.dragY = session.origin
+      this.dragLine = -1
+    } catch (_err) {
+      this.cancelDrag()
       return
     }
     try {
-      await DBHelper.updateCollectionSortOrders(updates)
-      hilog.info(DOMAIN, TAG, `persisted ${updates.length} collection sortOrder rows`)
-      // Re-sync the tree from the DB through the existing refresh mechanism.
-      await this.loadCollections()
-    } catch (e) {
-      // Keep the in-memory order; the next natural DB load re-syncs (RD-006).
-      hilog.error(DOMAIN, TAG, `persist collection sort orders failed: ${(e as Error).message}`)
+      this.getUIContext().getFocusController().requestFocus('grip_' + nodeId)
+    } catch (_err) {
+      // Keyboard focus is optional for a pointer drag.
+    }
+  }
+
+  private stopEdgeScroll(): void {
+    if (this.edgeTimer !== -1) clearInterval(this.edgeTimer)
+    this.edgeTimer = -1
+  }
+
+  private cancelDrag(): void {
+    this.stopEdgeScroll()
+    this.reviewingDrop = false
+    this.drag = null
+    this.panning = false
+    this.gripOffsetX = 0
+    this.gripOffsetY = 0
+    this.dragSnapshot = []
+    this.dragTarget = -1
+    this.dragLine = -1
+    this.dragNodeId = ''
+  }
+
+  private refreshDrop(): void {
+    const drag: CollectionDrag | null = this.drag
+    if (!drag) return
+    const offset: number = this.scroller.currentOffset().yOffset
+    const target: number = drag.target(offset + this.dragY)
+    this.dragTarget = target
+    this.dragLine = target < 0 || target === drag.source ? -1 : drag.line(target, offset)
+  }
+
+  private edgeTick(): void {
+    if (!this.drag || !this.panning || this.disposed) {
+      this.stopEdgeScroll()
+      return
+    }
+    const offset: number = this.scroller.currentOffset().yOffset
+    const step: number = this.drag.edgeStep(this.dragY, this.listHeight, offset)
+    if (step === 0 || (step < 0 && offset <= 0) || (step > 0 && this.scroller.isAtEnd())) {
+      this.stopEdgeScroll()
+    } else {
+      this.scroller.scrollBy(0, step)
+    }
+    this.refreshDrop()
+  }
+
+  private startGripPan(nodeId: string, event: GestureEvent): void {
+    this.beginDrag(nodeId)
+    if (!this.drag || this.drag.nodeId !== nodeId) return
+    // Resolve the initial contact before the row starts translating.
+    const finger = event.fingerList[0]
+    if (finger) {
+      this.gripOffsetX = finger.localX - event.offsetX - 20
+      this.gripOffsetY = finger.localY - event.offsetY - TREE_ROW_HEIGHT / 2
+    }
+    this.updateDrag(nodeId, event.offsetX, event.offsetY)
+  }
+
+  private updateDrag(nodeId: string, dx: number, dy: number): void {
+    if (!this.drag || this.drag.nodeId !== nodeId) return
+    this.panning = true
+    this.dragY = this.drag.origin + dy + this.gripOffsetY
+    // The grip is centred 28vp from the right edge of the list.
+    const x: number = this.listWidth - 28 + dx + this.gripOffsetX
+    if (x > this.listWidth || x < 0 || this.dragY < 0 || this.dragY > this.listHeight) {
+      this.stopEdgeScroll()
+      this.dragTarget = -1
+      this.dragLine = -1
+      return
+    }
+    this.refreshDrop()
+    const step: number = this.drag.edgeStep(this.dragY, this.listHeight, this.scroller.currentOffset().yOffset)
+    if (step === 0) {
+      this.stopEdgeScroll()
+    } else if (this.edgeTimer === -1) {
+      this.edgeTimer = setInterval(() => this.edgeTick(), 24)
+    }
+  }
+
+  private endDrag(nodeId: string, dx: number, dy: number, review: boolean = false): void {
+    if (!this.drag || this.drag.nodeId !== nodeId) return
+    this.updateDrag(nodeId, dx, dy)
+    if (review && this.dragTarget >= 0 && this.dragTarget !== this.drag.source) {
+      this.stopEdgeScroll()
+      this.reviewingDrop = true
+      this.panning = false
+      return
+    }
+    this.commitDrop()
+  }
+
+  private commitDrop(): void {
+    if (!this.drag) return
+    const nodeId = this.drag.nodeId
+    const target: number = this.dragTarget
+    const source: number = this.drag.source
+    const expected: Collection[] = this.dragSnapshot
+    const id: number = this.parseColId(nodeId)
+    const item: Collection | undefined = expected.find((c: Collection) => c.id === id)
+    this.cancelDrag()
+    if (item && target >= 0 && target !== source) {
+      this.saveMove(id, item.parentId, target, expected)
+    }
+  }
+
+  private shiftRow(id: string): number {
+    const target: number = this.dragTarget
+    return this.drag ? this.drag.translate(id, target) : 0
+  }
+
+  private releaseHold(nodeId: string): void {
+    if (this.dragNodeId === nodeId && !this.panning && !this.reviewingDrop) this.cancelDrag()
+  }
+
+  private dropDescription(): string {
+    const zh = PreferencesUtil.isAppLanguageZh()
+    if (!this.drag || this.dragTarget < 0) return zh ? '松开取消' : 'Release to cancel'
+    const position = (this.dragTarget + 1) + ' / ' + this.drag.count
+    if (this.dragTarget === 0) return position + (zh ? ' · 移到最前' : ' · First')
+    const id = this.parseColId(this.drag.nodeId)
+    const item = this.collectionById.get(id)
+    if (!item) return position
+    const siblings = this.collectionsByParent.get(item.parentId)
+    const prior = siblings?.[this.dragTarget > this.drag.source ? this.dragTarget : this.dragTarget - 1]
+    if (!prior) return position
+    return position + (zh ? ' · 放到「' + prior.name + '」之后' : ' · After ' + prior.name)
+  }
+
+  private adjustDrop(delta: number): void {
+    if (!this.drag || !this.reviewingDrop) return
+    const target = Math.min(this.drag.count - 1, Math.max(0, this.dragTarget + delta))
+    this.dragTarget = target
+    const y = this.drag.line(target, this.scroller.currentOffset().yOffset)
+    const bottom = Math.max(0, this.listHeight - 184)
+    if (y < 0 || y > bottom) this.scroller.scrollBy(0, y < 0 ? y : y - bottom)
+    this.dragLine = target === this.drag.source ? -1 : this.drag.line(target, this.scroller.currentOffset().yOffset)
+  }
+
+  private handleGripKey(nodeId: string, event: KeyEvent): boolean {
+    if (event.type !== KeyType.Down) return false
+    if (event.keyCode === KeyCode.KEYCODE_ESCAPE && this.drag) {
+      this.cancelDrag()
+      return true
+    }
+    if (this.drag || this.moving || !event.getModifierKeyState) return false
+    if (event.keyCode === KeyCode.KEYCODE_F2) {
+      const selected = this.parseColId(nodeId)
+      if (selected <= 0) return false
+      this.renameCollection(selected)
+      return true
+    }
+    if (event.keyCode === KeyCode.KEYCODE_Z && event.getModifierKeyState(['Ctrl']) && this.undoMove) {
+      this.undoLastMove()
+      return true
+    }
+    if (!event.getModifierKeyState(['Alt'])) return false
+    const id: number = this.parseColId(nodeId)
+    if (event.keyCode === KeyCode.KEYCODE_DPAD_UP) this.moveCollectionUp(id)
+    else if (event.keyCode === KeyCode.KEYCODE_DPAD_DOWN) this.moveCollectionDown(id)
+    else if (event.keyCode === KeyCode.KEYCODE_MOVE_HOME) this.moveToEdge(id, false)
+    else if (event.keyCode === KeyCode.KEYCODE_MOVE_END) this.moveToEdge(id, true)
+    else return false
+    return true
+  }
+
+  private commitCollectionReorder(item: Collection, position: number): void {
+    if (position < 0 || position === this.getSiblingGroupIndex(item.id)) return
+    this.saveMove(item.id, item.parentId, position, this.snapshot())
+  }
+
+  private moveToEdge(id: number, bottom: boolean): void {
+    const item: Collection | null = this.findCollectionByColId(id)
+    if (!item) return
+    const siblings: Collection[] = this.collectionsByParent.get(item.parentId) ?? []
+    this.commitCollectionReorder(item, bottom ? siblings.length - 1 : 0)
+  }
+
+  private openMoveDialog(id: number, byPosition: boolean): void {
+    if (this.moving || this.drag || !this.findCollectionByColId(id)) return
+    const expected: Collection[] = this.snapshot()
+    this.moveDialog = new CustomDialogController({
+      builder: MoveCollectionDialog({
+        items: expected,
+        movingId: id,
+        byPosition: byPosition,
+        onMove: (parentId: number, position: number): void => {
+          this.saveMove(id, parentId, position, expected)
+        }
+      }),
+      alignment: this.viewportWidth < 600 ? DialogAlignment.Bottom : DialogAlignment.Center,
+      customStyle: true
+    })
+    this.moveDialog.open()
+  }
+
+  private importBibtex(collectionId: number): void {
+    this.bibtexDialog = new CustomDialogController({
+      builder: SmartImportDialog({
+        bibtexCollectionId: collectionId,
+        onImported: (): void => {
+          AppStorage.setOrCreate('localDataVersion', (AppStorage.get<number>('localDataVersion') ?? 0) + 1)
+        }
+      }),
+      alignment: this.viewportWidth < 600 ? DialogAlignment.Bottom : DialogAlignment.Center,
+      customStyle: true,
+      autoCancel: false
+    })
+    this.bibtexDialog.open()
+  }
+
+  private undoLastMove(): void {
+    const last: CollectionUndo | null = this.undoMove
+    if (!last || this.moving || this.drag) return
+    this.saveMove(last.id, last.parentId, last.position, last.expected, true)
+  }
+
+  private revealMove(id: number, parentId: number): void {
+    const open: Set<string> = new Set<string>(this.expandedIds)
+    open.add(ROOT_MY_LIBRARY)
+    const seen: Set<number> = new Set<number>()
+    let current: number = parentId
+    while (current > 0 && !seen.has(current)) {
+      seen.add(current)
+      open.add('col_' + current.toString())
+      current = this.findCollectionByColId(current)?.parentId ?? 0
+    }
+    this.expandedIds = Array.from(open)
+    this.rebuildExpandedIdSet()
+    PreferencesUtil.setExpandedIds(this.expandedIds)
+    this.rebuildVisibleNodes()
+    this.getUIContext().postFrameCallback(new CollectionRevealFrame(() => {
+      if (this.disposed || this.drag || this.listHeight <= 0) return
+      const index: number = this.findVisibleIndexByNodeId('col_' + id.toString())
+      if (index < 0) return
+      const top: number = index * (TREE_ROW_HEIGHT + TREE_ROW_SPACE) - this.scroller.currentOffset().yOffset
+      if (top < 0 || top + TREE_ROW_HEIGHT > this.listHeight) {
+        this.scroller.scrollToIndex(index, false, ScrollAlign.CENTER)
+      }
+    }))
+  }
+
+  private message(resource: Resource): void {
+    if (!this.disposed) this.showToast(I18nUtil.getString(this.getUIContext().getHostContext() as Context, resource.id))
+  }
+
+  private async saveMove(id: number, parentId: number, position: number, expected: Collection[],
+    undo: boolean = false): Promise<void> {
+    if (this.moving || this.disposed || this.drag || this.confirmInlineEditGuard || this.editingNodeId) return
+    const source: Collection | undefined = expected.find((item: Collection) => item.id === id)
+    if (!source) return
+    const original: number = expected.filter((item: Collection) => item.parentId === source.parentId)
+      .findIndex((item: Collection) => item.id === id)
+    if (source.parentId === parentId && position === original) return
+    this.moving = true
+    try {
+      let committed: Collection[]
+      try {
+        committed = await DBHelper.moveCollection(id, parentId, position, expected)
+      } catch (_err) {
+        // Preview translations have already been cleared. Never publish a partial order.
+        if (!this.disposed) {
+          if (undo) this.undoMove = null
+          await this.loadCollections()
+          this.message($r('app.string.collection_move_failed'))
+        }
+        return
+      }
+      if (!this.disposed) {
+        this.collectionLoadToken++
+        this.collections = committed
+        this.rebuildCollectionIndex()
+        if (undo) {
+          this.undoMove = null
+          this.message($r('app.string.collection_undone'))
+        } else {
+          const reverse: CollectionUndo = new CollectionUndo()
+          reverse.id = id
+          reverse.parentId = source.parentId
+          reverse.position = original
+          reverse.expected = this.snapshot()
+          this.undoMove = reverse
+        }
+        try {
+          this.revealMove(id, parentId)
+        } catch (_err) {
+          this.rebuildVisibleNodes()
+        }
+      }
+      if (source.parentId !== parentId) {
+        // The DB transaction is already durable. Do not undo it on a filesystem sync failure.
+        let synced: boolean = false
+        try {
+          synced = await this.syncLibraryFolders(false)
+        } catch (_err) {
+          hilog.warn(DOMAIN, TAG, 'Folder sync failed after collection move')
+        }
+        if (!synced) this.message($r('app.string.msg_category_saved_sync_failed'))
+        if (!this.disposed) this.localDataVersion++
+        else AppStorage.setOrCreate('localDataVersion', (AppStorage.get<number>('localDataVersion') ?? 0) + 1)
+      }
+    } finally {
+      if (!this.disposed) this.moving = false
     }
   }
 
@@ -983,24 +1143,20 @@ export struct CollectionTree {
     Stack() {
       Column() {
         Row() {
-          Text($r('app.string.nav_library'))
-            .fontSize(14)
+          Text(this.moving ? $r('app.string.collection_moving') : $r('app.string.nav_library'))
+            .fontSize(this.ui.body)
             .fontWeight(FontWeight.Medium)
             .fontColor(this.fontPrimary)
+            .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
             .layoutWeight(1)
-          SymbolGlyph($r('sys.symbol.arrow_clockwise'))
-            .fontSize(17)
-            .fontColor([this.fontTertiary])
-            .padding(5)
-            .borderRadius(6)
-            .rotate({ angle: this.isRefreshingAll ? 360 : 0 })
-            .animation({ duration: 600, curve: Curve.EaseInOut, iterations: this.isRefreshingAll ? -1 : 0 })
-            .enabled(!this.isRefreshingAll)
-            .bindTips($r('app.string.tip_refresh_all'))
-            .accessibilityText($r('app.string.tip_refresh_all'))
-            .onClick(() => {
-              this.refreshAll()
-            })
+          if (this.dragNodeId.length > 0) {
+            Button({ type: ButtonType.Circle }) {
+              SymbolGlyph($r('sys.symbol.xmark')).fontSize(14).fontColor([this.fontSecondary])
+            }
+            .width(32).height(32).padding(0).backgroundColor(this.buttonSecondaryBg)
+            .accessibilityText($r('app.string.collection_cancel_drag'))
+            .onClick(() => this.cancelDrag())
+          }
 
           SymbolGlyph($r('sys.symbol.gearshape'))
             .fontSize(17)
@@ -1014,214 +1170,65 @@ export struct CollectionTree {
             })
         }
         .width('100%')
-        .height(36)
+        .height(this.ui.control)
         .padding({ left: 12, right: 12 })
         .alignItems(VerticalAlign.Center)
 
-        List({ space: 2 }) {
-          ForEach(this.cachedVisibleNodes, (vn: VisibleNode) => {
-            ListItem() {
-              Row() {
-                Row()
-                  .width(vn.depth * 20)
-
-                if (this.hasChildren(vn.node.id)) {
-                  Row({ space: 0 }) {
-                    SymbolGlyph(this.isExpanded(vn.node.id) ? $r('sys.symbol.chevron_down') : $r('sys.symbol.chevron_right'))
-                      .width(12)
-                      .fontSize(14)
-                      .fontColor([this.fontPrimary])
-                  }
-                  .padding({ left: 4, right: 8, top: 8, bottom: 8 })
-                  .margin({ right: 2 })
-                  .bindTips($r('app.string.tip_expand_collapse'))
-                  .accessibilityText($r('app.string.tip_expand_collapse'))
-                  .onClick(() => {
-                    this.toggleExpand(vn.node.id)
-                  })
-                } else {
-                  Row()
-                    .width(26)
-                    .margin({ right: 2 })
-                }
-
-                SymbolGlyph(vn.node.icon)
-                  .fontSize(16)
-                  .fontColor([vn.node.id === ROOT_MY_LIBRARY ? this.fontAccent : this.fontSecondary])
-                  .margin({ right: 6 })
-
-                if (this.editingNodeId === vn.node.id) {
-                  TextInput({ text: this.editingInput })
-                    .fontSize(14)
-                    .fontColor(this.fontPrimary)
-                    .layoutWeight(1)
-                    .height(24)
-                    .padding({ left: 4, right: 4, top: 2, bottom: 2 })
-                    .backgroundColor(this.componentBackground)
-                    .border({ width: 1, color: this.brandPrimary, radius: 4 })
-                    .onChange((value: string) => {
-                      this.editingInput = value
-                    })
-                    .onSubmit(() => {
-                      this.confirmInlineEdit()
-                    })
-                    .onBlur(() => {
-                      this.confirmInlineEdit()
-                    })
-                } else {
-                  Text(this.getHeaderDisplayLabel(vn.node))
-                    .fontSize(14)
-                    .fontColor(this.selectedId === vn.node.id ? this.fontAccent : this.fontPrimary)
-                    .fontWeight(this.selectedId === vn.node.id ? FontWeight.Medium : FontWeight.Normal)
-                    .layoutWeight(1)
-                    .maxLines(1)
-                    .textOverflow({ overflow: TextOverflow.Ellipsis })
-                }
-
-                if (this.isFeedNode(vn.node.id) && this.getUnreadCount(vn.node.id) > 0) {
-                  Text(this.getUnreadCount(vn.node.id).toString())
-                    .fontSize(11)
-                    .fontColor(this.fontOnBrand)
-                    .backgroundColor(this.brandPrimary)
-                    .borderRadius(8)
-                    .padding({ left: 5, right: 5, top: 1, bottom: 1 })
-                    .margin({ left: 4 })
-                }
-
-                if (vn.node.id === ROOT_SUBSCRIPTIONS) {
-                  Text('+')
-                    .fontSize(16)
-                    .fontColor(this.fontSecondary)
-                    .padding({ left: 4, right: 4, top: 2, bottom: 2 })
-                    .bindTips($r('app.string.tip_add_feed'))
-                    .accessibilityText($r('app.string.tip_add_feed'))
-                    .onClick(() => {
-                      AppStorage.setOrCreate('openAddFeedDialog', Date.now())
-                      if (!this.isExpanded(ROOT_SUBSCRIPTIONS)) {
-                        this.toggleExpand(ROOT_SUBSCRIPTIONS)
-                      }
-                    })
-                }
-
-                if (vn.node.id === ROOT_MY_LIBRARY) {
-                  Text('+')
-                    .fontSize(16)
-                    .fontColor(this.fontSecondary)
-                    .padding({ left: 4, right: 4, top: 2, bottom: 2 })
-                    .bindTips($r('app.string.tip_add_collection'))
-                    .accessibilityText($r('app.string.tip_add_collection'))
-                    .onClick(() => {
-                      this.addSubCollection(ROOT_MY_LIBRARY)
-                    })
-                }
-
-                if (vn.node.id === ROOT_WEBSITES) {
-                  Text('+')
-                    .fontSize(16)
-                    .fontColor(this.fontSecondary)
-                    .padding({ left: 4, right: 4, top: 2, bottom: 2 })
-                    .bindTips($r('app.string.tip_add_website'))
-                    .accessibilityText($r('app.string.tip_add_website'))
-                    .onClick(() => {
-                      AppStorage.setOrCreate('openAddWebsite', Date.now())
-                    })
-                }
-
-                if (this.isFeedNode(vn.node.id) && this.refreshingFeedId === this.parseFeedId(vn.node.id)) {
-                  LoadingProgress()
-                    .width(14)
-                    .height(14)
-                    .margin({ left: 4 })
-                }
-              }
-              .id(this.getAnimNodeId(vn.node.id))
-              .width('100%')
-              .height(40)
-              .padding({ left: 8, right: 8 })
-              .alignItems(VerticalAlign.Center)
-              .borderRadius(6)
-              .backgroundColor(this.selectedId === vn.node.id ? this.rowSelected : this.transparent)
-              // Drag-sort insertion indicator (RD-005): a 2px brand-colored
-              // line on the target row's top edge (bottom edge when the drop
-              // lands after the last visible row). Zero width = not drawn;
-              // border width never affects the row height.
-              .border({
-                width: {
-                  top: this.dragIndicatorTopNodeId === vn.node.id ? 2 : 0,
-                  bottom: this.dragIndicatorBottomNodeId === vn.node.id ? 2 : 0
-                },
-                color: this.brandPrimary,
-                radius: 6
-              })
-              .onClick(() => {
-                this.handleNodeClick(vn.node.id)
-              })
-              .bindContextMenu(
-                this.nodeContextMenuBuilder,
-                ResponseType.RightClick,
-                {
-                  onAppear: () => {
-                    this.updateContextMenuType(vn.node.id)
-                  },
-                  onDisappear: () => {
-                    this.contextMenuType = ''
-                  }
-                }
-              )
-              .bindContextMenu(
-                this.nodeContextMenuBuilder,
-                ResponseType.LongPress,
-                {
-                  onAppear: () => {
-                    this.updateContextMenuType(vn.node.id)
-                  },
-                  onDisappear: () => {
-                    this.contextMenuType = ''
-                  }
-                }
-              )
-            }
-            // Drag-sort: only user-collection rows can start a drag (RD-001);
-            // fixed virtual items, roots, feeds and sites stay pinned.
-            .draggable(this.isColNode(vn.node.id))
-            .onDragEnd(() => {
-              // Best-effort cleanup for cancelled drags (e.g. ESC) which do
-              // not fire onItemDrop: never leave a stale insertion indicator.
-              this.clearDragIndicator()
-            })
-          }, (vn: VisibleNode) => {
-            // Include pendingRenameNodeId in the key so that when a rename
-            // is confirmed, the key changes and ForEach re-creates the item
-            // instead of reusing the old component that showed the old name.
-            // The expand/collapse state must also be part of the key: with a
-            // stable key ForEach reuses the row and never re-runs the builder,
-            // so the chevron would not flip when the node expands.
-            return vn.node.id +
-              (vn.node.id === this.pendingRenameNodeId ? '_r' : '') +
-              (this.isExpanded(vn.node.id) ? '_e' : '_c')
-          })
+        if (this.renameFailures.length > 0) {
+          Row({ space: 6 }) {
+            Column({ space: 2 }) {
+              Text(PreferencesUtil.isAppLanguageZh() ? '重命名失败' : 'Rename failed')
+                .fontSize(this.ui.caption).fontColor(this.fontError)
+              Text(this.renameFailures[0].before + ' → ' + this.renameFailures[0].draft)
+                .fontSize(this.ui.caption).fontColor(this.fontPrimary).maxLines(2)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
+                .bindTips(this.renameFailures[0].before + ' → ' + this.renameFailures[0].draft)
+            }.alignItems(HorizontalAlign.Start).layoutWeight(1)
+            Button($r('app.string.btn_retry')).fontSize(this.ui.secondary).fontColor(this.fontAccent)
+              .height(this.ui.control).backgroundColor(this.componentBackground).padding({ left: 8, right: 8 })
+              .onClick(() => this.retryRename())
+            Button('×').fontColor(this.fontSecondary).height(this.ui.control).width(32).padding(0)
+              .accessibilityText($r('app.string.btn_cancel')).backgroundColor(Color.Transparent)
+              .onClick(() => { this.renameFailures = this.renameFailures.slice(1) })
+          }.width('100%').backgroundColor(this.errorBackground).borderRadius(10).padding(8)
         }
-        .width('100%')
-        .layoutWeight(1)
-        .padding({ left: 8, right: 8 })
-        .onItemDragStart((event: ItemDragInfo, itemIndex: number) => {
-          // Only user-collection rows are draggable (ListItem.draggable below);
-          // beginItemDrag re-checks and refuses anything else.
-          if (this.beginItemDrag(itemIndex)) {
-            return this.dragPreviewBuilder(this.dragPreviewName)
+        Stack({ alignContent: Alignment.TopStart }) {
+          List({ space: TREE_ROW_SPACE, scroller: this.scroller }) {
+            ForEach(this.cachedVisibleNodes, (vn: VisibleNode) => {
+              ListItem() {
+                Row() {
+                  // Keep the long-press/right-click menu off the gesture target.
+                  this.NodeContent(vn)
+                  if (this.isColNode(vn.node.id) && this.editingNodeId !== vn.node.id) {
+                    this.SortGrip(vn.node.id)
+                  }
+                }
+                .id(this.getAnimNodeId(vn.node.id))
+                .width('100%').height(TREE_ROW_HEIGHT)
+                .borderRadius(6)
+                .backgroundColor(this.selectedId === vn.node.id ? this.rowSelected : this.transparent)
+                .opacity(this.dragNodeId === vn.node.id && !this.reviewingDrop ? 0.22 : 1)
+                .translate({ y: this.shiftRow(vn.node.id) })
+                .animation({ duration: this.dragNodeId.length > 0 ? 100 : 0, curve: Curve.EaseOut })
+              }
+            }, (vn: VisibleNode) => vn.node.id + '_' + vn.depth.toString() + '_' + vn.node.name +
+              (vn.node.id === this.pendingRenameNodeId ? '_r' : '') +
+              (this.isExpanded(vn.node.id) ? '_e' : '_c') + (this.hasChildren(vn.node.id) ? '_p' : '_l'))
           }
-        })
-        .onItemDragMove((event: ItemDragInfo, itemIndex: number, insertIndex: number) => {
-          this.updateDragIndicator(insertIndex)
-        })
-        .onItemDragLeave((event: ItemDragInfo, itemIndex: number) => {
-          this.clearDragIndicator()
-        })
-        .onItemDrop((event: ItemDragInfo, itemIndex: number, insertIndex: number, isSuccess: boolean) => {
-          this.handleItemDrop(itemIndex, insertIndex, isSuccess)
-        })
+          .width('100%').height('100%')
+          .padding({ left: 8, right: 8 })
+          .enabled(!this.moving && !this.reviewingDrop)
+          .edgeEffect(EdgeEffect.None)
+          .onAreaChange((_old: Area, area: Area) => {
+            if (typeof area.width === 'number' && typeof area.height === 'number') {
+              this.resizeList(area.width, area.height)
+            }
+          })
+          this.DragOverlay()
+        }
+        .width('100%').layoutWeight(1).clip(true)
       }
-      .width(this.leftWidth)
+      .width('100%')
       .height('100%')
       .alignItems(HorizontalAlign.Start)
       .backgroundColor(this.sidebarBackground)
@@ -1244,44 +1251,276 @@ export struct CollectionTree {
       })
 
     }
-    .width(this.leftWidth)
+    .width('100%')
     .height('100%')
     .alignContent(Alignment.Center)
     .id('collection_tree_root')
   }
 
-  /** Ghost shown under the pointer while a user-collection row is dragged (RD-001). */
-  @Builder
-  dragPreviewBuilder(label: string) {
-    Row({ space: 6 }) {
-      SymbolGlyph($r('sys.symbol.folder'))
-        .fontSize(16)
-        .fontColor([this.fontSecondary])
-      Text(label)
-        .fontSize(14)
-        .fontColor(this.fontPrimary)
-        .maxLines(1)
+  private fullPath(node: TreeNode): string {
+    if (!this.isColNode(node.id)) {
+      const label = this.getHeaderDisplayLabel(node)
+      return typeof label === 'string' ? label :
+        I18nUtil.getString(this.getUIContext().getHostContext() as Context, label.id)
     }
-    .padding({ left: 10, right: 10, top: 6, bottom: 6 })
-    .borderRadius(6)
-    .backgroundColor(this.componentBackground)
+    const names: string[] = [this.getNodeDisplayName(node) as string]
+    const seen = new Set<number>()
+    let parent = node.parentId
+    while (this.isColNode(parent)) {
+      const id = this.parseColId(parent)
+      if (seen.has(id)) break
+      seen.add(id)
+      const row = this.collectionById.get(id)
+      if (!row) break
+      names.push(row.name)
+      parent = row.parentId ? 'col_' + row.parentId : ROOT_MY_LIBRARY
+    }
+    return names.reverse().join(' › ')
+  }
+
+  @Builder
+  NodeContent(vn: VisibleNode) {
+    Row() {
+      Row()
+        .width(Math.min(vn.depth, 4) * Math.max(4, Math.min(18, (this.listWidth - 198) / 4)))
+
+      if (this.hasChildren(vn.node.id)) {
+        Row({ space: 0 }) {
+          SymbolGlyph(this.isExpanded(vn.node.id) ? $r('sys.symbol.chevron_down') : $r('sys.symbol.chevron_right'))
+            .width(12)
+            .fontSize(14)
+            .fontColor([this.fontPrimary])
+        }
+        .padding({ left: 4, right: 8, top: 8, bottom: 8 })
+        .margin({ right: 2 })
+        .bindTips($r('app.string.tip_expand_collapse'))
+        .accessibilityText($r('app.string.tip_expand_collapse'))
+        .onClick(() => {
+          this.toggleExpand(vn.node.id)
+        })
+      } else {
+        Row()
+          .width(26)
+          .margin({ right: 2 })
+      }
+
+      SymbolGlyph(vn.node.icon)
+        .fontSize(16)
+        .fontColor([vn.node.id === ROOT_MY_LIBRARY ? this.fontAccent : this.fontSecondary])
+        .margin({ right: 6 })
+
+      if (this.editingNodeId === vn.node.id) {
+        TextInput({ text: this.editingInput })
+          .fontSize(this.ui.body)
+          .fontColor(this.fontPrimary)
+          .layoutWeight(1)
+          .height(24)
+          .padding({ left: 4, right: 4, top: 2, bottom: 2 })
+          .backgroundColor(this.componentBackground)
+          .border({ width: 1, color: this.brandPrimary, radius: 4 })
+          .onChange((value: string) => {
+            this.editingInput = value
+          })
+          .onSubmit(() => {
+            this.confirmInlineEdit()
+          })
+          .onBlur(() => {
+            this.confirmInlineEdit()
+          })
+      } else {
+        Text(this.getHeaderDisplayLabel(vn.node))
+          .fontSize(this.ui.body)
+          .fontColor(this.selectedId === vn.node.id ? this.fontAccent : this.fontPrimary)
+          .fontWeight(this.selectedId === vn.node.id ? FontWeight.Medium : FontWeight.Normal)
+          .bindTips(this.fullPath(vn.node)).accessibilityText(this.fullPath(vn.node))
+          .layoutWeight(1)
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+      }
+
+      if (this.isFeedNode(vn.node.id) && this.getUnreadCount(vn.node.id) > 0) {
+        Text(this.getUnreadCount(vn.node.id).toString())
+          .fontSize(this.ui.caption)
+          .fontColor(this.fontOnBrand)
+          .backgroundColor(this.brandPrimary)
+          .borderRadius(8)
+          .padding({ left: 5, right: 5, top: 1, bottom: 1 })
+          .margin({ left: 4 })
+      }
+
+      if (vn.node.id === ROOT_SUBSCRIPTIONS) {
+        Text('+')
+          .fontSize(this.ui.title)
+          .fontColor(this.fontSecondary)
+          .padding({ left: 4, right: 4, top: 2, bottom: 2 })
+          .bindTips($r('app.string.tip_add_feed'))
+          .accessibilityText($r('app.string.tip_add_feed'))
+          .onClick(() => {
+            AppStorage.setOrCreate('openAddFeedDialog', Date.now())
+            if (!this.isExpanded(ROOT_SUBSCRIPTIONS)) {
+              this.toggleExpand(ROOT_SUBSCRIPTIONS)
+            }
+          })
+      }
+
+      if (vn.node.id === ROOT_MY_LIBRARY) {
+        Text('+')
+          .fontSize(this.ui.title)
+          .fontColor(this.fontSecondary)
+          .padding({ left: 4, right: 4, top: 2, bottom: 2 })
+          .bindTips($r('app.string.tip_add_collection'))
+          .accessibilityText($r('app.string.tip_add_collection'))
+          .onClick(() => {
+            this.addSubCollection(ROOT_MY_LIBRARY)
+          })
+      }
+
+      if (vn.node.id === ROOT_WEBSITES) {
+        Text('+')
+          .fontSize(this.ui.title)
+          .fontColor(this.fontSecondary)
+          .padding({ left: 4, right: 4, top: 2, bottom: 2 })
+          .bindTips($r('app.string.tip_add_website'))
+          .accessibilityText($r('app.string.tip_add_website'))
+          .onClick(() => {
+            AppStorage.setOrCreate('openAddWebsite', Date.now())
+          })
+      }
+
+      if (this.isFeedNode(vn.node.id) && this.refreshingFeedId === this.parseFeedId(vn.node.id)) {
+        LoadingProgress()
+          .width(14)
+          .height(14)
+          .margin({ left: 4 })
+      }
+    }
+    .layoutWeight(1).height(TREE_ROW_HEIGHT)
+    .padding({ left: 8, right: 4 })
+    .onClick(() => {
+      this.handleNodeClick(vn.node.id)
+    })
+    .bindContextMenu(
+      this.nodeContextMenuBuilder,
+      ResponseType.RightClick,
+      {
+        onAppear: () => {
+          this.updateContextMenuType(vn.node.id)
+        },
+        onDisappear: () => {
+          this.contextMenuType = ''
+        }
+      }
+    )
+    .bindContextMenu(
+      this.nodeContextMenuBuilder,
+      ResponseType.LongPress,
+      {
+        onAppear: () => {
+          this.updateContextMenuType(vn.node.id)
+        },
+        onDisappear: () => {
+          this.contextMenuType = ''
+        }
+      }
+    )
+  }
+
+  @Builder
+  SortGrip(nodeId: string) {
+    Column({ space: 3 }) {
+      ForEach([0, 1, 2], (line: number) => {
+        Row({ space: 3 }) {
+          Row().width(3).height(3).borderRadius(2).backgroundColor(this.dragNodeId === nodeId ? this.brandPrimary : this.fontTertiary)
+          Row().width(3).height(3).borderRadius(2).backgroundColor(this.dragNodeId === nodeId ? this.brandPrimary : this.fontTertiary)
+        }
+      }, (line: number) => line.toString())
+    }
+    .id('grip_' + nodeId)
+    .width(40).height(TREE_ROW_HEIGHT).justifyContent(FlexAlign.Center)
+    .focusable(true).borderRadius(6)
+    .accessibilityText($r('app.string.collection_grip'))
+    .onKeyEvent((event: KeyEvent) => this.handleGripKey(nodeId, event))
+    .priorityGesture(
+      GestureGroup(GestureMode.Parallel,
+        LongPressGesture({ duration: 280 })
+          .onAction(() => this.beginDrag(nodeId))
+          .onActionEnd(() => this.releaseHold(nodeId))
+          .onActionCancel(() => this.releaseHold(nodeId)),
+        PanGesture({ fingers: 1, direction: PanDirection.All, distance: 5 })
+          .onActionStart((event: GestureEvent) => this.startGripPan(nodeId, event))
+          .onActionUpdate((event: GestureEvent) => this.updateDrag(nodeId, event.offsetX, event.offsetY))
+          .onActionEnd((event: GestureEvent) => this.endDrag(nodeId, event.offsetX, event.offsetY, true))
+          .onActionCancel(() => {
+            if (this.dragNodeId === nodeId && !this.reviewingDrop) this.cancelDrag()
+          })
+      )
+    )
+  }
+
+  @Builder
+  DragOverlay() {
+    if (this.dragLine >= 0) {
+      Row()
+        .width('92%').height(2).backgroundColor(this.brandPrimary)
+        .position({ x: '4%', y: this.dragLine })
+        .hitTestBehavior(HitTestMode.None)
+    }
+    if (this.reviewingDrop) {
+      Column({ space: 6 }) {
+        if (this.listHeight >= 158) {
+          Text(this.dragPreviewName).fontColor(this.fontPrimary).fontSize(this.ui.body)
+            .fontWeight(FontWeight.Medium).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis }).width('100%')
+        }
+        Row({ space: 4 }) {
+          Text(this.dropDescription()).layoutWeight(1).maxLines(2).fontSize(this.ui.caption)
+            .textOverflow({ overflow: TextOverflow.Ellipsis }).fontColor(this.fontAccent)
+          Button('↑').width(this.ui.control).height(this.ui.control).padding(0)
+            .backgroundColor(this.buttonSecondaryBg).fontColor(this.fontPrimary)
+            .enabled(this.dragTarget > 0).accessibilityText(PreferencesUtil.isAppLanguageZh() ? '向上调整' : 'Move up')
+            .onClick(() => this.adjustDrop(-1))
+          Button('↓').width(this.ui.control).height(this.ui.control).padding(0)
+            .backgroundColor(this.buttonSecondaryBg).fontColor(this.fontPrimary)
+            .enabled(this.dragTarget + 1 < (this.drag?.count ?? 0))
+            .accessibilityText(PreferencesUtil.isAppLanguageZh() ? '向下调整' : 'Move down')
+            .onClick(() => this.adjustDrop(1))
+        }.width('100%')
+        Row({ space: 6 }) {
+          Button($r('app.string.btn_cancel')).layoutWeight(1).fontSize(this.ui.secondary).height(this.ui.control)
+            .backgroundColor(this.buttonSecondaryBg).fontColor(this.fontPrimary).onClick(() => this.cancelDrag())
+          Button(PreferencesUtil.isAppLanguageZh() ? '确认位置' : 'Confirm').layoutWeight(1.35)
+            .height(this.ui.control).fontSize(this.ui.secondary).backgroundColor(this.brandPrimary).fontColor(this.fontOnBrand)
+            .onClick(() => this.commitDrop())
+        }.width('100%')
+      }.width('100%').padding(10).backgroundColor(this.componentBackground).borderRadius(12)
+        .shadow({ radius: 10, color: this.hoverOverlay })
+        .align(Alignment.Bottom).position({ bottom: 0, left: 0 })
+    } else if (this.dragNodeId.length > 0) {
+      Row({ space: 6 }) {
+        SymbolGlyph($r('sys.symbol.folder')).fontSize(16).fontColor([this.fontAccent])
+        Column() {
+          Text(this.dragPreviewName).fontSize(this.ui.secondary).fontWeight(FontWeight.Medium)
+            .fontColor(this.fontPrimary).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
+          Text(this.dropDescription()).fontSize(this.ui.caption).fontColor(this.fontAccent)
+            .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
+        }.layoutWeight(1).alignItems(HorizontalAlign.Start)
+      }
+      .width('88%').height(48).padding({ left: 10, right: 10 })
+      .backgroundColor(this.componentBackground).borderRadius(9)
+      .border({ width: 1, color: this.dragTarget >= 0 ? this.brandPrimary : this.fontTertiary })
+      .shadow({ radius: 8, color: this.hoverOverlay, offsetY: 3 })
+      .opacity(this.dragTarget >= 0 ? 0.96 : 0.6)
+      .position({ x: 12, y: Math.min(Math.max(0, this.dragY - 24), Math.max(0, this.listHeight - 48)) })
+      .hitTestBehavior(HitTestMode.None)
+    }
   }
 
   @Builder
   nodeContextMenuBuilder() {
     Menu() {
       if (this.contextMenuType === 'feed') {
-        MenuItem({ content: $r('app.string.ctx_refresh') })
-          .onClick(() => {
-            this.refreshFeed(this.menuFeedId)
-          })
         MenuItem({ content: $r('app.string.ctx_edit_subscription') })
           .onClick(() => {
             this.showEditFeed(this.menuFeedId)
-          })
-        MenuItem({ content: $r('app.string.ctx_mark_all_read') })
-          .onClick(() => {
-            this.markAllRead(this.menuFeedId)
           })
         MenuItem({ content: $r('app.string.ctx_unsubscribe') })
           .onClick(() => {
@@ -1292,6 +1531,8 @@ export struct CollectionTree {
           .onClick(() => {
             this.onUploadPdfToCollection(this.menuColId)
           })
+        MenuItem({ content: $r('app.string.ctx_import_bibtex') })
+          .onClick(() => this.importBibtex(this.menuColId))
         MenuItem({ content: $r('app.string.ctx_add_subcategory') })
           .onClick(() => {
             this.addSubCollection('col_' + this.menuColId.toString())
@@ -1301,6 +1542,8 @@ export struct CollectionTree {
             this.renameCollection(this.menuColId)
           })
         if (this.canMoveCollectionUp(this.menuColId)) {
+          MenuItem({ content: $r('app.string.ctx_move_top') })
+            .onClick(() => this.moveToEdge(this.menuColId, false))
           MenuItem({ content: $r('app.string.ctx_move_up') })
             .onClick(() => {
               this.moveCollectionUp(this.menuColId)
@@ -1311,7 +1554,15 @@ export struct CollectionTree {
             .onClick(() => {
               this.moveCollectionDown(this.menuColId)
             })
+          MenuItem({ content: $r('app.string.ctx_move_bottom') })
+            .onClick(() => this.moveToEdge(this.menuColId, true))
         }
+        if (this.canMoveCollectionUp(this.menuColId) || this.canMoveCollectionDown(this.menuColId)) {
+          MenuItem({ content: $r('app.string.ctx_move_position') })
+            .onClick(() => this.openMoveDialog(this.menuColId, true))
+        }
+        MenuItem({ content: $r('app.string.ctx_move_parent') })
+          .onClick(() => this.openMoveDialog(this.menuColId, false))
         MenuItem({ content: $r('app.string.ctx_export_collection_citation') })
           .onClick(() => {
             this.onExportCollectionCitations(this.menuColId)
@@ -1325,6 +1576,8 @@ export struct CollectionTree {
           .onClick(() => {
             this.onUploadPdfToCollection(0)
           })
+        MenuItem({ content: $r('app.string.ctx_import_bibtex') })
+          .onClick(() => this.importBibtex(0))
         MenuItem({ content: $r('app.string.ctx_add_category') })
           .onClick(() => {
             this.addSubCollection(ROOT_MY_LIBRARY)
@@ -1337,20 +1590,6 @@ export struct CollectionTree {
         MenuItem({ content: $r('app.string.ctx_add_subscription') })
           .onClick(() => {
             AppStorage.setOrCreate('openAddFeedDialog', Date.now())
-          })
-        MenuItem({ content: $r('app.string.ctx_refresh_all') })
-          .onClick(() => {
-            this.refreshAllFeeds()
-          })
-        MenuItem({ content: $r('app.string.ctx_mark_all_read') })
-          .onClick(async () => {
-            await DBHelper.markAllRssArticlesRead()
-            const keys: string[] = []
-            for (let i = 0; i < this.feeds.length; i++) {
-              keys.push('feed_' + this.feeds[i].id.toString())
-            }
-            this.clearFeedUnreadCounts(keys)
-            this.feedDataVersion++
           })
         MenuItem({ content: $r('app.string.ctx_clear_unread') })
           .onClick(() => {
@@ -1377,9 +1616,8 @@ export struct CollectionTree {
   }
 
   private handleNodeClick(nodeId: string): void {
-    // Clear any stale drag indicator (e.g. a cancelled drag that ended
-    // without onItemDrop) — clicking a row is a fresh interaction.
-    this.clearDragIndicator()
+    // Clicking a row is a fresh interaction.
+    this.cancelDrag()
     // Confirm any active inline edit before switching to a different node
     if (this.editingNodeId.length > 0 && this.editingNodeId !== nodeId) {
       this.confirmInlineEdit()
@@ -1453,7 +1691,7 @@ export struct CollectionTree {
   }
 
   private async addSubCollection(parentNodeId: string): Promise<void> {
-    if (this.isVirtualLibNode(parentNodeId)) {
+    if (this.creatingDraft || this.confirmInlineEditGuard || this.editingNodeId || this.isVirtualLibNode(parentNodeId)) {
       return
     }
     const parentId: number = parentNodeId === ROOT_MY_LIBRARY ? 0 : this.parseColId(parentNodeId)
@@ -1465,7 +1703,9 @@ export struct CollectionTree {
       // pass the parent's current max sortOrder + 1 so a name that sorts
       // alphabetically first never lands mid-order.
       const sortOrder: number = this.getNextSiblingSortOrder(parentId)
-      const newId: number = await DBHelper.insertCollection('New Category', parentId, sortOrder)
+      this.creatingDraft = true
+      const added = Date.now()
+      const newId: number = await DBHelper.insertCollection('New Category', parentId, sortOrder, added)
       hilog.info(DOMAIN, TAG, `addSubCollection: id=${newId}, parentId=${parentId}, sortOrder=${sortOrder}`)
       await this.syncLibraryFolders()
       await this.loadCollections()
@@ -1475,74 +1715,86 @@ export struct CollectionTree {
       this.selectedId = 'col_' + newId.toString()
       PreferencesUtil.setSelectedNodeId(this.selectedId)
       TabManager.openTab(WorkspaceTab.collection(newId, 'New Category'))
+      this.draftId = newId
+      this.draftAdded = added
+      this.draftParent = parentId
       this.editingNodeId = 'col_' + newId.toString()
       this.editingInput = 'New Category'
       this.editingOldName = 'New Category'
     } catch (e) {
-      hilog.error(DOMAIN, TAG, `addSubCollection failed: ${e}`)
+      hilog.error(DOMAIN, TAG, 'addSubCollection failed')
+    } finally {
+      this.creatingDraft = false
     }
   }
 
   private renameCollection(colId: number): void {
-    const nodeId: string = 'col_' + colId.toString()
-    for (let i: number = 0; i < this.collections.length; i++) {
-      if (this.collections[i].id === colId) {
-        this.editingInput = this.collections[i].name
-        this.editingOldName = this.collections[i].name
-        break
-      }
+    if (this.creatingDraft || this.editingNodeId || this.confirmInlineEditGuard) return
+    const row = this.collections.find((col: Collection) => col.id === colId)
+    if (!row) return
+    this.draftId = 0
+    this.editingNodeId = 'col_' + colId
+    this.editingOldName = row.name
+    this.editingInput = this.renameFailures.find((r: FailedRename) => r.nodeId === this.editingNodeId)?.draft ?? row.name
+  }
+
+  private retryRename(): void {
+    if (this.editingNodeId || this.confirmInlineEditGuard || this.creatingDraft) return
+    const fail = this.renameFailures[0]
+    if (!fail) return
+    const id = this.parseColId(fail.nodeId)
+    this.renameCollection(id)
+    if (this.editingNodeId && this.editingOldName === fail.before) {
+      this.confirmInlineEdit()
+    } else {
+      this.showToast(PreferencesUtil.isAppLanguageZh() ? '分类已变化，请重新确认名称' : 'Collection changed. Review its name.')
     }
-    this.editingNodeId = nodeId
   }
 
   private async confirmInlineEdit(): Promise<void> {
-    if (this.confirmInlineEditGuard) {
-      return
-    }
+    if (this.confirmInlineEditGuard || !this.editingNodeId) return
+    const nodeId = this.editingNodeId
+    const colId = this.parseColId(nodeId)
+    const newName = this.editingInput.trim()
+    const oldName = this.editingOldName
+    const isDraft = this.draftId === colId
     this.confirmInlineEditGuard = true
-    if (this.editingNodeId.length === 0) {
-      this.confirmInlineEditGuard = false
-      return
-    }
-    const nodeId: string = this.editingNodeId
-    const newName: string = this.editingInput.trim()
-    const oldName: string = this.editingOldName
-    // Clear inline-edit state and set the pending rename so that
-    // getNodeDisplayName() returns the new name immediately.
     this.editingNodeId = ''
     this.editingInput = ''
     this.editingOldName = ''
-    if (newName.length === 0) {
-      // Empty name — cancel editing
-      if (oldName === 'New Category') {
-        const colId: number = this.parseColId(nodeId)
-        if (!isNaN(colId)) {
-          await DBHelper.deleteCollection(colId)
+    this.draftId = 0
+    try {
+      if (!newName || newName === oldName) {
+        if (!newName && isDraft && await DBHelper.discardCollectionDraft(colId, this.draftParent, this.draftAdded)) {
+          TabManager.closeTab(nodeId)
           await this.loadCollections()
+          this.localDataVersion++
+          await this.syncLibraryFolders()
         }
+        return
       }
-      this.confirmInlineEditGuard = false
-      return
-    }
-    // Set pending rename so the sidebar Text shows the new name immediately
-    this.pendingRenameNodeId = nodeId
-    this.pendingRenameName = newName
-    // Persist the rename to the database (async)
-    const colId: number = this.parseColId(nodeId)
-    const col: Collection | null = await DBHelper.queryCollectionById(colId)
-    if (col !== null) {
-      col.name = newName
-      await DBHelper.updateCollection(col)
-      await this.syncLibraryFolders()
-      this.loadCollections()
+      this.pendingRenameNodeId = nodeId
+      this.pendingRenameName = newName
+      try {
+        await DBHelper.renameCollection(colId, oldName, newName)
+      } catch (_error) {
+        const failed: FailedRename = { nodeId: nodeId, before: oldName, draft: newName }
+        this.renameFailures = [failed].concat(this.renameFailures.filter((row: FailedRename) => row.nodeId !== nodeId))
+        await this.loadCollections()
+        return
+      }
+      this.renameFailures = this.renameFailures.filter((row: FailedRename) => row.nodeId !== nodeId)
       TabManager.updateTabLabel(nodeId, newName)
       this.localDataVersion++
+      await this.loadCollections()
+      await this.syncLibraryFolders()
+    } catch (_error) {
+      this.showToast(PreferencesUtil.isAppLanguageZh() ? '分类刷新失败，请重试' : 'Could not refresh collections. Retry.')
+    } finally {
+      this.pendingRenameNodeId = ''
+      this.pendingRenameName = ''
+      this.confirmInlineEditGuard = false
     }
-    // Clear the pending rename — loadCollections() has now rebuilt
-    // cachedVisibleNodes with the persisted name from the DB.
-    this.pendingRenameNodeId = ''
-    this.pendingRenameName = ''
-    this.confirmInlineEditGuard = false
   }
 
   private showToast(message: string): void {
@@ -1633,7 +1885,14 @@ export struct CollectionTree {
     }
   }
 
-  private confirmDeleteCollection(colId: number): void {
+  private async confirmDeleteCollection(colId: number): Promise<void> {
+    let preview: CollectionDeletionPreview
+    try {
+      preview = await DBHelper.collectionDeletionPreview(colId)
+    } catch (_error) {
+      this.showToast(PreferencesUtil.isAppLanguageZh() ? '分类已变化，请刷新后重试' : 'Refresh collections and retry.')
+      return
+    }
     let colName: string = I18nUtil.getString(this.getUIContext().getHostContext() as Context, $r('app.string.this_category').id)
     for (let i: number = 0; i < this.collections.length; i++) {
       if (this.collections[i].id === colId) {
@@ -1641,10 +1900,13 @@ export struct CollectionTree {
         break
       }
     }
-    const nodeKey: string = 'col_node_' + colId.toString()
+    const impact = PreferencesUtil.isAppLanguageZh() ?
+      '包含 ' + (preview.ids.length - 1) + ' 个子分类，涉及 ' + preview.articleCount + ' 篇文献。文献和附件仍保留。' :
+      (preview.ids.length - 1) + ' subcollections, ' + preview.articleCount + ' items. Items and files will be kept.'
     this.getUIContext().showAlertDialog({
       title: I18nUtil.getString(this.getUIContext().getHostContext() as Context, $r('app.string.dialog_delete_category_title').id),
-      message: I18nUtil.format(this.getUIContext().getHostContext() as Context, $r('app.string.confirm_delete_category_msg').id, colName),
+      message: I18nUtil.format(this.getUIContext().getHostContext() as Context, $r('app.string.confirm_delete_category_msg').id,
+        colName) + '\n' + impact,
       primaryButton: {
         value: I18nUtil.getString(this.getUIContext().getHostContext() as Context, $r('app.string.btn_cancel').id),
         action: () => {}
@@ -1653,17 +1915,18 @@ export struct CollectionTree {
         value: I18nUtil.getString(this.getUIContext().getHostContext() as Context, $r('app.string.btn_confirm').id),
 
         action: () => {
-          this.deleteCollection(colId)
+          this.deleteCollection(colId, preview)
         }
       }
     })
   }
 
-  private async deleteCollection(colId: number): Promise<void> {
+  private async deleteCollection(colId: number, preview: CollectionDeletionPreview): Promise<void> {
     try {
-      const unfiledCount: number = await DBHelper.deleteCollection(colId)
+      const unfiledCount: number = await DBHelper.deleteCollection(colId, preview.stamp)
       const foldersSynced: boolean = await this.syncLibraryFolders(false)
-      TabManager.closeTab('col_' + colId.toString())
+      for (const id of preview.ids) TabManager.closeTab('col_' + id.toString())
+      this.renameFailures = this.renameFailures.filter((row: FailedRename) => !preview.ids.includes(this.parseColId(row.nodeId)))
       this.selectedId = COL_UNFILED
       PreferencesUtil.setSelectedNodeId(COL_UNFILED)
       TabManager.setContext(WorkspaceTab.unfiled())
@@ -1717,10 +1980,12 @@ export struct CollectionTree {
       const parser: RssParser = new RssParser()
       // Force a full download on user-initiated refreshes (see RssParser.syncFeed).
       await parser.syncFeed(feed, true)
+      this.onFeedRefreshed(feed)
       await DBHelper.cleanupExpiredArticles(feed.id, feed.unreadRetentionDays, feed.readRetentionDays)
       this.loadFeeds()
       this.feedDataVersion++
     } catch (e) {
+      if ((RssParser.insertedBeforeFailure(e as Error) ?? 0) > 0) this.feedDataVersion++
       hilog.error(DOMAIN, TAG, `Refresh feed failed: ${(e as Error).message}`)
     } finally {
       this.refreshingFeedId = 0
@@ -1728,18 +1993,9 @@ export struct CollectionTree {
   }
 
   private async refreshAllFeeds(): Promise<void> {
-    const parser: RssParser = new RssParser()
-    for (let i: number = 0; i < this.feeds.length; i++) {
-      try {
-        // User-initiated: full download, no conditional shortcuts.
-        await parser.syncFeed(this.feeds[i], true)
-        await DBHelper.cleanupExpiredArticles(this.feeds[i].id, this.feeds[i].unreadRetentionDays, this.feeds[i].readRetentionDays)
-      } catch (e) {
-        hilog.error(DOMAIN, TAG, `Refresh feed ${this.feeds[i].id} failed: ${(e as Error).message}`)
-      }
-    }
-    this.loadFeeds()
-    this.feedDataVersion++
+    // Index also owns the first fetch when an empty feed becomes visible.
+    // Use its refresh pass and shared feedDataVersion notification.
+    await this.onRefreshAllFeeds()
   }
 
   /** Refresh all RSS feeds and reload local article data (including PDF presence indicators). */

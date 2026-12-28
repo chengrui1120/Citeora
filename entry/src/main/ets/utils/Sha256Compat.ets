@@ -10,12 +10,43 @@ export interface AsyncHasher {
   digestHex(): Promise<string>
 }
 
+export interface SyncHasher {
+  updateSync(data: Uint8Array): void
+  digestHexSync(): string
+}
+
 /** Fast path backed by the native cryptoFramework digest. */
-class NativeSha256Hasher implements AsyncHasher {
+class NativeSha256Hasher implements AsyncHasher, SyncHasher {
   private md: cryptoFramework.Md
 
   constructor(md: cryptoFramework.Md) {
     this.md = md
+  }
+
+  updateSync(data: Uint8Array): void {
+    try {
+      // @SuppressWarnings syscap
+      this.md.updateSync({ data: data })
+    } catch (e) {
+      throw e as Error
+    }
+  }
+
+  digestHexSync(): string {
+    try {
+      // @SuppressWarnings syscap
+      return this.toHex(this.md.digestSync())
+    } catch (e) {
+      throw e as Error
+    }
+  }
+
+  private toHex(output: cryptoFramework.DataBlob): string {
+    let hex: string = ''
+    for (let i: number = 0; i < output.data.length; i++) {
+      hex += output.data[i].toString(16).padStart(2, '0')
+    }
+    return hex
   }
 
   async update(data: Uint8Array): Promise<void> {
@@ -32,11 +63,7 @@ class NativeSha256Hasher implements AsyncHasher {
     try {
       // @SuppressWarnings syscap
       const output: cryptoFramework.DataBlob = await this.md.digest()
-      let hex: string = ''
-      for (let i: number = 0; i < output.data.length; i++) {
-        hex += output.data[i].toString(16).padStart(2, '0')
-      }
-      return hex
+      return this.toHex(output)
     } catch (e) {
       throw e as Error
     }
@@ -48,7 +75,15 @@ class NativeSha256Hasher implements AsyncHasher {
  * SystemCapability.Security.CryptoFramework.MessageDigest syscap is absent.
  * Produces digests identical to the native implementation.
  */
-class PureSha256Hasher implements AsyncHasher {
+class PureSha256Hasher implements AsyncHasher, SyncHasher {
+  updateSync(data: Uint8Array): void {
+    this.absorb(data)
+  }
+
+  digestHexSync(): string {
+    return this.finish()
+  }
+
   private state: Uint32Array
   private pending: Uint8Array = new Uint8Array(64)
   private pendingLen: number = 0
@@ -66,6 +101,17 @@ class PureSha256Hasher implements AsyncHasher {
   }
 
   async digestHex(): Promise<string> {
+    return this.finish()
+  }
+
+  /** Synchronous path for small preference keys only. */
+  static hashSmallInput(bytes: Uint8Array): string {
+    const hasher: PureSha256Hasher = new PureSha256Hasher()
+    hasher.absorb(bytes)
+    return hasher.finish()
+  }
+
+  private finish(): string {
     const pad: Uint8Array = new Uint8Array(128)
     pad[0] = 0x80
     let padLen: number = 0
@@ -188,11 +234,24 @@ class PureSha256Hasher implements AsyncHasher {
  * back to a pure ArkTS implementation otherwise.
  */
 export class Sha256Compat {
+  static createSyncHasher(): SyncHasher {
+    return Sha256Compat.newHasher()
+  }
+
+  static hashSmallStringSync(input: string): string {
+    const encoder: util.TextEncoder = new util.TextEncoder()
+    return PureSha256Hasher.hashSmallInput(encoder.encodeInto(input))
+  }
+
   static nativeSupported(): boolean {
     return canIUse('SystemCapability.Security.CryptoFramework.MessageDigest')
   }
 
   static createHasher(): AsyncHasher {
+    return Sha256Compat.newHasher()
+  }
+
+  private static newHasher(): NativeSha256Hasher | PureSha256Hasher {
     if (!Sha256Compat.nativeSupported()) {
       return new PureSha256Hasher()
     }

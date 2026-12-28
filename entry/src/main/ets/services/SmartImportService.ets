@@ -23,6 +23,7 @@ import { HtmlMetaParser, HtmlMetaResult } from './HtmlMetaParser'
 import { CookieManager } from './CookieManager'
 import { PreferencesUtil } from '../utils/PreferencesUtil'
 import { StorageService } from './StorageService'
+import { ManualPdfImportService } from './ManualPdfImportService'
 import { PdfValidator, PdfValidationResult } from './PdfValidator'
 import { hilog } from '@kit.PerformanceAnalysisKit'
 
@@ -59,7 +60,113 @@ const CF_PROTECTED_DOMAINS: string[] = [
   'immunity.com'
 ]
 
+// A snapshot of one WebView import. Keep page metadata and any ongoing
+// automatic import together even if another tab starts a download.
+export class BrowserImportRequest {
+  tabId: string = ''
+  url: string = ''
+  pageTitle: string = ''
+  metadata: string = ''
+  pdfUrl: string = ''
+  sourceId: number = 0
+  pageDownload: boolean = false
+  pending: Promise<SmartImportResult> | null = null
+  owner: Promise<number> | null = null
+  fileReady: boolean = false
+  stagedAttachment: Attachment | null = null
+  handledDownload: boolean = false
+  savedHexId: string = ''
+  expectedDoi?: string
+  detached: boolean = false
+  // Manual imports open the dialog before asking ArkWeb for anything.
+  // Only the current attempt may hand its captured page to the importer.
+  prepare?: (attempt: number) => Promise<boolean>
+  captureSession?: () => Promise<void>
+  currentPage?: () => boolean
+  currentDialog?: () => boolean
+  showStage?: (stage: string) => void
+  preparation: Promise<boolean> | null = null
+  attempt: number = 0
+  ready: boolean = false
+  pageUnavailable: boolean = false
+  pageChanged: boolean = false
+  closed: boolean = false
+  publishing: boolean = false
+  attaching: boolean = false
+  committed: boolean = false
+  retryPage?: (articleId: number) => boolean
+  stage: string = 'page'
+  downloadPercent: number = -1
+  downloadBytes: number = 0
+  expectedDownloadUrl: string = ''
+  timedOut: boolean = false
+  stopDownload?: () => void
+
+  report(stage: string): void {
+    this.stage = stage
+    this.showStage?.(stage)
+  }
+
+  live(attempt: number = this.attempt): boolean {
+    return !this.closed && !this.pageChanged && this.attempt === attempt &&
+      (!this.currentPage || this.currentPage()) && (!this.currentDialog || this.currentDialog())
+  }
+
+  beginPreparation(): Promise<boolean> {
+    if (this.preparation !== null) return this.preparation
+    const attempt: number = ++this.attempt
+    this.stage = 'page'
+    this.pageUnavailable = false
+    this.ready = false
+    this.preparation = new Promise<void>((resolve: () => void): void => {
+      setTimeout(resolve, 0)
+    }).then(async (): Promise<boolean> => {
+      if (!this.live(attempt) || !this.prepare) return false
+      return this.prepare(attempt)
+    }).catch((): boolean => false).then((ok: boolean): boolean => {
+      if (this.attempt !== attempt) return false
+      this.preparation = null
+      this.ready = ok && this.live(attempt)
+      return this.ready
+    })
+    return this.preparation
+  }
+
+  static bounded<T>(operation: Promise<T>, ms: number): Promise<T> {
+    return new Promise<T>((resolve: (v: T) => void, reject: (e: Error) => void): void => {
+      const timer: number = setTimeout((): void => reject(new Error('Website import timeout')), ms)
+      operation.then((value: T): void => {
+        clearTimeout(timer)
+        resolve(value)
+      }).catch((error: Error): void => {
+        clearTimeout(timer)
+        reject(error)
+      })
+    })
+  }
+
+  private resolveDownload: ((ready: boolean) => void) | null = null
+  private downloadFinished: Promise<boolean> = new Promise<boolean>((resolve: (ready: boolean) => void): void => {
+    this.resolveDownload = resolve
+  })
+
+  finishDownload(ready: boolean): void {
+    if (this.resolveDownload === null) return
+    this.fileReady = ready
+    this.resolveDownload(ready)
+    this.resolveDownload = null
+  }
+
+  waitForDownload(): Promise<boolean> {
+    return this.downloadFinished
+  }
+}
+
 export class SmartImportResult {
+  publicationFailed: boolean = false
+  fallbackPdfUrl: string = ''
+  pdfSize: number = 0
+  pdfError: string = ''
   articleId: number = 0
   createdNewItem: boolean = false
   status: string = ''
@@ -69,11 +176,417 @@ export class SmartImportResult {
   hexId: string = ''
 }
 
+/** One dialog owns this scope. Browser-shared imports use their existing owner. */
+export interface ImportScope {
+  cancelled: boolean
+  committed: boolean
+  onCommit: () => void
+  stop?: () => void
+  current?: () => boolean
+  stage?: (name: string) => void
+  pdfBytes?: number
+  pdfTotal?: number
+  pdfHeader?: boolean
+  pdfTimedOut?: boolean
+  pdfError?: string
+  clearDeadline?: () => void
+}
+
 export class SmartImportService {
-  private static consumeBrowserMetadata(input: string): HtmlMetaResult {
+  // Both the dialog and the attachment callback observe this one owner.
+  // A deadline may stop lookup before its first write, never a committed writer.
+  static sharedWebsiteImport(request: BrowserImportRequest, context: common.UIAbilityContext): Promise<SmartImportResult> {
+    return new Promise<SmartImportResult>((resolve: (result: SmartImportResult) => void,
+      reject: (e: Error) => void): void => {
+      let timer: number = -1
+      const clear = (): void => {
+        if (timer !== -1) clearTimeout(timer)
+        timer = -1
+      }
+      const scope: ImportScope = {
+        cancelled: false, committed: false,
+        onCommit: (): void => {
+          clear()
+          request.committed = true
+          request.report('saving')
+        },
+        stage: (name: string): void => {
+          if (scope.cancelled) return
+          request.report(name)
+          if (scope.committed) return
+          if (name === 'waiting') {
+            clear()
+            return
+          }
+          if (timer !== -1) return
+          timer = setTimeout((): void => {
+            if (scope.committed || scope.cancelled) return
+            scope.cancelled = true
+            request.timedOut = true
+            reject(new Error('Website import timeout'))
+          }, 25000)
+        }
+      }
+      scope.stage?.('metadata')
+      SmartImportService.smartImport(request.url, context, 0, request.metadata, true, request, undefined, scope)
+        .then((result: SmartImportResult): void => {
+          clear()
+          resolve(result)
+        }).catch((error: Error): void => {
+          clear()
+          reject(error)
+        })
+    })
+  }
+
+  private static async waitForBrowserPdf(request: BrowserImportRequest, scope?: ImportScope): Promise<boolean> {
+    SmartImportService.checkScope(scope)
+    scope?.stage?.('waiting')
+    let percent: number = request.downloadPercent
+    let bytes: number = request.downloadBytes
+    while (true) {
+      try {
+        const ready = await BrowserImportRequest.bounded<boolean>(request.waitForDownload(), 90000)
+        scope?.stage?.('matching')
+        return ready
+      } catch (_) {
+        if (request.downloadPercent <= percent && request.downloadBytes <= bytes) {
+          request.timedOut = true
+          request.stopDownload?.()
+          throw new Error('Website import timeout')
+        }
+        percent = request.downloadPercent
+        bytes = request.downloadBytes
+      }
+    }
+  }
+
+  private static checkScope(scope?: ImportScope, commit: boolean = false): void {
+    if (!scope || scope.committed) return
+    if (scope.cancelled) throw new Error('Import cancelled')
+    if (scope.current && !scope.current()) throw new Error('Website import expired')
+    if (scope.pdfTimedOut) throw new Error('Website import timeout')
+    if (commit) {
+      scope.committed = true
+      scope.onCommit()
+    }
+  }
+  // A concurrent import can win while metadata or PDF requests are pending.
+  // Reuse its row without claiming ownership for cancellation or rollback.
+  private static async insertImport(article: LiteratureItem, result: SmartImportResult): Promise<LiteratureItem> {
+    let winner: LiteratureItem = article
+    result.articleId = await DBHelper.insertLiteratureItem(article, (match: LiteratureItem): void => {
+      winner = match
+    })
+    result.createdNewItem = winner === article && result.articleId > 0
+    winner.id = result.articleId
+    result.article = winner
+    return winner
+  }
+
+  private static async checkFallbackOwner(item: LiteratureItem, result: SmartImportResult,
+    previous: Attachment | null, context: common.UIAbilityContext): Promise<void> {
+    // A failed guarded attachment must not hand a stale DOI to the WebView
+    // retry path, which would otherwise start a new download for this id.
+    const current: LiteratureItem | null = await DBHelper.queryActiveLiteratureItemById(item.id)
+    if (current === null || DBHelper.importDoi(current.doi) !== DBHelper.importDoi(item.doi)) {
+      throw new Error('Import target DOI changed')
+    }
+    // A parallel import may have committed the primary while we downloaded.
+    // Report that attachment, never the discarded staging copy.
+    const winner: Attachment | null = await DBHelper.queryPrimaryAttachment(item.id)
+    if (!winner || winner.id === previous?.id) return
+    try {
+      const path: string = StorageService.resolveAttachmentPath(winner, context)
+      if (!SmartImportService.hasCompletePdf(path, winner)) return
+      result.article = current
+      result.hexId = winner.id
+      result.pdfSize = winner.fileSize
+      result.status = 'imported_with_pdf'
+      result.fallbackPdfUrl = ''
+    } catch (_unavailable) {
+      // Keep the original no-PDF result if the file is no longer available.
+    }
+  }
+
+  private static syncImport(context: common.UIAbilityContext, itemId: number): Promise<boolean> {
+    return itemId > 0 && StorageService.syncImportedItem ?
+      StorageService.syncImportedItem(context, itemId) : StorageService.syncLibraryStructure(context)
+  }
+
+  static async publishDownload(itemId: number, hexId: string, context: common.UIAbilityContext,
+    expectedDoi: string, legacyPath: string = ''): Promise<boolean> {
+    // Sync may refresh the stored size. A truncated file must not become
+    // its own new baseline when we verify publication.
+    const before: Attachment | null = hexId ? await DBHelper.queryPrimaryAttachment(itemId) : null
+    let minSize: number = before?.id === hexId ? before.fileSize : 0
+    if (before && minSize > 100) {
+      const current: string = StorageService.resolveAttachmentPath(before, context)
+      const stat: fs.Stat | null = SmartImportService.completePdfStat(current, before)
+      if (stat && stat.size < minSize) minSize = stat.size
+    }
+    if (legacyPath) {
+      try {
+        const path: string = StorageService.resolveLegacyFilePath(legacyPath, context, hexId, false, itemId)
+        if (!path) return false
+        minSize = fs.statSync(path).size
+        if (minSize <= 100) return false
+      } catch (_missing) {
+        return false
+      }
+    }
+    if (!await SmartImportService.syncImport(context, itemId)) return false
+    // An unrelated missing source may cause the library sync to skip a whole
+    // directory without failing the rest of the library.
+    if (hexId && !await StorageService.isAttachmentPublished(itemId, hexId, context, minSize)) return false
+    if (legacyPath) {
+      try {
+        const path: string = StorageService.resolveLegacyFilePath(legacyPath, context, hexId, false, itemId)
+        if (!path || fs.statSync(path).size < minSize) return false
+      } catch (_missing) {
+        return false
+      }
+    }
+    return DBHelper.isCurrentDownload(itemId, hexId, expectedDoi, legacyPath)
+  }
+
+  // Capture the validated staging file before any owner lookup or metadata
+  // request can yield. Reuse this attachment through the final DB check.
+  static captureBrowserDownload(relativePath: string, hexId: string, context: common.UIAbilityContext,
+    validatedPath: string = '', validatedStat: fs.Stat | null = null): Attachment {
+    const staged: Attachment = new Attachment()
+    staged.relativePath = relativePath
+    staged.fileName = relativePath.substring(relativePath.lastIndexOf('/') + 1)
+    staged.itemId = 0
+    staged.id = hexId
+    staged.isPrimary = true
+    staged.mimeType = 'application/pdf'
+    staged.createdTime = Date.now()
+    staged.fileSize = 0
+    try {
+      const path: string = validatedPath || StorageService.resolveIncomingFilePath(relativePath, context, true)
+      if (path) {
+        const stat: fs.Stat = validatedStat ?? fs.statSync(path)
+        staged.fileSize = stat.size
+        ManualPdfImportService.incomingValidator(staged, context, path, stat)
+      }
+    } catch (_offline) {
+      // Unknown bytes can only be retained for manual recovery.
+    }
+    return staged
+  }
+
+  static browserDownloadUnchanged(staged: Attachment, context: common.UIAbilityContext): boolean {
+    try {
+      return ManualPdfImportService.incomingValidator(staged, context)()
+    } catch (_offline) {
+      staged.fileSize = 0
+      return false
+    }
+  }
+
+  static nameBrowserDownload(staged: Attachment, title: string, context: common.UIAbilityContext): Attachment {
+    const name: string = StorageService.buildPdfFileName(title)
+    if (!name || name === staged.fileName || /[\\/]/.test(name)) return staged
+    const relative: string = 'Storage/' + staged.id + '/' + name
+    try {
+      if (StorageService.resolveIncomingFilePath(relative, context, true)) return staged
+      const source: string = StorageService.resolveIncomingFilePath(staged.relativePath, context, true)
+      const split: number = source.lastIndexOf('/')
+      if (split < 1) return staged
+      const previous: fs.Stat = fs.statSync(source)
+      if (!SmartImportService.browserDownloadUnchanged(staged, context)) return staged
+      // Move within the same directory. A failed rename leaves the original
+      // staging handle intact. Do not copy and subsequently unlink by name.
+      fs.renameSync(source, source.substring(0, split + 1) + name)
+      const renamed: Attachment = SmartImportService.captureBrowserDownload(relative, staged.id, context)
+      renamed.itemId = staged.itemId
+      try {
+        const current: fs.Stat = fs.statSync(source.substring(0, split + 1) + name)
+        if (previous.ino !== current.ino || previous.size !== current.size || previous.mtime !== current.mtime) {
+          renamed.fileSize = 0
+        }
+      } catch (_offline) {
+        renamed.fileSize = 0
+      }
+      return renamed
+    } catch (e) {
+      hilog.warn(DOMAIN, TAG, 'Could not rename extracted PDF: ' + (e as Error).message)
+      return staged
+    }
+  }
+
+  static async registerBrowserDownload(article: LiteratureItem, download: BrowserImportRequest,
+    context: common.UIAbilityContext): Promise<SmartImportResult> {
+    const result: SmartImportResult = new SmartImportResult()
+    result.stage = 'done'
+    result.status = 'error'
+    download.handledDownload = true
+    let staged: Attachment | null = download.stagedAttachment
+    if (!staged || !/^[0-9a-f]{8}$/i.test(staged.id) ||
+      !staged.relativePath.startsWith('Storage/' + staged.id + '/')) {
+      result.errorMessage = '未能保存已下载的 PDF，请重新下载'
+      return result
+    }
+    staged = SmartImportService.nameBrowserDownload(staged, article.title, context)
+    download.stagedAttachment = staged
+    if (!SmartImportService.browserDownloadUnchanged(staged, context)) {
+      result.errorMessage = await SmartImportService.recoverDownload(staged, context, '', true, result) ||
+        '已下载的 PDF 发生变化，请重新下载'
+      return result
+    }
+    const warning: string = await SmartImportService.registerDownload(staged, null, context, article, result, true)
+    if (warning || !result.hexId) {
+      result.status = 'error'
+      result.errorMessage = warning || '未能保存已下载的 PDF，请重新下载'
+      return result
+    }
+    download.report('syncing')
+    if (!await SmartImportService.publishDownload(result.articleId, result.hexId, context, '')
+      .catch((): boolean => false)) {
+      result.hexId = ''
+      result.publicationFailed = true
+      result.status = 'error'
+      result.errorMessage = 'PDF 未能发布到所选本地文献目录，请检查目录权限'
+    }
+    download.savedHexId = result.hexId
+    return result
+  }
+
+  // Validate this download by its own staging path. Managed library filenames
+  // may still resolve to the previous primary until the swap is published.
+  static async commitDownloadedAttachment(attachment: Attachment, previous: Attachment | null,
+    context: common.UIAbilityContext, expectedDoi?: string, newDownload?: LiteratureItem): Promise<string> {
+    const path: string = StorageService.resolveIncomingFilePath(attachment.relativePath, context, true)
+    if (!path) {
+      attachment.fileSize = 0
+      throw new Error('Downloaded PDF is unavailable')
+    }
+    let staged: fs.Stat
+    try {
+      staged = fs.statSync(path)
+    } catch (e) {
+      throw new Error('Cannot read downloaded PDF: ' + (e as Error).message)
+    }
+    if (!ManualPdfImportService.matchesIncomingSize(attachment, staged.size)) {
+      throw new Error('Downloaded PDF changed before registration')
+    }
+    const check = ManualPdfImportService.incomingValidator(attachment, context, path, staged)
+    if (previous?.promotionDigest) {
+      // Automatic repair may only restore the verified bytes. A different
+      // publisher version is useful, but must be an explicit picker choice.
+      const digest: string = await StorageService.sha256File(path, true).catch((): string => '')
+      if (digest !== previous.promotionDigest || staged.size < previous.fileSize) {
+        return SmartImportService.recoverDownload(attachment, context, expectedDoi, true)
+      }
+      attachment.promotionDigest = digest
+    }
+    try {
+      await DBHelper.insertAttachment(attachment, true, previous?.id ?? '', expectedDoi,
+        async (current: Attachment, requiredDigest?: string): Promise<boolean> => {
+          if ((current.promotionDigest ?? '') !== (attachment.promotionDigest ?? '')) return false
+          if (requiredDigest && !attachment.promotionDigest) {
+            if (await StorageService.sha256File(path, true) !== requiredDigest) throw new Error('PDF_VERSION_UNCONFIRMED')
+            attachment.promotionDigest = requiredDigest
+          }
+          return staged.size >= current.fileSize && SmartImportService.canReplaceMissingPdf(current, context)
+        }, false, async (): Promise<boolean> => {
+          // Even the cloud event write can yield to another file operation.
+          // Verify trusted bytes after the last write, before committing.
+          if (attachment.promotionDigest && await StorageService.sha256File(path, true) !== attachment.promotionDigest) {
+            attachment.fileSize = 0
+            return false
+          }
+          // An external provider may have restored the old primary while
+          // we were hashing the new file or writing its metadata.
+          return check() && (!previous || SmartImportService.canReplaceMissingPdf(previous, context))
+        }, newDownload)
+    } catch (e) {
+      // A failure before validation must not retry changed bytes by size alone.
+      check()
+      if ((e as Error).message.includes('PDF_VERSION_UNCONFIRMED')) {
+        return SmartImportService.recoverDownload(attachment, context, expectedDoi, true)
+      }
+      throw e as Error
+    }
+    return ''
+  }
+
+  static async recoverDownload(attachment: Attachment, context: common.UIAbilityContext,
+    expectedDoi?: string, separate: boolean = false, result?: SmartImportResult): Promise<string> {
+    try {
+      if (await DBHelper.queryAttachmentById(attachment.id)) {
+        return 'PDF 文件编号已占用，请检查文献附件'
+      }
+      const warning: string = await ManualPdfImportService.cleanupUnregistered(attachment, context, expectedDoi,
+        separate, (ownerId: number): void => {
+          if (result && result.articleId <= 0) result.articleId = ownerId
+        })
+      if (separate && !warning) return '下载的 PDF 未通过原附件校验，原附件未替换'
+      if (warning && !await StorageService.syncLibraryStructure(context).catch((): boolean => false)) {
+        return warning + '。本地目录尚未同步，请检查存储权限'
+      }
+      return warning
+    } catch (_unavailable) {
+      return '无法确认 PDF 恢复结果，请检查文件 ' + attachment.relativePath
+    }
+  }
+
+  private static async registerDownload(attachment: Attachment, previous: Attachment | null,
+    context: common.UIAbilityContext, article: LiteratureItem, result: SmartImportResult,
+    createOwner: boolean = false): Promise<string> {
+    try {
+      const warning: string = await SmartImportService.commitDownloadedAttachment(
+        attachment, previous, context, article.doi, createOwner ? article : undefined)
+      if (warning) return warning
+      if (createOwner) {
+        article.id = attachment.itemId
+        result.articleId = article.id
+        result.article = article
+        result.createdNewItem = true
+      }
+      article.filePath = attachment.relativePath
+      article.fileType = 'pdf'
+      article.hasPrimaryAttachment = true
+      result.hexId = attachment.id
+      result.pdfSize = attachment.fileSize
+      result.status = 'imported_with_pdf'
+      return ''
+    } catch (e) {
+      hilog.error(DOMAIN, TAG, `PDF registration failed: ${(e as Error).message}`)
+      result.status = 'imported_no_pdf'
+      return SmartImportService.recoverDownload(attachment, context, article.doi, false, result)
+    }
+  }
+
+  static hasCompletePdf(path: string, row: Attachment): boolean {
+    return SmartImportService.completePdfStat(path, row) !== null
+  }
+
+  private static completePdfStat(path: string, row: Attachment): fs.Stat | null {
+    if (!path) return null
+    try {
+      const stat: fs.Stat = fs.statSync(path)
+      return stat.size > 100 && (!(stat.size < row.fileSize) || StorageService.hasPdfEnvelope(path)) ? stat : null
+    } catch (_unavailable) {
+      return null
+    }
+  }
+
+  private static canReplaceMissingPdf(previous: Attachment, context: common.UIAbilityContext): boolean {
+    if (!StorageService.isExternalStorageAvailable() || !StorageService.checkExternalStorageHealth()) return false
+    const path: string = StorageService.resolveAttachmentPath(previous, context, true)
+    if (!path) return true
+    try {
+      const size: number = fs.statSync(path).size
+      return (size <= 100 || size < previous.fileSize) && !StorageService.mayContainEditedPdf(path)
+    } catch (_unavailable) {
+      return false
+    }
+  }
+
+  private static consumeBrowserMetadata(input: string, raw: string): HtmlMetaResult {
     const result: HtmlMetaResult = new HtmlMetaResult()
-    const raw: string = AppStorage.get<string>('smartImportBrowserMetadata') ?? ''
-    AppStorage.setOrCreate<string>('smartImportBrowserMetadata', '')
     if (raw.length === 0) {
       return result
     }
@@ -114,13 +627,6 @@ export class SmartImportService {
       result.pmid = HtmlMetaParser.decodeHtmlEntities(data['pmid'] ?? '')
       result.pii = HtmlMetaParser.decodeHtmlEntities(data['pii'] ?? '')
       result.itemType = HtmlMetaParser.decodeHtmlEntities(data['itemType'] ?? '')
-      // Preserve pdfUrl separately for WebView fallback — downloadPdf() may fail on
-      // CF-protected sites, and checkWebViewFallback needs the pdfUrl from the WebView
-      // to use with WebView's JS fetch (which has CF cookies).
-      if (result.pdfUrl.length > 0) {
-        AppStorage.setOrCreate<string>('smartImportWebViewPdfUrl', result.pdfUrl)
-        hilog.info(DOMAIN, TAG, `consumeBrowserMetadata: saved WebView pdfUrl for fallback: ${result.pdfUrl}`)
-      }
       hilog.info(DOMAIN, TAG,
         `consumeBrowserMetadata: title=${result.title.substring(0, 60)}, doi=${result.doi}, itemType=${result.itemType}, volume=${result.volume}`)
       // Log extended fields that cannot be stored in LiteratureItem (per plan decision)
@@ -358,7 +864,7 @@ export class SmartImportService {
 
   static extractDoiFromUrl(input: string): string {
     const trimmed: string = input.trim()
-    if (trimmed.length === 0) {
+    if (trimmed.length === 0 || SmartImportService.isCompositeDoi(trimmed)) {
       return ''
     }
     if (SmartImportService.looksLikeDoi(trimmed)) {
@@ -388,8 +894,50 @@ export class SmartImportService {
     return s.startsWith('10.') && s.indexOf('/') > 3
   }
 
+  static isPublisherPage(input: string): boolean {
+    return /^https?:\/\//i.test(input) && !/^https?:\/\/(?:dx\.)?doi\.org\//i.test(input)
+  }
+
+  // dc.identifier can contain free text or several identifiers. Only one
+  // well-formed DOI may override a publisher's route-derived candidate.
+  private static metadataDoi(raw: string): string {
+    const doi: string = SmartImportService.normalizeDoi(raw)
+    return /^10\.\d{4,}(?:\.\d+)*\/\S+$/.test(doi) ? doi : ''
+  }
+
+  static isCompositeDoi(doi: string): boolean {
+    let first: string = DBHelper.importDoi(doi).split(/[?#]/)[0]
+    // A bare plus belongs to the suffix. Recognize form-encoded spaces
+    // locally, without changing unrelated pluses in the same identifier.
+    first = first.replace(/\+(?=10\.\d{4,}(?:\.\d+)*%(?:25)*2f)/gi, ' ')
+    // Decode for detection only. Preserve escaped characters in a single DOI.
+    for (let pass: number = 0; pass < 2 && first.includes('%'); pass++) {
+      first = first.replace(/(?:%[0-9a-f]{2})+/gi, (escaped: string): string => {
+        try {
+          return decodeURIComponent(escaped)
+        } catch (_malformed) {
+          return escaped
+        }
+      })
+    }
+    // Numbered lists may mix form-encoded spaces, brackets and "2)".
+    // Require another identifier after the number so that an unnumbered
+    // "10." prefix is never consumed as a list marker.
+    first = first.normalize('NFKC').replace(
+      /[,;|、\s+][+\s]*(?:\[\d+\]|【\d+】|\(\d+\)|\d+[.)、])\.?(?=[+\s<(\[{【《「『〈“‘"']*(?:doi|https?:|10\.))/gi, ' ')
+    // A wrapped second identifier can omit both the list number and
+    // resolver prefix, e.g. a form-encoded "+<10.5678/second>".
+    first = first.replace(/\+(?=[<(\[{【《「『〈“‘"'][+\s<(\[{【《「『〈“‘"']*10\.\d{4,}(?:\.\d+)*\/\S)/gi, ' ')
+    first = first.replace(
+      /\+(?=[\s<(\[{【《「『〈“‘"']*(?:doi(?:[+\s]*[:=]|[+\s]+10\.)|(?:https?:\/\/)?(?:(?:dx|www)\.)?doi\.org\/))/gi, ' ')
+    if (!SmartImportService.looksLikeDoi(first)) return false
+    // A second identifier can include its own doi: or resolver URL prefix.
+    // Keep punctuation inside a single suffix (e.g. legacy SICI identifiers).
+    return /[,;|、\s][+\s<(\[{【《「『〈“‘"']*(?:doi(?:[+\s]*[:=]|[+\s]+)[+\s<(\[{【《「『〈“‘"']*)?(?:(?:https?:\/\/)?(?:(?:dx|www)\.)?doi\.org\/)?10\.\d{4,}(?:\.\d+)*\/\S/i.test(first)
+  }
+
   private static normalizeDoi(raw: string): string {
-    let doi: string = raw
+    let doi: string = DBHelper.importDoi(raw)
     const hashIdx: number = doi.indexOf('#')
     if (hashIdx >= 0) {
       doi = doi.substring(0, hashIdx)
@@ -402,7 +950,7 @@ export class SmartImportService {
     if (doi.endsWith('/')) {
       doi = doi.substring(0, doi.length - 1)
     }
-    if (SmartImportService.looksLikeDoi(doi)) {
+    if (SmartImportService.looksLikeDoi(doi) && !SmartImportService.isCompositeDoi(doi)) {
       return doi
     }
     return ''
@@ -527,7 +1075,8 @@ export class SmartImportService {
   }
 
   static async smartImport(input: string, context: common.UIAbilityContext,
-    sourceArticleId: number = 0): Promise<SmartImportResult> {
+    sourceArticleId: number = 0, metadata: string = '', pageDownload: boolean = false,
+    download: BrowserImportRequest | null = null, expectedDoi?: string, scope?: ImportScope): Promise<SmartImportResult> {
     const result: SmartImportResult = new SmartImportResult()
     const trimmed: string = input.trim()
     if (trimmed.length === 0) {
@@ -546,11 +1095,18 @@ export class SmartImportService {
     }
 
     result.stage = 'extracting'
+    scope?.stage?.('metadata')
+    if (SmartImportService.isCompositeDoi(trimmed)) {
+      result.status = 'error'
+      result.errorMessage = '请每次只输入一个 DOI'
+      return result
+    }
     let doi: string = SmartImportService.extractDoiFromUrl(trimmed)
-    let htmlResult: HtmlMetaResult = SmartImportService.consumeBrowserMetadata(trimmed)
+    let htmlResult: HtmlMetaResult = SmartImportService.consumeBrowserMetadata(trimmed, metadata)
+    let s2OaUrl: string = ''
     let publisherPageUrl: string = ''
 
-    const isUrl: boolean = trimmed.indexOf('http://') === 0 || trimmed.indexOf('https://') === 0
+    const isUrl: boolean = /^https?:\/\//i.test(trimmed)
     const looksLikePdfUrl: boolean = SmartImportService.looksLikePdfUrl(trimmed)
     const isIeee: boolean = isUrl && IeeeService.isIeeeUrl(trimmed)
     const isArxiv: boolean = isUrl && ArxivService.isArxivUrl(trimmed)
@@ -559,8 +1115,12 @@ export class SmartImportService {
 
     // Zotero-style: EM (Embedded Metadata) is the primary and most reliable source.
     // If the WebView already captured a DOI from citation_doi, use it immediately.
-    if (doi.length === 0 && htmlResult.doi.length > 0) {
-      doi = SmartImportService.normalizeDoi(htmlResult.doi)
+    // A publisher path may include /full or .pdf as part of its route.
+    // Never strip those suffixes from real DOIs supplied by the user.
+    const embeddedDoi: string = SmartImportService.metadataDoi(htmlResult.doi)
+    const publisherPage: boolean = SmartImportService.isPublisherPage(trimmed)
+    if (embeddedDoi && (!doi || publisherPage)) {
+      doi = embeddedDoi
       hilog.info(DOMAIN, TAG, `smartImport: using DOI from EM (WebView): ${doi}`)
     }
     if (htmlResult.title.length > 0) {
@@ -618,16 +1178,15 @@ export class SmartImportService {
     const metadataPageUrl: string = isIeee && ieeeArnumber.length > 0 ?
       IeeeService.getCanonicalDocumentUrl(ieeeArnumber) : trimmed
 
-    // Step 2: Try to find DOI from HTML meta (for non-PDF URLs)
-    // Zotero-style: skip fetchHtmlAndExtractMeta when EM already has DOI.
-    // CF-protected sites (Cell, Nature, Science) return 403 for native HTTP,
-    // so this step is useless for them. Only fetch when we have no DOI from EM.
-    if (doi.length === 0 && isUrl && !looksLikePdfUrl) {
-      hilog.info(DOMAIN, TAG, 'smartImport: no DOI from EM or URL, fetching HTML for meta extraction')
+    // Pasted publisher URLs need the same metadata precedence as WebView.
+    // Resolve them before looking up an inferred DOI such as .../paper/full.
+    if (!embeddedDoi && isUrl && !looksLikePdfUrl && (!doi || publisherPage)) {
+      SmartImportService.checkScope(scope)
       const fetchedHtmlResult: HtmlMetaResult = await SmartImportService.fetchHtmlAndExtractMeta(metadataPageUrl)
       htmlResult = SmartImportService.mergeHtmlMetadata(htmlResult, fetchedHtmlResult)
-      if (htmlResult.doi.length > 0) {
-        doi = SmartImportService.normalizeDoi(htmlResult.doi)
+      const fetchedDoi: string = SmartImportService.metadataDoi(fetchedHtmlResult.doi)
+      if (fetchedDoi) {
+        doi = fetchedDoi
         hilog.info(DOMAIN, TAG, `smartImport: extracted DOI from HTML: ${doi}`)
       }
     }
@@ -635,39 +1194,12 @@ export class SmartImportService {
     // Never infer an IEEE DOI by fuzzy-searching the numeric URL. Crossref may return
     // an unrelated first result; direct IEEE/page metadata below remains authoritative.
 
-    // Step 4: For non-IEEE URLs with title from HTML, try CrossRef search by title
-    if (doi.length === 0 && !isIeee && isUrl && !looksLikePdfUrl && htmlResult.title.length > 0) {
-      hilog.info(DOMAIN, TAG, 'smartImport: trying CrossRef search by title')
-      const foundDoi: string = await DoiService.searchDoiByQuery(htmlResult.title)
-      if (foundDoi.length > 0) {
-        doi = foundDoi
-        hilog.info(DOMAIN, TAG, `smartImport: CrossRef search found DOI by title: ${doi}`)
-      }
-    }
-
-    // Step 4b: When HTML scraping failed (e.g. Cloudflare challenge) and we have no DOI
-    // and no title, try Crossref URL search as a last resort before metadata fetching.
-    // Zotero never does this — CrossRef URL search with article IDs like S0092-8674(26)00647-1
-    // is extremely unreliable (the ISSN part matches unrelated papers).
-    // Only use if we have at least a journal title to validate the result.
-    if (doi.length === 0 && !isIeee && isUrl && !looksLikePdfUrl &&
-      htmlResult.title.length === 0 && htmlResult.doi.length === 0 &&
-      htmlResult.journal.length > 0) {
-      hilog.info(DOMAIN, TAG, 'smartImport: no DOI or title, trying CrossRef journal+URL search')
-      // Search by journal title + URL-derived terms for better precision
-      const foundDoi: string = await DoiService.searchDoiByQuery(htmlResult.journal)
-      if (foundDoi.length > 0) {
-        doi = foundDoi
-        hilog.info(DOMAIN, TAG, `smartImport: CrossRef journal search found DOI: ${doi}`)
-      }
-    }
-    // Last resort: if we still have nothing and no journal, skip URL search entirely
-    // rather than risk matching an unrelated paper. The metadata step below will
-    // create a minimal record from the URL.
-
-    // For IEEE, an exact page title is a safe Crossref fallback; the numeric URL alone is not.
-    if (doi.length === 0 && isIeee && htmlResult.title.length > 0) {
-      const exactDoi: string = await DoiService.searchDoiByExactTitle(htmlResult.title)
+    // A journal name alone cannot identify an article. Only use an exact
+    // article title match, or fall back to the captured page and its PDF.
+    if (doi.length === 0 && (isIeee || (isUrl && !looksLikePdfUrl)) && htmlResult.title.trim() &&
+      htmlResult.title.trim().toLowerCase() !== htmlResult.journal.trim().toLowerCase()) {
+      SmartImportService.checkScope(scope)
+      const exactDoi: string = await DoiService.searchDoiByExactTitle(htmlResult.title).catch((): string => '')
       if (exactDoi.length > 0) {
         doi = exactDoi
       }
@@ -682,7 +1214,9 @@ export class SmartImportService {
 
     // Step 5A: IEEE metadata via BibTeX API (priority for IEEE URLs)
     if (!gotMetadata && isIeee && ieeeArnumber.length > 0) {
+      scope?.stage?.('ieee')
       hilog.info(DOMAIN, TAG, `smartImport: fetching metadata via IEEE BibTeX API for arnumber=${ieeeArnumber}`)
+      SmartImportService.checkScope(scope)
       const ieeeArticle: LiteratureItem | null = await IeeeService.fetchMetadataByArnumber(ieeeArnumber)
       if (ieeeArticle !== null) {
         article = ieeeArticle
@@ -695,6 +1229,7 @@ export class SmartImportService {
     // Step 5A2: arXiv metadata via arXiv API
     if (!gotMetadata && isArxiv && arxivId.length > 0) {
       hilog.info(DOMAIN, TAG, `smartImport: fetching metadata via arXiv API for id=${arxivId}`)
+      SmartImportService.checkScope(scope)
       const arxivArticle: LiteratureItem | null = await ArxivService.fetchMetadataByArxivId(arxivId)
       if (arxivArticle !== null) {
         article = arxivArticle
@@ -707,6 +1242,7 @@ export class SmartImportService {
     // Step 5A3: Springer RIS endpoint (RIS-first strategy for Springer URLs)
     if (!gotMetadata && isSpringer && doi.length > 0) {
       hilog.info(DOMAIN, TAG, `smartImport: fetching Springer RIS metadata for DOI=${doi}`)
+      SmartImportService.checkScope(scope)
       const risArticle: LiteratureItem | null = await SmartImportService.fetchSpringerRisMetadata(doi)
       if (risArticle !== null) {
         article = risArticle
@@ -723,6 +1259,7 @@ export class SmartImportService {
       const pii: string = SmartImportService.extractPii(trimmed, htmlResult)
       if (pii.length > 0) {
         hilog.info(DOMAIN, TAG, `smartImport: fetching SD/Cell RIS metadata for PII=${pii}`)
+        SmartImportService.checkScope(scope)
         const sdArticle: LiteratureItem | null = await SmartImportService.fetchScienceDirectRisMetadata(pii, trimmed)
         if (sdArticle !== null) {
           article = sdArticle
@@ -736,6 +1273,7 @@ export class SmartImportService {
     // Step 5A4: ACS RIS endpoint (RIS-first strategy for ACS URLs)
     if (!gotMetadata && isAcs && doi.length > 0) {
       hilog.info(DOMAIN, TAG, `smartImport: fetching ACS RIS metadata for DOI=${doi}`)
+      SmartImportService.checkScope(scope)
       const acsArticle: LiteratureItem | null = await SmartImportService.fetchAcsRisMetadata(doi)
       if (acsArticle !== null) {
         article = acsArticle
@@ -750,6 +1288,7 @@ export class SmartImportService {
       const jstorId: string = JstorService.extractJstorId(trimmed)
       if (jstorId.length > 0) {
         hilog.info(DOMAIN, TAG, `smartImport: fetching JSTOR RIS metadata for id=${jstorId}`)
+        SmartImportService.checkScope(scope)
         const jstorArticle: LiteratureItem | null = await JstorService.fetchRisMetadata(jstorId)
         if (jstorArticle !== null) {
           article = jstorArticle
@@ -765,6 +1304,7 @@ export class SmartImportService {
       const cnkiParams: CnkiParams = CnkiService.extractCnkiParams(trimmed)
       if (cnkiParams.filename.length > 0) {
         hilog.info(DOMAIN, TAG, `smartImport: fetching CNKI RefWorks for filename=${cnkiParams.filename}`)
+        SmartImportService.checkScope(scope)
         const cnkiArticle: LiteratureItem | null = await CnkiService.fetchRefWorksMetadata(cnkiParams, trimmed)
         if (cnkiArticle !== null) {
           article = cnkiArticle
@@ -778,6 +1318,7 @@ export class SmartImportService {
     // Step 5A7: Wanfang RefWorks export (Chinese literature database)
     if (!gotMetadata && isWanfang) {
       // Wanfang needs HTML to extract article ID; try fetching HTML first
+      SmartImportService.checkScope(scope)
       const wfHtmlResult: HtmlMetaResult = await SmartImportService.fetchHtmlAndExtractMeta(trimmed)
       // Fetch the actual HTML for DOM-based extraction
       let wfHtml: string = ''
@@ -813,6 +1354,7 @@ export class SmartImportService {
         const wfId: string = WanfangService.extractArticleId(trimmed, wfHtml)
         if (wfId.length > 0) {
           hilog.info(DOMAIN, TAG, `smartImport: fetching Wanfang RefWorks for id=${wfId}`)
+          SmartImportService.checkScope(scope)
           const wfRefArticle: LiteratureItem | null = await WanfangService.fetchRefWorksMetadata(wfId, trimmed)
           if (wfRefArticle !== null) {
             article = wfRefArticle
@@ -830,6 +1372,7 @@ export class SmartImportService {
       // Try RefWorks first (may fail without login)
       if (cqvipId.length > 0) {
         hilog.info(DOMAIN, TAG, `smartImport: fetching CQVIP RefWorks for id=${cqvipId}`)
+        SmartImportService.checkScope(scope)
         const cqvipArticle: LiteratureItem | null = await CqvipService.fetchRefWorksMetadata(cqvipId, trimmed)
         if (cqvipArticle !== null) {
           article = cqvipArticle
@@ -840,6 +1383,7 @@ export class SmartImportService {
       }
       // Fallback: DOM extraction
       if (!gotMetadata) {
+        SmartImportService.checkScope(scope)
         const cqHtmlResult: HtmlMetaResult = await SmartImportService.fetchHtmlAndExtractMeta(trimmed)
         if (cqHtmlResult.title.length > 0) {
           article.title = cqHtmlResult.title
@@ -847,7 +1391,7 @@ export class SmartImportService {
           article.publication = cqHtmlResult.journal
           article.year = cqHtmlResult.year
           article.summary = cqHtmlResult.abstractText
-          article.doi = cqHtmlResult.doi.length > 0 ? cqHtmlResult.doi : (doi.length > 0 ? doi : '')
+          article.doi = SmartImportService.metadataDoi(cqHtmlResult.doi) || doi
           article.link = trimmed
           gotMetadata = true
           hilog.info(DOMAIN, TAG, 'smartImport: got metadata from CQVIP HTML')
@@ -860,6 +1404,7 @@ export class SmartImportService {
       const pmid: string = PubMedService.extractPmid(trimmed)
       if (pmid.length > 0) {
         hilog.info(DOMAIN, TAG, `smartImport: fetching PubMed metadata for PMID=${pmid}`)
+        SmartImportService.checkScope(scope)
         const pubmedArticle: LiteratureItem | null = await PubMedService.fetchMetadataByPmid(pmid)
         if (pubmedArticle !== null) {
           article = pubmedArticle
@@ -875,6 +1420,7 @@ export class SmartImportService {
       const dblpKey: string = DblpService.extractDblpKey(trimmed)
       if (dblpKey.length > 0) {
         hilog.info(DOMAIN, TAG, `smartImport: fetching DBLP metadata for key=${dblpKey}`)
+        SmartImportService.checkScope(scope)
         const dblpArticle: LiteratureItem | null = await DblpService.fetchMetadataByKey(dblpKey)
         if (dblpArticle !== null) {
           article = dblpArticle
@@ -890,6 +1436,7 @@ export class SmartImportService {
       const s2PaperId: string = SemanticScholarService.extractPaperId(trimmed)
       if (s2PaperId.length > 0) {
         hilog.info(DOMAIN, TAG, `smartImport: fetching S2 metadata for id=${s2PaperId}`)
+        SmartImportService.checkScope(scope)
         const s2Result: S2Result = await SemanticScholarService.fetchMetadataByPaperId(s2PaperId)
         if (s2Result.item !== null) {
           article = s2Result.item
@@ -897,7 +1444,7 @@ export class SmartImportService {
           publisherPageUrl = trimmed
           // Store S2 OA PDF URL for later use in download chain
           if (s2Result.pdfUrl.length > 0) {
-            AppStorage.setOrCreate<string>('s2OaPdfUrl', s2Result.pdfUrl)
+            s2OaUrl = s2Result.pdfUrl
           }
           hilog.info(DOMAIN, TAG, 'smartImport: got metadata from Semantic Scholar API')
         }
@@ -906,6 +1453,7 @@ export class SmartImportService {
 
     // Step 5B: DOI metadata via CrossRef + CSL-JSON
     if (!gotMetadata && doi.length > 0) {
+      SmartImportService.checkScope(scope)
       const fetched: LiteratureItem | null = await DoiService.fetchMetadataByDoiEnhanced(doi)
       if (fetched !== null) {
         article = fetched
@@ -924,7 +1472,7 @@ export class SmartImportService {
       article.publication = htmlResult.journal
       article.year = htmlResult.year
       article.summary = htmlResult.abstractText
-      article.doi = htmlResult.doi.length > 0 ? htmlResult.doi : (doi.length > 0 ? doi : '')
+      article.doi = doi
       // Extended EM fields (volume/issue/pages/publisher/keywords)
       if (article.volume.length === 0 && htmlResult.volume.length > 0) {
         article.volume = htmlResult.volume
@@ -956,8 +1504,10 @@ export class SmartImportService {
 
     // Step 5C2: HTML meta via fetchHtml (non-CF sites only)
     if (!gotMetadata && isUrl && !looksLikePdfUrl) {
+      SmartImportService.checkScope(scope)
       const fetchedHtmlResult: HtmlMetaResult = await SmartImportService.fetchHtmlAndExtractMeta(metadataPageUrl)
       htmlResult = SmartImportService.mergeHtmlMetadata(htmlResult, fetchedHtmlResult)
+      if (!embeddedDoi && publisherPage) doi = SmartImportService.metadataDoi(fetchedHtmlResult.doi) || doi
       if (htmlResult.title.length > 0) {
         article.title = htmlResult.title
         article.author = htmlResult.authors
@@ -996,6 +1546,7 @@ export class SmartImportService {
 
     // Step 5D: DOI metadata for stamp.jsp URLs (found DOI via CrossRef search)
     if (!gotMetadata && looksLikePdfUrl && doi.length > 0) {
+      SmartImportService.checkScope(scope)
       const fetched: LiteratureItem | null = await DoiService.fetchMetadataByDoiEnhanced(doi)
       if (fetched !== null) {
         article = fetched
@@ -1004,16 +1555,26 @@ export class SmartImportService {
       }
     }
 
+    // A literal "?" and "=" can be part of an escaped filename. Prefer
+    // page metadata and require a verified download before creating a row.
+    const probeFilename: boolean = !pageDownload && !gotMetadata && !doi && isUrl &&
+      !looksLikePdfUrl && SmartImportService.looksLikePdfUrl(trimmed, true)
     // Step 5E: Last resort — minimal record
     if (!gotMetadata) {
       if (doi.length > 0) {
         article.title = doi
         article.doi = doi
         article.link = 'https://doi.org/' + doi
-      } else if (looksLikePdfUrl) {
+      } else if ((looksLikePdfUrl || probeFilename) && (!pageDownload || isIeee)) {
         article.title = trimmed
         article.link = isIeee && ieeeArnumber.length > 0 ?
           IeeeService.getCanonicalDocumentUrl(ieeeArnumber) : trimmed
+      } else if (pageDownload && download !== null && download.url === trimmed &&
+        await SmartImportService.waitForBrowserPdf(download, scope)) {
+        // A successfully downloaded PDF can outlive its WebView. A structured
+        // metadata response may contain only sourceUrl, even after HTML lookup.
+        article.title = download.pageTitle || trimmed.split('?')[0]
+        article.link = trimmed
       } else {
         result.status = 'error'
         result.errorMessage = '无法获取文献信息，请检查输入是否为有效的 DOI 或论文页面链接'
@@ -1041,32 +1602,26 @@ export class SmartImportService {
     // must be attached to that specific article regardless of DOI matching.
     let existing: LiteratureItem | null = null
     if (sourceArticleId > 0) {
-      // Source article takes priority — we must attach the PDF to THIS article
-      const sourceArticle: LiteratureItem | null = await DBHelper.queryLocalArticleById(sourceArticleId)
-      if (sourceArticle !== null) {
-        existing = sourceArticle
-        hilog.info(DOMAIN, TAG, `smartImport: sourceArticleId=${sourceArticleId} specified, using it as target`)
+      scope?.stage?.('matching')
+      SmartImportService.checkScope(scope)
+      existing = await DBHelper.queryActiveLiteratureItemById(sourceArticleId)
+      if (!existing || (expectedDoi !== undefined && DBHelper.importDoi(existing.doi) !== DBHelper.importDoi(expectedDoi))) {
+        throw new Error('Import target DOI changed')
       }
     }
     if (existing === null && doi.length > 0) {
+      scope?.stage?.('matching')
+      SmartImportService.checkScope(scope)
       existing = await DBHelper.queryLocalArticleByDoi(doi)
     }
     if (existing === null && isIeee && ieeeArnumber.length > 0) {
+      scope?.stage?.('matching')
+      SmartImportService.checkScope(scope)
       existing = await DBHelper.queryLiteratureItemByLink(IeeeService.getCanonicalDocumentUrl(ieeeArnumber))
-    }
-    // If sourceArticleId pointed to a different article than the DOI match, override
-    // with sourceArticleId as target. The DOI-matched article's metadata is already
-    // in the `article` variable from the metadata fetch above; the isDuplicate branch
-    // will merge it into the target via updateLiteratureItem.
-    if (sourceArticleId > 0 && existing !== null && existing.id !== sourceArticleId) {
-      const sourceArticle: LiteratureItem | null = await DBHelper.queryLocalArticleById(sourceArticleId)
-      if (sourceArticle !== null) {
-        hilog.info(DOMAIN, TAG, `smartImport: DOI matched article id=${existing.id} but sourceArticleId=${sourceArticleId} takes priority`)
-        existing = sourceArticle
-      }
     }
     let isDuplicate: boolean = false
     let existingHasPdf: boolean = false
+    let missingPrimary: Attachment | null = null
     if (existing !== null) {
       article.id = existing.id
       article.readStatus = existing.readStatus
@@ -1078,13 +1633,14 @@ export class SmartImportService {
       // actually reachable on disk. A DB-only attachment without a file is
       // not a real duplicate — the PDF may have been lost due to a failed
       // sync or an external storage issue.
+      SmartImportService.checkScope(scope)
       const existingAttach: Attachment | null = await DBHelper.queryPrimaryAttachment(existing.id)
       existingHasPdf = false
       if (existingAttach !== null) {
         const resolvedPath: string = StorageService.resolveAttachmentPath(existingAttach, context)
         if (resolvedPath.length > 0) {
           try {
-            if (fs.accessSync(resolvedPath) && fs.statSync(resolvedPath).size > 100) {
+            if (fs.accessSync(resolvedPath) && SmartImportService.hasCompletePdf(resolvedPath, existingAttach)) {
               existingHasPdf = true
             }
           } catch (_e) {
@@ -1092,10 +1648,11 @@ export class SmartImportService {
           }
         }
       }
-      if (!existingHasPdf && existing.filePath.length > 0) {
-        const legacyPath: string = StorageService.resolveLegacyFilePath(existing.filePath, context)
+      if (existingAttach === null && existing.filePath.length > 0) {
+        const legacyPath: string = StorageService.resolveLegacyFilePath(existing.filePath, context, '', false, existing.id)
         try {
-          if (legacyPath.length > 0 && fs.statSync(legacyPath).size > 100) {
+          if (legacyPath.length > 0 && !await ManualPdfImportService.isUnverifiedRecovery(existing, legacyPath) &&
+            fs.statSync(legacyPath).size > 100) {
             existingHasPdf = true
           }
         } catch (_e) {
@@ -1103,34 +1660,29 @@ export class SmartImportService {
         }
       }
       if (existingHasPdf) {
+        SmartImportService.checkScope(scope, true)
         // Already has reachable PDF — treat as a true duplicate
         article.filePath = existing.filePath
         article.hasPrimaryAttachment = true
-        await DBHelper.updateLiteratureItem(article)
+        article = probeFilename ? existing : await DBHelper.updateSmartImportMetadata(article, '', existing.doi)
         result.article = article
         result.articleId = article.id
         result.status = 'duplicate'
         result.hexId = existingAttach !== null ? existingAttach.id : ''
         result.stage = 'done'
-        if (!await StorageService.syncLibraryStructure(context)) {
+        scope?.stage?.('syncing')
+        if (!await SmartImportService.publishDownload(result.articleId, result.hexId, context,
+          article.doi, existingAttach === null ? existing.filePath : '').catch((): boolean => false)) {
+          result.hexId = ''
+          result.publicationFailed = true
           result.status = 'error'
           result.errorMessage = 'PDF 未能发布到所选本地文献目录，请检查目录权限'
         }
         return result
       }
-      // DB record exists but file is missing — clean up stale attachment row
-      // so the new import can create a fresh one without ON_CONFLICT_REPLACE
-      // leaving a phantom entry.
-      if (existingAttach !== null) {
-        hilog.info(DOMAIN, TAG, `smartImport: removing stale attachment ${existingAttach.id} for article ${existing.id}`)
-        await StorageService.deleteAttachmentFiles(existingAttach, context)
-        await DBHelper.deleteAttachment(existingAttach.id)
-      }
-      // Clear the stale filePath so the UI does not show a phantom PDF icon.
-      // The filePath will be re-set after a successful PDF download below.
-      article.filePath = ''
-      article.hasPrimaryAttachment = false
-      await DBHelper.updateLiteratureItem(article)
+      missingPrimary = existingAttach
+      SmartImportService.checkScope(scope, true)
+      article = probeFilename ? existing : await DBHelper.updateSmartImportMetadata(article, '', existing.doi)
       result.article = article
       // No PDF yet — continue to PDF acquisition and attach to existing article
       isDuplicate = true
@@ -1141,13 +1693,43 @@ export class SmartImportService {
       article.readStatus = ReadStatus.Unread
     }
 
+    // The browser is already downloading the PDF. Give that task the
+    // canonical id, without competing with it via a second native download.
+    if (pageDownload) {
+      SmartImportService.checkScope(scope, true)
+      // A URL-only row has no independent value if its download vanishes
+      // after the delegate signals success. Commit both under one writer.
+      if (!isDuplicate && !gotMetadata && !doi && !isIeee && download !== null) {
+        return SmartImportService.registerBrowserDownload(article, download, context)
+      }
+      SmartImportService.checkScope(scope)
+      if (!isDuplicate) article = await SmartImportService.insertImport(article, result)
+      result.articleId = article.id
+      result.article = article
+      result.status = result.articleId > 0 ? 'imported_no_pdf' : 'error'
+      result.stage = 'done'
+      // A failed external structure refresh cannot undo the committed row.
+      // Keep its id available to the browser, which retries after attaching.
+      SmartImportService.checkScope(scope)
+      scope?.stage?.('syncing')
+      const published: boolean = await SmartImportService.syncImport(context, result.articleId).catch((): boolean => false)
+      if (!published) {
+        result.publicationFailed = true
+        result.status = 'error'
+        result.errorMessage = 'PDF 未能发布到所选本地文献目录，请检查目录权限'
+      }
+      return result
+    }
+
     // === PDF Acquisition ===
     result.stage = 'downloading_pdf'
+    scope?.stage?.('pdf')
     let pdfUrl: string = ''
 
     // Strategy 1: IEEE stamp.jsp → extract real PDF URL from HTML (Zotero approach)
     if (isIeee && ieeeArnumber.length > 0) {
       hilog.info(DOMAIN, TAG, `smartImport: IEEE PDF acquisition via stamp.jsp for arnumber=${ieeeArnumber}`)
+      SmartImportService.checkScope(scope)
       const ieeePdfUrl: string = await IeeeService.fetchPdfUrl(ieeeArnumber)
       if (ieeePdfUrl.length > 0) {
         pdfUrl = ieeePdfUrl
@@ -1183,6 +1765,7 @@ export class SmartImportService {
     // Strategy 3: Publisher page for citation_pdf_url
     if (pdfUrl.length === 0 && doi.length > 0 && publisherPageUrl.length > 0) {
       hilog.info(DOMAIN, TAG, 'smartImport: trying publisher page for citation_pdf_url')
+      SmartImportService.checkScope(scope)
       const pubHtmlResult: HtmlMetaResult = await SmartImportService.fetchHtmlAndExtractMeta(publisherPageUrl)
       if (pubHtmlResult.pdfUrl.length > 0) {
         pdfUrl = pubHtmlResult.pdfUrl
@@ -1206,6 +1789,7 @@ export class SmartImportService {
     if (pdfUrl.length === 0 && isPubMed) {
       const pmid: string = PubMedService.extractPmid(trimmed)
       if (pmid.length > 0) {
+        SmartImportService.checkScope(scope)
         const pmcPdfUrl: string = await PubMedService.fetchPmcPdfUrl(pmid)
         if (pmcPdfUrl.length > 0) {
           pdfUrl = pmcPdfUrl
@@ -1216,64 +1800,67 @@ export class SmartImportService {
 
     // Strategy 4b: Semantic Scholar OA PDF
     if (pdfUrl.length === 0 && isSemanticScholar) {
-      const s2OaUrl: string = AppStorage.get<string>('s2OaPdfUrl') ?? ''
       if (s2OaUrl.length > 0) {
         pdfUrl = s2OaUrl
-        AppStorage.setOrCreate<string>('s2OaPdfUrl', '')
         hilog.info(DOMAIN, TAG, `smartImport: got S2 OA PDF URL: ${pdfUrl}`)
       }
     }
 
     // Strategy 5: Unpaywall OA PDF
     if (pdfUrl.length === 0 && doi.length > 0) {
+      SmartImportService.checkScope(scope)
       pdfUrl = await SmartImportService.fetchOaPdfUrl(doi)
       hilog.info(DOMAIN, TAG, `smartImport: Unpaywall PDF URL = ${pdfUrl.length > 0 ? pdfUrl : '(none)'}`)
     }
 
     // Strategy 6: Direct PDF URL input (non-IEEE)
-    if (pdfUrl.length === 0 && looksLikePdfUrl && !isIeee) {
+    if (pdfUrl.length === 0 && (looksLikePdfUrl || probeFilename) && !isIeee) {
       pdfUrl = trimmed
       hilog.info(DOMAIN, TAG, `smartImport: trying direct PDF URL: ${pdfUrl}`)
     }
 
     // Download PDF with retries
     let downloadedRelPath: string = ''
-    let cfBlocked: boolean = false
+    // A foreground IEEE article has a browser-owned download route.
+    // Avoid spending the dialog's entire lifetime repeating a silent GET.
+    const browserAlternative: boolean = !!scope?.current &&
+      isIeee && !!ieeeArnumber && !!article.doi
     if (pdfUrl.length > 0) {
       const referer: string = publisherPageUrl.length > 0 ? publisherPageUrl :
         (isUrl ? trimmed : ('https://doi.org/' + doi))
-      downloadedRelPath = await SmartImportService.downloadPdf(pdfUrl, referer, context)
+      downloadedRelPath = await SmartImportService.downloadPdf(pdfUrl, referer, context, 0, scope, browserAlternative)
+      if (!downloadedRelPath) SmartImportService.checkScope(scope)
       // Detect CF 403 block — if native HTTP failed and the site is CF-protected,
-      // set up WebView fetch fallback via AppStorage
-      if (downloadedRelPath.length === 0 && SmartImportService.isCfProtectedSite(pdfUrl)) {
-        cfBlocked = true
+      // return a fallback URL for this import only
+      if (!downloadedRelPath && SmartImportService.canRetryPdf(scope) && SmartImportService.isCfProtectedSite(pdfUrl)) {
         hilog.info(DOMAIN, TAG, `smartImport: native HTTP download failed for CF site, triggering WebView fetch fallback for ${pdfUrl}`)
-        AppStorage.setOrCreate<string>('fetchPdfUrl', pdfUrl)
-        const hexId: string = await StorageService.generateHexId()
-        AppStorage.setOrCreate<string>('fetchPdfHexId', hexId)
+        result.fallbackPdfUrl = pdfUrl
       }
     }
 
     // Proxy retry
-    if (downloadedRelPath.length === 0 && pdfUrl.length > 0) {
+    if (!downloadedRelPath && pdfUrl.length > 0 && SmartImportService.canRetryPdf(scope)) {
       const proxyPrefix: string = PreferencesUtil.getProxyPrefix()
       if (proxyPrefix.length > 0) {
         const proxyPdfUrl: string = SmartImportService.rewriteWithProxy(pdfUrl)
         if (proxyPdfUrl !== pdfUrl) {
           hilog.info(DOMAIN, TAG, `smartImport: retrying PDF via proxy: ${proxyPdfUrl}`)
           const referer: string = publisherPageUrl.length > 0 ? publisherPageUrl : trimmed
-          downloadedRelPath = await SmartImportService.downloadPdf(proxyPdfUrl, referer, context)
+          downloadedRelPath = await SmartImportService.downloadPdf(proxyPdfUrl, referer, context, 0, scope,
+            browserAlternative)
         }
       }
     }
 
     // Unpaywall OA PDF fallback — when native HTTP and proxy both failed
-    if (downloadedRelPath.length === 0 && article.doi.length > 0) {
+    if (!downloadedRelPath && article.doi.length > 0 && SmartImportService.canRetryPdf(scope)) {
       hilog.info(DOMAIN, TAG, `smartImport: trying Unpaywall OA resolver for DOI ${article.doi}`)
+      SmartImportService.checkScope(scope)
       const oaPdfUrl: string = await SmartImportService.fetchOaPdfUrl(article.doi)
       if (oaPdfUrl.length > 0) {
         const oaReferer: string = 'https://doi.org/' + article.doi
-        downloadedRelPath = await SmartImportService.downloadPdf(oaPdfUrl, oaReferer, context)
+        downloadedRelPath = await SmartImportService.downloadPdf(oaPdfUrl, oaReferer, context, 0, scope,
+          browserAlternative)
         if (downloadedRelPath.length > 0) {
           pdfUrl = oaPdfUrl
           hilog.info(DOMAIN, TAG, `smartImport: got PDF via Unpaywall OA: ${oaPdfUrl}`)
@@ -1281,103 +1868,49 @@ export class SmartImportService {
       }
     }
 
-    // Clean up stale CF fallback data if download succeeded by other means
-    if (downloadedRelPath.length > 0) {
-      AppStorage.setOrCreate<string>('fetchPdfUrl', '')
-      AppStorage.setOrCreate<string>('fetchPdfHexId', '')
+    if (!downloadedRelPath) result.pdfError = scope?.pdfError ?? ''
+    const urlOnly: boolean = !gotMetadata && !doi && isUrl && !isIeee && (probeFilename || looksLikePdfUrl)
+    if (urlOnly && !downloadedRelPath && !result.fallbackPdfUrl) {
+      result.status = 'error'
+      result.errorMessage = '未能从链接获取有效的 PDF 或文献信息'
+      result.fallbackPdfUrl = ''
+      result.stage = 'done'
+      return result
     }
 
-    // Insert LiteratureItem (only for new articles; duplicates already have their id set)
+    // URL-only probes publish their row and their attachment together.
     let articleId: number = 0
-    if (isDuplicate) {
-      articleId = existing!.id
-    } else {
-      articleId = await DBHelper.insertLiteratureItem(article)
-      result.articleId = articleId
-      result.createdNewItem = articleId > 0
-      result.article = article
-    }
-    article.id = articleId
-
-    // If PDF was downloaded, create Attachment in Storage/HEXID/
-    if (downloadedRelPath.length > 0) {
-      const hexId: string = await StorageService.generateHexId()
-      const sandboxPath: string = downloadedRelPath
-      // Validate the downloaded file still exists and is a valid PDF before proceeding
-      let downloadValid: boolean = false
-      try {
-        if (fs.accessSync(sandboxPath)) {
-          const stat: fs.Stat = fs.statSync(sandboxPath)
-          if (stat.size > 100) {
-            downloadValid = true
-          } else {
-            hilog.warn(DOMAIN, TAG, `smartImport: downloaded file too small (${stat.size} bytes)`)
-          }
-        } else {
-          hilog.warn(DOMAIN, TAG, `smartImport: downloaded file missing at ${sandboxPath}`)
-        }
-      } catch (e) {
-        hilog.error(DOMAIN, TAG, `smartImport: download validation failed: ${(e as Error).message}`)
-      }
-
-      if (downloadValid) {
-        const attachment: Attachment | null = await StorageService.saveFileToHexStorage(
-          hexId, sandboxPath, StorageService.buildPdfFileName(article.title), articleId, context
-        )
-        if (attachment !== null) {
-          // Verify the saved file actually exists in Storage
-          const savedPath: string = StorageService.resolveAttachmentPath(attachment, context)
-          if (savedPath.length > 0) {
-            try {
-              const savedStat: fs.Stat = fs.statSync(savedPath)
-              if (savedStat.size > 100) {
-                try {
-                  await DBHelper.insertAttachment(attachment)
-                  // Update the article's filePath and hasPrimaryAttachment flag
-                  article.filePath = attachment.relativePath
-                  article.hasPrimaryAttachment = true
-                  await DBHelper.updateLiteratureItem(article)
-                  result.hexId = hexId
-                  result.status = 'imported_with_pdf'
-                  hilog.info(DOMAIN, TAG, `smartImport: PDF attached to article id=${articleId}, size=${savedStat.size}`)
-                } catch (e) {
-                  // A copied PDF without its attachment row is unreachable and would
-                  // silently grow application storage. Roll it back immediately.
-                  await StorageService.deleteAttachmentFiles(attachment, context)
-                  result.status = 'imported_no_pdf'
-                  hilog.error(DOMAIN, TAG, `smartImport: attachment DB insert failed: ${(e as Error).message}`)
-                }
-              } else {
-                hilog.warn(DOMAIN, TAG, `smartImport: saved PDF too small (${savedStat.size} bytes)`)
-                await StorageService.deleteAttachmentFiles(attachment, context)
-                result.status = 'imported_no_pdf'
-              }
-            } catch (e) {
-              hilog.error(DOMAIN, TAG, `smartImport: saved PDF verification failed: ${(e as Error).message}`)
-              await StorageService.deleteAttachmentFiles(attachment, context)
-              result.status = 'imported_no_pdf'
-            }
-          } else {
-            hilog.error(DOMAIN, TAG, `smartImport: could not resolve saved PDF path`)
-            await StorageService.deleteAttachmentFiles(attachment, context)
-            result.status = 'imported_no_pdf'
-          }
-        } else {
-          result.status = 'imported_no_pdf'
-          hilog.error(DOMAIN, TAG, `smartImport: failed to save attachment for id=${articleId}`)
-        }
+    try {
+      scope?.stage?.('saving')
+      SmartImportService.checkScope(scope, true)
+      const createWithPdf: boolean = urlOnly && !!downloadedRelPath && !isDuplicate
+      if (isDuplicate) {
+        article.id = existing!.id
+      } else if (!createWithPdf) {
+        article = await SmartImportService.insertImport(article, result)
       } else {
-        result.status = 'imported_no_pdf'
+        article.id = 0
       }
-      // The download is only a staging copy and must be removed regardless of
-      // whether publishing into authoritative storage succeeds.
-      try {
-        if (fs.accessSync(sandboxPath)) fs.unlinkSync(sandboxPath)
-      } catch (_e) {}
-    } else {
-      result.status = 'imported_no_pdf'
+      await SmartImportService.saveNativeDownload(downloadedRelPath, context, article, result,
+        missingPrimary, createWithPdf)
+      articleId = article.id
+    } finally {
+      SmartImportService.releaseNativeDownload(downloadedRelPath)
     }
-    if (!await StorageService.syncLibraryStructure(context)) {
+    if (urlOnly && downloadedRelPath && result.status === 'imported_no_pdf') {
+      result.status = 'error'
+      result.errorMessage = '未能保存已下载的 PDF，请重新下载'
+      result.fallbackPdfUrl = ''
+    }
+    if (result.status === 'error') {
+      result.stage = 'done'
+      return result
+    } else if (result.status === 'imported_no_pdf') {
+      await SmartImportService.checkFallbackOwner(article, result, missingPrimary, context)
+    }
+    scope?.stage?.('syncing')
+    if (!await SmartImportService.publishDownload(articleId, result.hexId, context, article.doi)) {
+      result.hexId = ''
       result.status = 'error'
       result.errorMessage = 'PDF 未能发布到所选本地文献目录，请检查目录权限'
     }
@@ -1387,24 +1920,46 @@ export class SmartImportService {
     return result
   }
 
-  static looksLikePdfUrl(url: string): boolean {
-    const lower: string = url.toLowerCase()
-    if (lower.indexOf('.pdf') >= 0) {
-      return true
+  static looksLikePdfUrl(url: string, allowAmbiguousFilename: boolean = false): boolean {
+    // Redirects and related-file hints in a query do not describe the page.
+    const lower: string = url.toLowerCase().split('#')[0]
+    const path: string = lower.split('?')[0]
+    // A file argument on a download endpoint identifies the resource.
+    // A return URL or a publisher page with a related file does not.
+    if (/\/download(?:\.[a-z0-9]+)?\/?$/.test(path) && lower.length > path.length) {
+      const fields: string[] = lower.substring(path.length + 1).split('&')
+      for (let i: number = 0; i < fields.length; i++) {
+        const eq: number = fields[i].indexOf('=')
+        if (eq <= 0) continue
+        try {
+          const key: string = decodeURIComponent(fields[i].substring(0, eq))
+          if (!/^(file|filename|path|name)$/i.test(key)) continue
+          const raw: string = fields[i].substring(eq + 1)
+          if (raw.includes('?')) continue
+          const value: string = decodeURIComponent(raw)
+          const delimiter: number = value.search(/[?#]/)
+          if (delimiter >= 0) {
+            const suffix: string = value.substring(delimiter)
+            // An encoded literal # may be followed by &, = or both.
+            // A nested query can use arbitrary parameter names, e.g. ?src=.
+            if (/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(value) || suffix.includes('/')) continue
+            // Without a directory component, e.g. paper%23src%3D2024.pdf,
+            // the field may be a literal filename. Only probe it after the
+            // page metadata lookup fails, and require a verified download.
+            if (/[?&#](?:file|filename|path|name|url|return|redirect|src|target|download|attachment)=/i.test(suffix) &&
+              (!allowAmbiguousFilename || value.includes('/'))) continue
+            if (!allowAmbiguousFilename && (/\?[^#]*=/.test(suffix) ||
+              (value.includes('/') && suffix.includes('=')))) continue
+          }
+          if (/^.+\.pdf$/i.test(value)) return true
+        } catch (_invalidEscape) {
+          // Other query fields may still contain a usable filename.
+        }
+      }
     }
-    if (lower.indexOf('stamp.jsp') >= 0) {
-      return true
-    }
-    if (lower.indexOf('arnumber=') >= 0 && lower.indexOf('stamp') >= 0) {
-      return true
-    }
-    if (lower.indexOf('/download/') >= 0 && lower.indexOf('.pdf') >= 0) {
-      return true
-    }
-    if (lower.indexOf('arxiv.org/pdf/') >= 0 || lower.indexOf('/pdf/') >= 0) {
-      return true
-    }
-    return false
+    return path.indexOf('.pdf') >= 0 || path.indexOf('stamp.jsp') >= 0 ||
+      (lower.indexOf('arnumber=') >= 0 && path.indexOf('stamp') >= 0) ||
+      path.indexOf('/pdf/') >= 0
   }
 
   static extractArnumber(url: string): string {
@@ -1432,42 +1987,52 @@ export class SmartImportService {
   }
 
   static async smartImportByDoi(doi: string, context: common.UIAbilityContext,
-    sourceArticleId: number = 0): Promise<SmartImportResult> {
+    sourceArticleId: number = 0, expectedDoi?: string, scope?: ImportScope): Promise<SmartImportResult> {
     const result: SmartImportResult = new SmartImportResult()
+    if (SmartImportService.isCompositeDoi(doi)) {
+      result.status = 'error'
+      result.errorMessage = '请每次只输入一个 DOI'
+      return result
+    }
+    doi = SmartImportService.normalizeDoi(doi)
     if (doi.length === 0) {
       result.status = 'error'
       result.errorMessage = 'DOI 不能为空'
       return result
     }
 
+    SmartImportService.checkScope(scope)
+    scope?.stage?.('matching')
     const existingByDoi: LiteratureItem | null = await DBHelper.queryLocalArticleByDoi(doi)
     let isDuplicate: boolean = false
     // The article to which the PDF should be attached.
     let targetArticle: LiteratureItem | null = null
+    let missingPrimary: Attachment | null = null
 
-    // When sourceArticleId > 0, that article takes priority regardless of DOI matching.
+    // Check both identities before returning a duplicate receipt, including
+    // targets which already have a PDF and need no metadata update.
     if (sourceArticleId > 0) {
-      const sourceArticle: LiteratureItem | null = await DBHelper.queryLocalArticleById(sourceArticleId)
-      if (sourceArticle !== null) {
-        targetArticle = sourceArticle
-        hilog.info(DOMAIN, TAG, `smartImportByDoi: sourceArticleId=${sourceArticleId} specified, using it as target`)
+      SmartImportService.checkScope(scope)
+      targetArticle = await DBHelper.queryActiveLiteratureItemById(sourceArticleId)
+      if (!targetArticle || (existingByDoi !== null && existingByDoi.id !== sourceArticleId) ||
+        (expectedDoi !== undefined && DBHelper.importDoi(targetArticle.doi) !== DBHelper.importDoi(expectedDoi)) ||
+        (targetArticle.doi.trim() && DBHelper.importDoi(targetArticle.doi) !== DBHelper.importDoi(doi))) {
+        throw new Error('Import target DOI changed')
       }
-    }
-
-    // If no sourceArticleId specified, fall back to DOI match
-    if (targetArticle === null && existingByDoi !== null) {
+    } else {
       targetArticle = existingByDoi
     }
 
     if (targetArticle !== null) {
       // Check if the target article already has a PDF that is actually reachable on disk.
+      SmartImportService.checkScope(scope)
       const targetAttach: Attachment | null = await DBHelper.queryPrimaryAttachment(targetArticle.id)
       let targetHasPdf: boolean = false
       if (targetAttach !== null) {
         const resolvedPath: string = StorageService.resolveAttachmentPath(targetAttach, context)
         if (resolvedPath.length > 0) {
           try {
-            if (fs.accessSync(resolvedPath) && fs.statSync(resolvedPath).size > 100) {
+            if (fs.accessSync(resolvedPath) && SmartImportService.hasCompletePdf(resolvedPath, targetAttach)) {
               targetHasPdf = true
             }
           } catch (_e) {
@@ -1475,10 +2040,12 @@ export class SmartImportService {
           }
         }
       }
-      if (!targetHasPdf && targetArticle.filePath.length > 0) {
-        const legacyPath: string = StorageService.resolveLegacyFilePath(targetArticle.filePath, context)
+      if (targetAttach === null && targetArticle.filePath.length > 0) {
+        const legacyPath: string = StorageService.resolveLegacyFilePath(targetArticle.filePath, context, '', false,
+          targetArticle.id)
         try {
-          if (legacyPath.length > 0 && fs.statSync(legacyPath).size > 100) {
+          if (legacyPath.length > 0 && !await ManualPdfImportService.isUnverifiedRecovery(targetArticle, legacyPath) &&
+            fs.statSync(legacyPath).size > 100) {
             targetHasPdf = true
           }
         } catch (_e) {
@@ -1486,30 +2053,23 @@ export class SmartImportService {
         }
       }
       if (targetHasPdf) {
+        SmartImportService.checkScope(scope, true)
         // Already has reachable PDF — treat as a true duplicate
         result.articleId = targetArticle.id
         result.article = targetArticle
         result.status = 'duplicate'
         result.hexId = targetAttach !== null ? targetAttach.id : ''
         result.stage = 'done'
-        if (!await StorageService.syncLibraryStructure(context)) {
+        scope?.stage?.('syncing')
+        if (!await SmartImportService.publishDownload(result.articleId, result.hexId, context, targetArticle.doi,
+          targetAttach === null ? targetArticle.filePath : '')) {
+          result.hexId = ''
           result.status = 'error'
           result.errorMessage = 'PDF 未能发布到所选本地文献目录，请检查目录权限'
         }
         return result
       }
-      // DB record exists but file is missing — clean up stale attachment row
-      if (targetAttach !== null) {
-        hilog.info(DOMAIN, TAG, `smartImportByDoi: removing stale attachment ${targetAttach.id} for article ${targetArticle.id}`)
-        await StorageService.deleteAttachmentFiles(targetAttach, context)
-        await DBHelper.deleteAttachment(targetAttach.id)
-      }
-      // Clear the stale filePath so the UI does not show a phantom PDF icon.
-      if (targetArticle.filePath.length > 0) {
-        targetArticle.filePath = ''
-        targetArticle.hasPrimaryAttachment = false
-        await DBHelper.updateLiteratureItem(targetArticle)
-      }
+      missingPrimary = targetAttach
       // No PDF yet — continue to fetch PDF and attach to target article
       isDuplicate = true
       result.articleId = targetArticle.id
@@ -1522,17 +2082,20 @@ export class SmartImportService {
 
     // For IEEE DOIs, try to get arnumber from CrossRef article-number field
     if (isIeeeDoi) {
+      SmartImportService.checkScope(scope)
       ieeeArnumber = await DoiService.fetchArticleNumberByDoi(doi)
       hilog.info(DOMAIN, TAG, `smartImportByDoi: IEEE DOI, article-number=${ieeeArnumber}`)
     }
 
     result.stage = 'fetching_metadata'
+    scope?.stage?.('metadata')
     let article: LiteratureItem = new LiteratureItem()
     let gotMetadata: boolean = false
 
     // Step 1: IEEE BibTeX API (priority for IEEE DOIs with known arnumber)
     if (!gotMetadata && isIeeeDoi && ieeeArnumber.length > 0) {
       hilog.info(DOMAIN, TAG, `smartImportByDoi: fetching metadata via IEEE BibTeX API for arnumber=${ieeeArnumber}`)
+      SmartImportService.checkScope(scope)
       const ieeeArticle: LiteratureItem | null = await IeeeService.fetchMetadataByArnumber(ieeeArnumber)
       if (ieeeArticle !== null) {
         article = ieeeArticle
@@ -1543,6 +2106,7 @@ export class SmartImportService {
 
     // Step 2: CrossRef + CSL-JSON
     if (!gotMetadata) {
+      SmartImportService.checkScope(scope)
       const fetched: LiteratureItem | null = await DoiService.fetchMetadataByDoiEnhanced(doi)
       if (fetched !== null) {
         article = fetched
@@ -1564,9 +2128,8 @@ export class SmartImportService {
       article.readStatus = targetArticle!.readStatus
       article.isStarred = targetArticle!.isStarred
       article.dateAdded = targetArticle!.dateAdded
-      article.filePath = targetArticle!.filePath
-      article.hasPrimaryAttachment = targetArticle!.hasPrimaryAttachment
-      await DBHelper.updateLiteratureItem(article)
+      SmartImportService.checkScope(scope, true)
+      article = await DBHelper.updateSmartImportMetadata(article, '', targetArticle!.doi)
       result.article = article
     } else {
       article.readStatus = ReadStatus.Unread
@@ -1574,12 +2137,14 @@ export class SmartImportService {
 
     // === PDF Acquisition ===
     result.stage = 'downloading_pdf'
+    scope?.stage?.('pdf')
     let pdfUrl: string = ''
     const publisherUrl: string = 'https://doi.org/' + doi
 
     // Strategy 1: IEEE stamp.jsp → extract real PDF URL (Zotero approach)
     if (isIeeeDoi && ieeeArnumber.length > 0) {
       hilog.info(DOMAIN, TAG, `smartImportByDoi: IEEE PDF acquisition via stamp.jsp for arnumber=${ieeeArnumber}`)
+      SmartImportService.checkScope(scope)
       const ieeePdfUrl: string = await IeeeService.fetchPdfUrl(ieeeArnumber)
       if (ieeePdfUrl.length > 0) {
         pdfUrl = ieeePdfUrl
@@ -1590,6 +2155,7 @@ export class SmartImportService {
     // Strategy 2: Publisher page for citation_pdf_url
     if (pdfUrl.length === 0) {
       hilog.info(DOMAIN, TAG, 'smartImportByDoi: trying publisher page for citation_pdf_url')
+      SmartImportService.checkScope(scope)
       const pubHtmlResult: HtmlMetaResult = await SmartImportService.fetchHtmlAndExtractMeta(publisherUrl)
       if (pubHtmlResult.pdfUrl.length > 0) {
         pdfUrl = pubHtmlResult.pdfUrl
@@ -1610,29 +2176,27 @@ export class SmartImportService {
 
     // Strategy 3: Unpaywall OA PDF
     if (pdfUrl.length === 0) {
+      SmartImportService.checkScope(scope)
       pdfUrl = await SmartImportService.fetchOaPdfUrl(doi)
       hilog.info(DOMAIN, TAG, `smartImportByDoi: Unpaywall PDF URL = ${pdfUrl.length > 0 ? pdfUrl : '(none)'}`)
     }
 
     // Download PDF
     let downloadedRelPath: string = ''
-    let cfBlocked: boolean = false
     if (pdfUrl.length > 0) {
       const referer: string = isIeeeDoi && ieeeArnumber.length > 0 ?
         'https://ieeexplore.ieee.org/document/' + ieeeArnumber : publisherUrl
-      downloadedRelPath = await SmartImportService.downloadPdf(pdfUrl, referer, context)
+      downloadedRelPath = await SmartImportService.downloadPdf(pdfUrl, referer, context, 0, scope)
+      if (!downloadedRelPath) SmartImportService.checkScope(scope)
       // Detect CF 403 block — trigger WebView fetch fallback
-      if (downloadedRelPath.length === 0 && SmartImportService.isCfProtectedSite(pdfUrl)) {
-        cfBlocked = true
+      if (!downloadedRelPath && SmartImportService.canRetryPdf(scope) && SmartImportService.isCfProtectedSite(pdfUrl)) {
         hilog.info(DOMAIN, TAG, `smartImportByDoi: native HTTP download failed for CF site, triggering WebView fetch fallback for ${pdfUrl}`)
-        AppStorage.setOrCreate<string>('fetchPdfUrl', pdfUrl)
-        const hexId: string = await StorageService.generateHexId()
-        AppStorage.setOrCreate<string>('fetchPdfHexId', hexId)
+        result.fallbackPdfUrl = pdfUrl
       }
     }
 
     // Proxy retry
-    if (downloadedRelPath.length === 0 && pdfUrl.length > 0) {
+    if (!downloadedRelPath && pdfUrl.length > 0 && SmartImportService.canRetryPdf(scope)) {
       const proxyPrefix: string = PreferencesUtil.getProxyPrefix()
       if (proxyPrefix.length > 0) {
         const proxyPdfUrl: string = SmartImportService.rewriteWithProxy(pdfUrl)
@@ -1640,113 +2204,49 @@ export class SmartImportService {
           hilog.info(DOMAIN, TAG, `smartImportByDoi: retrying PDF via proxy: ${proxyPdfUrl}`)
           const referer: string = isIeeeDoi && ieeeArnumber.length > 0 ?
             'https://ieeexplore.ieee.org/document/' + ieeeArnumber : publisherUrl
-          downloadedRelPath = await SmartImportService.downloadPdf(proxyPdfUrl, referer, context)
+          downloadedRelPath = await SmartImportService.downloadPdf(proxyPdfUrl, referer, context, 0, scope)
         }
       }
     }
 
     // Unpaywall OA PDF download fallback (when all URL-based attempts failed but DOI exists)
-    if (downloadedRelPath.length === 0 && doi.length > 0 && pdfUrl.length === 0) {
+    if (!downloadedRelPath && doi.length > 0 && !pdfUrl && SmartImportService.canRetryPdf(scope)) {
+      SmartImportService.checkScope(scope)
       const oaPdfUrl: string = await SmartImportService.fetchOaPdfUrl(doi)
       if (oaPdfUrl.length > 0) {
         hilog.info(DOMAIN, TAG, `smartImportByDoi: downloading OA PDF from Unpaywall: ${oaPdfUrl}`)
         const oaReferer: string = 'https://doi.org/' + doi
-        downloadedRelPath = await SmartImportService.downloadPdf(oaPdfUrl, oaReferer, context)
+        downloadedRelPath = await SmartImportService.downloadPdf(oaPdfUrl, oaReferer, context, 0, scope)
         if (downloadedRelPath.length > 0) {
           pdfUrl = oaPdfUrl
         }
       }
     }
 
-    // Insert LiteratureItem (only for new articles; duplicates already have their id set)
+    if (!downloadedRelPath) result.pdfError = scope?.pdfError ?? ''
     let articleId: number = 0
-    if (isDuplicate) {
-      articleId = targetArticle!.id
-    } else {
-      articleId = await DBHelper.insertLiteratureItem(article)
-      result.articleId = articleId
-      result.createdNewItem = articleId > 0
-      result.article = article
-    }
-    article.id = articleId
-
-    // If PDF was downloaded, create Attachment in Storage/HEXID/
-    if (downloadedRelPath.length > 0) {
-      const hexId: string = await StorageService.generateHexId()
-      const sandboxPath: string = downloadedRelPath
-      // Validate the downloaded file still exists and is a valid PDF before proceeding
-      let downloadValid: boolean = false
-      try {
-        if (fs.accessSync(sandboxPath)) {
-          const stat: fs.Stat = fs.statSync(sandboxPath)
-          if (stat.size > 100) {
-            downloadValid = true
-          } else {
-            hilog.warn(DOMAIN, TAG, `smartImportByDoi: downloaded file too small (${stat.size} bytes)`)
-          }
-        } else {
-          hilog.warn(DOMAIN, TAG, `smartImportByDoi: downloaded file missing at ${sandboxPath}`)
-        }
-      } catch (e) {
-        hilog.error(DOMAIN, TAG, `smartImportByDoi: download validation failed: ${(e as Error).message}`)
-      }
-
-      if (downloadValid) {
-        const attachment: Attachment | null = await StorageService.saveFileToHexStorage(
-          hexId, sandboxPath, StorageService.buildPdfFileName(article.title), articleId, context
-        )
-        if (attachment !== null) {
-          // Verify the saved file actually exists in Storage
-          const savedPath: string = StorageService.resolveAttachmentPath(attachment, context)
-          if (savedPath.length > 0) {
-            try {
-              const savedStat: fs.Stat = fs.statSync(savedPath)
-              if (savedStat.size > 100) {
-                try {
-                  await DBHelper.insertAttachment(attachment)
-                  // Update the article's filePath and hasPrimaryAttachment flag
-                  article.filePath = attachment.relativePath
-                  article.hasPrimaryAttachment = true
-                  await DBHelper.updateLiteratureItem(article)
-                  result.hexId = hexId
-                  result.status = 'imported_with_pdf'
-                  hilog.info(DOMAIN, TAG, `smartImportByDoi: PDF attached to article id=${articleId}, size=${savedStat.size}`)
-                } catch (e) {
-                  await StorageService.deleteAttachmentFiles(attachment, context)
-                  result.status = 'imported_no_pdf'
-                  hilog.error(DOMAIN, TAG, `smartImportByDoi: attachment DB insert failed: ${(e as Error).message}`)
-                }
-              } else {
-                hilog.warn(DOMAIN, TAG, `smartImportByDoi: saved PDF too small (${savedStat.size} bytes)`)
-                await StorageService.deleteAttachmentFiles(attachment, context)
-                result.status = 'imported_no_pdf'
-              }
-            } catch (e) {
-              hilog.error(DOMAIN, TAG, `smartImportByDoi: saved PDF verification failed: ${(e as Error).message}`)
-              await StorageService.deleteAttachmentFiles(attachment, context)
-              result.status = 'imported_no_pdf'
-            }
-          } else {
-            hilog.error(DOMAIN, TAG, `smartImportByDoi: could not resolve saved PDF path`)
-            await StorageService.deleteAttachmentFiles(attachment, context)
-            result.status = 'imported_no_pdf'
-          }
-        } else {
-          result.status = 'imported_no_pdf'
-          hilog.error(DOMAIN, TAG, `smartImportByDoi: failed to save attachment for id=${articleId}`)
-        }
+    try {
+      scope?.stage?.('saving')
+      SmartImportService.checkScope(scope, true)
+      if (isDuplicate) {
+        article.id = targetArticle!.id
       } else {
-        result.status = 'imported_no_pdf'
+        article = await SmartImportService.insertImport(article, result)
       }
-      // The download is only a staging copy and must be removed regardless of
-      // whether publishing into authoritative storage succeeds.
-      try {
-        if (fs.accessSync(sandboxPath)) fs.unlinkSync(sandboxPath)
-      } catch (_e) {}
-    } else {
-      result.status = 'imported_no_pdf'
+      articleId = article.id
+      await SmartImportService.saveNativeDownload(downloadedRelPath, context, article, result, missingPrimary)
+    } finally {
+      SmartImportService.releaseNativeDownload(downloadedRelPath)
     }
-    if (!await StorageService.syncLibraryStructure(context)) {
+    if (result.status === 'error') {
+      result.stage = 'done'
+      return result
+    } else if (result.status === 'imported_no_pdf') {
+      await SmartImportService.checkFallbackOwner(article, result, missingPrimary, context)
+    }
+    scope?.stage?.('syncing')
+    if (!await SmartImportService.publishDownload(articleId, result.hexId, context, article.doi)) {
+      result.hexId = ''
       result.status = 'error'
       result.errorMessage = 'PDF 未能发布到所选本地文献目录，请检查目录权限'
     }
@@ -1754,6 +2254,51 @@ export class SmartImportService {
 
     hilog.info(DOMAIN, TAG, `smartImportByDoi: id=${articleId}, status=${result.status}, doi=${doi}`)
     return result
+  }
+
+  private static canRetryPdf(scope?: ImportScope): boolean {
+    return !scope?.cancelled && scope?.pdfError !== 'size' && scope?.pdfError !== 'write'
+  }
+
+  // Only paths returned by downloadPdf are owned here. Existing attachments
+  // and the newly published file have separate lifetimes in StorageService.
+  private static releaseNativeDownload(path: string): void {
+    if (!path) return
+    try {
+      if (fs.accessSync(path)) fs.unlinkSync(path)
+    } catch (_) {
+      hilog.warn(DOMAIN, TAG, 'Unable to remove the temporary PDF download')
+    }
+  }
+
+  private static async saveNativeDownload(path: string, context: common.UIAbilityContext,
+    article: LiteratureItem, result: SmartImportResult, previous: Attachment | null,
+    createOwner: boolean = false): Promise<void> {
+    result.status = 'imported_no_pdf'
+    if (!path) return
+    const hexId = await StorageService.generateHexId()
+    try {
+      if (!fs.accessSync(path) || fs.statSync(path).size <= 100) {
+        hilog.warn(DOMAIN, TAG, 'Temporary PDF is missing or incomplete')
+        return
+      }
+    } catch (_) {
+      hilog.warn(DOMAIN, TAG, 'Unable to check the temporary PDF')
+      return
+    }
+    const attachment = await StorageService.saveFileToHexStorage(
+      hexId, path, StorageService.buildPdfFileName(article.title), article.id, context)
+    if (attachment === null) {
+      hilog.error(DOMAIN, TAG, 'Unable to save the downloaded attachment')
+      return
+    }
+    const warning = await SmartImportService.registerDownload(
+      attachment, previous, context, article, result, createOwner)
+    if (warning) {
+      result.status = 'error'
+      result.errorMessage = warning
+      result.fallbackPdfUrl = ''
+    }
   }
 
   static async fetchOaPdfUrl(doi: string): Promise<string> {
@@ -1810,11 +2355,16 @@ export class SmartImportService {
     })
   }
 
+  // Two concurrent imports can begin in the same millisecond. Each attempt owns its temporary file.
+  private static downloadSequence: number = 0
+
   static async downloadPdf(
     pdfUrl: string,
     referer: string,
     context: common.UIAbilityContext,
-    redirectDepth: number = 0
+    redirectDepth: number = 0,
+    scope?: ImportScope,
+    browserAlternative: boolean = false
   ): Promise<string> {
     if (pdfUrl.length === 0) {
       return ''
@@ -1829,60 +2379,169 @@ export class SmartImportService {
     const validator: PdfValidator = new PdfValidator()
     const maxRetries: number = 3
     let currentTimeout: number = 60000
+    // The HTTP client's readTimeout caps the whole transfer, including
+    // healthy downloads. Keep the idle deadline with the transport because
+    // metadata can already have been saved when the dialog is dismissed.
+    const monitored: boolean = !!scope?.current && !!scope.stage && !!scope.clearDeadline
     let lastError: string = ''
 
     for (let attempt: number = 1; attempt <= maxRetries; attempt++) {
+      if (scope && !scope.committed && (scope.cancelled || (scope.current && !scope.current()))) return ''
       const timestamp: number = Date.now()
-      const safeName: string = timestamp.toString() + '_paper.pdf'
+      const safeName: string = `${timestamp}_${++SmartImportService.downloadSequence}_paper.pdf`
       const destPath: string = docDir + '/' + safeName
 
       const httpRequest: http.HttpRequest = http.createHttp()
+      let stopped = false
+      let interrupt: (code: number) => void = (): void => {}
+      const interrupted = new Promise<number>((resolve: (code: number) => void): void => {
+        interrupt = resolve
+      })
+      // The native client need not deliver a completion callback after destroy().
+      const stop = (code: number): void => {
+        if (stopped) return
+        stopped = true
+        interrupt(code)
+        try { httpRequest.destroy() } catch (_) {}
+      }
+      const cancel = (): void => stop(-2)
+      if (scope) scope.stop = cancel
       let outputFile: fs.File | null = null
       let receivedBytes: number = 0
-      let streamError: string = ''
+      let expectedBytes: number = 0
+      let prefix: string = ''
       let keepDownloadedFile: boolean = false
+      let firstByteTimer: number = -1
+      let idleTimer: number = -1
+      let lastData: number = Date.now()
+      const checkIdle = (): void => {
+        if (stopped || !scope) return
+        const remaining = 90000 - (Date.now() - lastData)
+        if (remaining > 0) {
+          idleTimer = setTimeout(checkIdle, remaining)
+          return
+        }
+        scope.pdfTimedOut = true
+        scope.pdfError = 'timeout'
+        stop(-3)
+      }
+      let lastReport: number = 0
       try {
+        if (monitored && scope) {
+          scope.pdfBytes = 0
+          scope.pdfTotal = 0
+          scope.pdfHeader = undefined
+          scope.pdfTimedOut = false
+          scope.pdfError = ''
+          scope.stage?.('pdf')
+          idleTimer = setTimeout(checkIdle, 90000)
+        }
         const headers: Record<string, string> = {
           'User-Agent': USER_AGENT,
           'Referer': referer,
           'Accept': 'application/pdf,application/octet-stream,*/*',
           'Accept-Encoding': 'identity'
         }
-        const cookies: string = await CookieManager.getSystemCookiesForUrl(pdfUrl)
+        const cookies: string = await Promise.race([CookieManager.getSystemCookiesForUrl(pdfUrl),
+          interrupted.then((): string => '')])
+        if (stopped || scope?.cancelled || (scope?.current && !scope.committed && !scope.current())) return ''
         if (cookies.length > 0) {
           headers['Cookie'] = cookies
         }
         hilog.info(DOMAIN, TAG, `downloadPdf: attempt ${attempt}/${maxRetries}, url=${pdfUrl}`)
         outputFile = fs.openSync(
           destPath, fs.OpenMode.READ_WRITE | fs.OpenMode.CREATE | fs.OpenMode.TRUNC)
+        if (monitored && scope) {
+          httpRequest.on('dataReceiveProgress', (info: http.DataReceiveProgressInfo): void => {
+            if (!outputFile || stopped || scope.cancelled) return
+            if (Number.isSafeInteger(info.totalSize) && info.totalSize > 0) {
+              expectedBytes = info.totalSize
+              scope.pdfTotal = expectedBytes
+            }
+          })
+        }
         httpRequest.on('dataReceive', (chunk: ArrayBuffer): void => {
-          if (streamError.length > 0) return
+          if (stopped || !outputFile || scope?.cancelled || chunk.byteLength === 0) return
+          if (firstByteTimer !== -1) {
+            clearTimeout(firstByteTimer)
+            firstByteTimer = -1
+          }
           receivedBytes += chunk.byteLength
           if (receivedBytes > MAX_PDF_DOWNLOAD_BYTES) {
-            streamError = 'PDF exceeds the 256 MB download limit'
+            hilog.warn(DOMAIN, TAG, 'PDF exceeds the 256 MB download limit')
+            if (scope) scope.pdfError = 'size'
+            stop(-4)
             return
           }
           try {
-            if (outputFile !== null) fs.writeSync(outputFile.fd, chunk)
-          } catch (writeError) {
-            streamError = `PDF stream write failed: ${(writeError as Error).message}`
+            const written = fs.writeSync(outputFile.fd, chunk)
+            if (monitored && written !== chunk.byteLength) {
+              hilog.warn(DOMAIN, TAG, 'Incomplete PDF write')
+              if (scope) scope.pdfError = 'write'
+              stop(-4)
+              return
+            }
+          } catch (_) {
+            hilog.warn(DOMAIN, TAG, 'PDF stream write failed')
+            if (scope) scope.pdfError = 'write'
+            stop(-4)
+            return
+          }
+          if (monitored && scope) {
+            lastData = Date.now()
+            if (prefix.length < 5) {
+              const bytes = new Uint8Array(chunk)
+              for (let i = 0; i < bytes.length && prefix.length < 5; i++) prefix += String.fromCharCode(bytes[i])
+              if (prefix.length === 5) scope.pdfHeader = prefix === '%PDF-'
+            }
+            // The validator requires %PDF- at byte zero. The resolver needs
+            // at most the first 50 kB of an HTML landing page.
+            if (scope.pdfHeader === false && receivedBytes >= 50000) {
+              scope.pdfError = 'format'
+              stop(-5)
+              return
+            }
+            if (!lastReport || lastData - lastReport >= 1000) {
+              if (!scope.committed && scope.current && !scope.current()) {
+                cancel()
+                return
+              }
+              lastReport = lastData
+              scope.pdfBytes = receivedBytes
+              scope.stage?.('pdf')
+            }
           }
         })
-        const responseCode: number = await httpRequest.requestInStream(pdfUrl, {
+        const transfer = httpRequest.requestInStream(pdfUrl, {
           method: http.RequestMethod.GET,
           header: headers,
           connectTimeout: 30000,
-          readTimeout: currentTimeout
+          readTimeout: monitored ? 0 : currentTimeout
         })
+        if (browserAlternative && !receivedBytes) firstByteTimer = setTimeout((): void => stop(-1), 12000)
+        const responseCode = await Promise.race([transfer, interrupted])
+        if (firstByteTimer !== -1) clearTimeout(firstByteTimer)
+        if (idleTimer !== -1) clearTimeout(idleTimer)
+        if (responseCode === -1) {
+          hilog.info(DOMAIN, TAG, 'No PDF bytes yet, continuing with alternate sources')
+          scope?.stage?.('alternate')
+          return ''
+        }
         if (outputFile !== null) {
           fs.closeSync(outputFile.fd)
           outputFile = null
         }
-        if (streamError.length > 0) {
-          lastError = streamError
-          await SmartImportService.sleepBeforeRetry(attempt)
-          continue
+        if (scope?.cancelled) return ''
+        if (responseCode === -5) {
+          const preview = SmartImportService.readFilePrefix(destPath, 50000)
+          const nextUrl = PdfValidator.extractRealPdfUrlFromHtml(preview, pdfUrl)
+          if (nextUrl && nextUrl !== pdfUrl) {
+            return await SmartImportService.downloadPdf(nextUrl, referer, context, redirectDepth + 1, scope,
+              browserAlternative)
+          }
+          return ''
         }
+        if (stopped) return ''
         if (responseCode !== 200) {
           lastError = `HTTP ${responseCode}` +
             (responseCode === 403 ? ' (possible CF block)' : '')
@@ -1901,8 +2560,21 @@ export class SmartImportService {
           continue
         }
 
+        if (monitored && scope) {
+          scope.pdfBytes = receivedBytes
+          scope.stage?.('validating')
+        }
         const result: PdfValidationResult = validator.validateFile(destPath)
+        if ((expectedBytes > 0 && expectedBytes !== receivedBytes) ||
+          (result.details && result.details.size !== receivedBytes)) {
+          if (scope) scope.pdfError = 'incomplete'
+          hilog.warn(DOMAIN, TAG, 'downloadPdf: incomplete PDF transfer or disk write')
+          return ''
+        }
         if (result.valid) {
+          // Leave the temporary file with the finally block when its tab
+          // changed while the stream was completing.
+          if (scope && !scope.committed && (scope.cancelled || (scope.current && !scope.current()))) return ''
           keepDownloadedFile = true
           hilog.info(DOMAIN, TAG, `downloadPdf: streamed ${receivedBytes} bytes to ${destPath}`)
           return destPath
@@ -1913,7 +2585,7 @@ export class SmartImportService {
         await SmartImportService.sleepBeforeRetry(attempt)
         hilog.warn(DOMAIN, TAG, `  size=${result.details.size}, isHtml=${result.details.isHtml}, ` +
           `isGzipped=${result.details.isGzipped}, hasEof=${result.details.hasEof}, hasXref=${result.details.hasXref}`)
-        hilog.warn(DOMAIN, TAG, `  header: ${result.details.headerPreview.substring(0, 50)}`)
+        if (scope) scope.pdfError = result.details.headerPreview.startsWith('%PDF-') ? 'incomplete' : 'format'
 
         // HTML response: ScienceDirect anti-bot/redirect page — try extracting real PDF URL
         if (result.details.isHtml) {
@@ -1924,7 +2596,8 @@ export class SmartImportService {
             hilog.info(DOMAIN, TAG, `downloadPdf: found real PDF URL in HTML: ${realPdfUrl}`)
             // Retry with the real URL (recursive call, but only once to avoid infinite loop)
             if (attempt <= 1) {
-              return await SmartImportService.downloadPdf(realPdfUrl, referer, context, redirectDepth + 1)
+              return await SmartImportService.downloadPdf(realPdfUrl, referer, context, redirectDepth + 1, scope,
+                browserAlternative)
             }
           }
           lastError = result.error
@@ -1942,6 +2615,8 @@ export class SmartImportService {
         lastError = (e as Error).message
         hilog.error(DOMAIN, TAG, `downloadPdf attempt ${attempt} failed: ${lastError}`)
       } finally {
+        if (firstByteTimer !== -1) clearTimeout(firstByteTimer)
+        if (idleTimer !== -1) clearTimeout(idleTimer)
         if (outputFile !== null) {
           try {
             fs.closeSync(outputFile.fd)
@@ -1949,7 +2624,8 @@ export class SmartImportService {
           }
           outputFile = null
         }
-        httpRequest.destroy()
+        if (scope && scope.stop === cancel) scope.stop = undefined
+        cancel()
         if (!keepDownloadedFile) {
           try {
             if (fs.accessSync(destPath)) fs.unlinkSync(destPath)

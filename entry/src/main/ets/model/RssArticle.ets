@@ -12,8 +12,13 @@ export class RssArticle {
   link: string = ''
   pdfLink: string = ''
   guid: string = ''
+  // Only parser-derived RDF identifiers can replace a legacy fingerprint.
+  guidFromRdf: boolean = false
   contentFingerprint: string = ''
   isRead: boolean = false
+  isFavorite: boolean = false
+  inLibrary: boolean = false
+  feedTitle: string = ''
   dateAdded: number = 0
 
   static of(feedId: number, title: string, author: string, publishDate: string, link: string, guid: string): RssArticle {
@@ -41,8 +46,12 @@ export class RssArticle {
     copy.link = this.link
     copy.pdfLink = this.pdfLink
     copy.guid = this.guid
+    copy.guidFromRdf = this.guidFromRdf
     copy.contentFingerprint = this.contentFingerprint
     copy.isRead = this.isRead
+    copy.isFavorite = this.isFavorite
+    copy.inLibrary = this.inLibrary
+    copy.feedTitle = this.feedTitle
     copy.dateAdded = this.dateAdded
     return copy
   }

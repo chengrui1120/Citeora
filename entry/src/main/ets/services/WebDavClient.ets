@@ -7,7 +7,7 @@ const TAG: string = 'WebDavClient'
 const DOMAIN: number = 0xA000
 /** Identifies the app to WebDAV edges: Jianguoyun's CDN (Wangsu) rejects
  * anonymous-UA clients on large transfers. Keep in step with versionName. */
-const USER_AGENT: string = 'Citeora/2.4.19'
+const USER_AGENT: string = 'Citeora/2.5.1'
 
 export class WebDavResponse {
   status: number = 0
@@ -15,6 +15,20 @@ export class WebDavResponse {
   bodyText: string = ''
   body: ArrayBuffer = new ArrayBuffer(0)
   errorMessage: string = ''
+  /** Populated locally only when a legacy multipart archive was read. */
+  legacyIndexText: string = ''
+  legacyIndexTag: string = ''
+  legacyPartDigests: string[] = []
+  /** Number of verified parts in the forward and reverse publication passes. */
+  legacyVerifiedParts: number = 0
+  /** Canonical item whose historical address is being resumed. */
+  legacyOwner: string = ''
+  legacyPartTags: string[] = []
+  legacyPublicationIf: string = ''
+  legacyPublicationReserve: number = 0
+  /** Huawei committed the new target but still needs to retire its predecessor. */
+  retirementPending: boolean = false
+  budgetPaused: boolean = false
   /** Response headers (lower-cased names) captured for Range downloads. */
   headers: Record<string, string> = {}
 }
@@ -22,11 +36,17 @@ export class WebDavResponse {
 export class WebDavEntry {
   name: string = ''
   isCollection: boolean = false
+  etag: string = ''
 }
 
 export class WebDavListResult {
   status: number = 0
   ok: boolean = false
+  targetStatus: number = 0
+  // A 207 can contain usable entries alongside individual failures.
+  // Callers deciding that a child is absent need the latter as well.
+  partial: boolean = false
+  backoffStatus: number = 0
   entries: Array<WebDavEntry> = []
   errorMessage: string = ''
 }
@@ -74,12 +94,12 @@ export class WebDavClient implements CloudStorageClient {
   }
 
   /** True when the local 30-minute budget is (almost) used up. */
-  static budgetExhausted(): boolean {
-    const now: number = Date.now()
-    if (now - WebDavClient.requestWindowStart > WebDavClient.REQUEST_WINDOW_MS) {
-      return false
-    }
-    return WebDavClient.requestCount >= WebDavClient.REQUEST_BUDGET
+  static budgetExhausted(reserve: number = 0): boolean {
+    return WebDavClient.windowUsage() + reserve >= WebDavClient.REQUEST_BUDGET
+  }
+
+  static windowUsage(): number {
+    return Date.now() - WebDavClient.requestWindowStart > WebDavClient.REQUEST_WINDOW_MS ? 0 : WebDavClient.requestCount
   }
 
   constructor(server: string, user: string, password: string) {
@@ -119,8 +139,12 @@ export class WebDavClient implements CloudStorageClient {
   private async request(method: http.RequestMethod, path: string,
     expectDataType: http.HttpDataType, body?: ArrayBuffer,
     timeoutMs: number = 30000): Promise<WebDavResponse> {
-    WebDavClient.noteRequest()
     const out: WebDavResponse = new WebDavResponse()
+    if (WebDavClient.budgetExhausted()) {
+      out.budgetPaused = true
+      return out
+    }
+    WebDavClient.noteRequest()
     const client: http.HttpRequest = http.createHttp()
     try {
       const header: Record<string, string> = {
@@ -189,17 +213,22 @@ export class WebDavClient implements CloudStorageClient {
    * edges and friendlier to flaky links than one huge response.
    */
   async getBufferRange(path: string, start: number, end: number,
-    timeoutMs: number = 60000): Promise<WebDavResponse> {
+    timeoutMs: number = 60000, etag: string = ''): Promise<WebDavResponse> {
+    const headers: Record<string, string> = { 'Range': `bytes=${start}-${end}` }
+    if (etag.length > 0) headers['If-Match'] = etag
     return this.requestWithExtraHeader(http.RequestMethod.GET, path,
-      http.HttpDataType.ARRAY_BUFFER, undefined, timeoutMs,
-      { 'Range': `bytes=${start}-${end}` })
+      http.HttpDataType.ARRAY_BUFFER, undefined, timeoutMs, headers)
   }
 
   private async requestWithExtraHeader(method: http.RequestMethod, path: string,
     expectDataType: http.HttpDataType, body: ArrayBuffer | undefined,
     timeoutMs: number, extra: Record<string, string>): Promise<WebDavResponse> {
-    WebDavClient.noteRequest()
     const out: WebDavResponse = new WebDavResponse()
+    if (WebDavClient.budgetExhausted()) {
+      out.budgetPaused = true
+      return out
+    }
+    WebDavClient.noteRequest()
     const client: http.HttpRequest = http.createHttp()
     try {
       const header: Record<string, string> = {
@@ -259,14 +288,45 @@ export class WebDavClient implements CloudStorageClient {
     return out
   }
 
-  /** PUT with an optimistic-concurrency precondition. A stale ETag gets
-   * HTTP 412 so the caller can re-pull and merge before retrying. */
-  async putBufferIfMatch(path: string, data: ArrayBuffer, etag: string): Promise<WebDavResponse> {
-    if (etag.length === 0) {
-      return this.putBuffer(path, data)
+  /** Only a single strong entity tag can guard a write to an existing archive. */
+  static isStrongEtag(etag: string): boolean {
+    return /^"[^"\x00-\x20\x7f]*"$/.test(etag)
+  }
+
+  /** Require a server that enforces tagged conditions on other resources.
+   * A compliant server must reject the contradictory condition on the index
+   * probe. A plain HTTP endpoint can silently ignore WebDAV's If header.
+   * Null indicates the list can be retried with fewer conditions. */
+  async taggedPartCondition(remote: string, tags: Map<number, string>): Promise<string | null> {
+    let condition: string = ''
+    let probe: string = ''
+    for (const index of Array.from(tags.keys())) {
+      const tag: string = tags.get(index) ?? ''
+      const url: string = this.buildUrl(remote + '.p' + index.toString())
+      if (!WebDavClient.isStrongEtag(tag) || /[\[\]]/.test(tag) || /[<>\s]/.test(url)) return ''
+      if (!probe) probe = '<' + url + '> ([' + tag + '] Not [' + tag + '])'
+      condition += (condition ? ' ' : '') + '<' + url + '> ([' + tag + '])'
+      if (condition.length > 8192) return null
     }
+    if (!probe) return ''
+    const response: WebDavResponse = await this.requestWithExtraHeader(http.RequestMethod.HEAD,
+      remote + '.idx', http.HttpDataType.STRING, undefined, 30000, { 'If': probe })
+    if (response.status === 503 || response.status === 409) throw new Error('HTTP ' + response.status.toString())
+    return response.status === 412 ? condition : ''
+  }
+
+  /** Empty etag means create only. Neither branch can overwrite a newer version. */
+  async putBufferIfMatch(path: string, data: ArrayBuffer, etag: string,
+    conditions: string = ''): Promise<WebDavResponse> {
+    if (etag && !WebDavClient.isStrongEtag(etag)) {
+      throw new Error('WebDAV 未提供有效的强 ETag，已暂停上传以防覆盖云端修改')
+    }
+    const headers: Record<string, string> = {}
+    if (etag) headers['If-Match'] = etag
+    else headers['If-None-Match'] = '*'
+    if (conditions) headers['If'] = conditions
     return this.requestWithExtraHeader(http.RequestMethod.PUT, path,
-      http.HttpDataType.ARRAY_BUFFER, data, 600000, { 'If-Match': etag })
+      http.HttpDataType.ARRAY_BUFFER, data, 600000, headers)
   }
 
   /** Small text resources (the sync manifest). Returns null on HTTP 404. */
@@ -295,9 +355,11 @@ export class WebDavClient implements CloudStorageClient {
   }
 
   /** Existence probe without downloading the body. Returns null on 404. */
-  async head(path: string): Promise<WebDavResponse | null> {
-    const response: WebDavResponse = await this.request(http.RequestMethod.HEAD, path,
-      http.HttpDataType.STRING, undefined, 30000)
+  async head(path: string, conditions: string = ''): Promise<WebDavResponse | null> {
+    const response: WebDavResponse = conditions ?
+      await this.requestWithExtraHeader(http.RequestMethod.HEAD, path,
+        http.HttpDataType.STRING, undefined, 30000, { 'If': conditions }) :
+      await this.request(http.RequestMethod.HEAD, path, http.HttpDataType.STRING, undefined, 30000)
     if (response.status === 404) {
       return null
     }
@@ -311,22 +373,207 @@ export class WebDavClient implements CloudStorageClient {
       http.HttpDataType.STRING, undefined, 60000)
   }
 
+  async deleteFileIfMatch(path: string, etag: string, conditions: string = ''): Promise<WebDavResponse> {
+    if (!WebDavClient.isStrongEtag(etag)) throw new Error('Missing mirror revision')
+    const headers: Record<string, string> = { 'If-Match': etag }
+    if (conditions) headers['If'] = conditions
+    return this.requestWithExtraHeader(http.RequestMethod.DELETE, path,
+      http.HttpDataType.STRING, undefined, 60000, headers)
+  }
+
   async putText(path: string, text: string): Promise<WebDavResponse> {
     return this.request(http.RequestMethod.PUT, path,
       http.HttpDataType.ARRAY_BUFFER,
       new util.TextEncoder().encodeInto(text).buffer as ArrayBuffer, 60000)
   }
 
+  // Square brackets are legal ETag bytes but can be ambiguous in DAV
+  // If syntax. For a read-only recheck we can use consecutive HEADs.
+  // Writes must still require the stronger, representable condition.
+  companionReadCondition(path: string, etag: string): string {
+    if (WebDavClient.isStrongEtag(etag) && /[\[\]]/.test(etag)) return ''
+    return this.taggedFileCondition(path, etag)
+  }
+
+  /** Bind a mirror write to the exact companion revision on the same server. */
+  taggedFileCondition(path: string, etag: string): string {
+    const url: string = this.buildUrl(path)
+    if (!WebDavClient.isStrongEtag(etag) || /[\[\]]/.test(etag) || /[<>\s]/.test(url)) {
+      throw new Error('Unverified WebDAV mirror companion revision')
+    }
+    return '<' + url + '> ([' + etag + '])'
+  }
+
+  // RFC 4918 §10.4 encloses a quoted entity-tag in square brackets.
+  // Some parsers stop at the first closing bracket inside the quotes.
+  // Only retirement probes this syntax, using HEAD in both directions
+  // before submitting the positive condition on the actual DELETE.
+  retirementCondition(path: string, etag: string, contradictory: boolean = false): string {
+    const url: string = this.buildUrl(path)
+    if (!WebDavClient.isStrongEtag(etag) || /[<>()\\]/.test(etag) || /[<>\s]/.test(url)) {
+      throw new Error('Unverified WebDAV mirror retirement revision')
+    }
+    const token: string = '[' + etag + ']'
+    return '<' + url + '> (' + token + (contradictory ? ' Not ' + token : '') + ')'
+  }
+
+  async putTextIfMatch(path: string, text: string, etag: string, conditions: string = ''): Promise<WebDavResponse> {
+    return this.putBufferIfMatch(path, new util.TextEncoder().encodeInto(text).buffer as ArrayBuffer, etag, conditions)
+  }
+
   private decodeXmlText(text: string): string {
-    return text.replace(new RegExp('&amp;', 'g'), '&')
-      .replace(new RegExp('&lt;', 'g'), '<')
-      .replace(new RegExp('&gt;', 'g'), '>')
-      .replace(new RegExp('&quot;', 'g'), '"')
-      .replace(new RegExp('&#39;', 'g'), "'")
+    return text.replace(/&(amp|lt|gt|quot|apos|#\d+|#x[\da-fA-F]+);/g, (entity: string, name: string): string => {
+      if (name === 'amp') return '&'
+      if (name === 'lt') return '<'
+      if (name === 'gt') return '>'
+      if (name === 'quot') return '"'
+      if (name === 'apos') return "'"
+      const code: number = name.startsWith('#x') ? parseInt(name.substring(2), 16) : parseInt(name.substring(1), 10)
+      return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : entity
+    })
+  }
+
+  // Return "/" for the requested resource, a decoded direct child name
+  // for a listing, and "" for resources outside the requested collection.
+  private collectionMember(url: string, href: string, allowRelative: boolean): string {
+    const origin: RegExp = /^https?:\/\/[^/?#]+/i
+    const normalizeHost = (value: string): string => {
+      const host: string = (value.match(origin)?.[0] ?? '').toLowerCase()
+      return host.startsWith('https:') ? host.replace(/:443$/, '') : host.replace(/:80$/, '')
+    }
+    const host: string = normalizeHost(href)
+    if (host && host !== normalizeHost(url)) return ''
+    let path: string = href.replace(origin, '')
+    // Some Depth: 1 providers send just the child name. Resolve only
+    // local references; never infer a successful probe from a relative href.
+    if (allowRelative && !host && !path.startsWith('/') && (path.startsWith('./') || !path.includes(':'))) {
+      const child: string = path.startsWith('./') ? path.substring(2) : path
+      if (!child || child.startsWith('/')) return ''
+      path = url.replace(origin, '').replace(/\/+$/, '') + '/' + child
+    }
+    if (!path.startsWith('/') || path.startsWith('//') || /[?#]/.test(path)) return ''
+    const normalize = (value: string): string => value.replace(/\/+$/, '').split('/')
+      .map((segment: string): string => encodeURIComponent(decodeURIComponent(segment))).join('/')
+    const root: string = normalize(url.replace(origin, ''))
+    let resource: string = ''
+    try {
+      resource = normalize(path)
+    } catch (_invalidHref) {
+      // An unrelated malformed percent escape must not discard the
+      // remaining entries or make a valid collection probe fail.
+      return ''
+    }
+    if (resource === root) return '/'
+    if (!resource.startsWith(root + '/')) return ''
+    const name: string = decodeURIComponent(resource.substring(root.length + 1))
+    return name === '.' || name === '..' || /[\/\\\x00]/.test(name) ? '' : name
+  }
+
+  // For a Depth: 0 probe only a DAV:collection on the requested resource
+  // in a successful propstat counts. Namespace bindings are scoped, so an
+  // extension named "collection" cannot substitute for the DAV property.
+  private collectionStatus(xml: string, url: string, result: WebDavListResult, probeOnly: boolean): number {
+    const entries: WebDavEntry[] | undefined = probeOnly ? undefined : result.entries
+    const fields: string[] = []
+    const names: string[] = []
+    const bindings: Map<string, string>[] = [new Map<string, string>()]
+    let member: string = ''
+    let listing: boolean = false
+    let legacyPrefix: string | undefined = undefined
+    let etag: string = ''
+    let propertyTag: string = ''
+    let collection: boolean = false
+    let propertyStatus: number = 0
+    let verified: boolean = false
+    let responseStatus: number = 0
+    let value: string = ''
+    const tokens: string[] = xml.match(/<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<!\[CDATA\[[\s\S]*?\]\]>|<(?:[^<>"']|"[^"]*"|'[^']*')+>|[^<]+/g) ?? []
+    for (const token of tokens) {
+      if (token.startsWith('<!--') || token.startsWith('<?')) continue
+      if (!token.startsWith('<') || token.startsWith('<![CDATA[')) {
+        value += token.startsWith('<') ? token.slice(9, -3) : this.decodeXmlText(token)
+        continue
+      }
+      // Capture the entire QName up to an XML delimiter. An ASCII-only
+      // match would truncate extension names to a DAV property name.
+      const name: string = token.match(/^<\/?([^ \t\r\n\/<>!?="'\[\]]+)/)?.[1] ?? ''
+      if (!name || names.length > 64) return 403
+      if (!token.startsWith('</')) {
+        value = ''
+        const scope: Map<string, string> = new Map<string, string>(bindings[bindings.length - 1])
+        const attrs: RegExp = /[ \t\r\n]([^ \t\r\n\/<>!?="'\[\]]+)[ \t\r\n]*=[ \t\r\n]*(?:"([^"]*)"|'([^']*)')/g
+        let attr: RegExpExecArray | null = attrs.exec(token)
+        while (attr) {
+          if (attr[1] === 'xmlns' || attr[1].startsWith('xmlns:')) {
+            scope.set(attr[1].substring(6), this.decodeXmlText(attr[2] ?? attr[3]))
+          }
+          attr = attrs.exec(token)
+        }
+        bindings.push(scope)
+        names.push(name)
+        const colon: number = name.indexOf(':')
+        const prefix: string = colon < 0 ? '' : name.substring(0, colon)
+        // Allow legacy Depth: 1 XML only in the spelling used by its
+        // undeclared root. A namespaced DAV document may also contain
+        // unrelated, unqualified properties named getetag or collection.
+        if (names.length === 1) {
+          legacyPrefix = entries && !scope.has(prefix) && (prefix === '' || prefix.toLowerCase() === 'd') ?
+            prefix : undefined
+        }
+        const dav: boolean = scope.get(prefix) === 'DAV:' || (prefix === legacyPrefix && !scope.has(prefix))
+        fields.push(dav ? name.substring(colon + 1) : '-')
+        if (!token.endsWith('/>')) continue
+      }
+      if (names.pop() !== name) return 403
+      const path: string = fields.join('/')
+      if (path === 'multistatus') listing = true
+      if (path === 'multistatus/response/href') member = this.collectionMember(url, value.trim(), !!entries)
+      if (path === 'multistatus/response/propstat/prop/getetag') propertyTag = value.trim()
+      if (path.endsWith('/status')) {
+        const code: number = Number(value.match(/^\s*HTTP\/[\d.]+\s+(\d{3})\b/i)?.[1] ?? '0')
+        if (path === 'multistatus/response/status') responseStatus = code
+        if (path === 'multistatus/response/propstat/status') propertyStatus = code
+        if ((path === 'multistatus/response/status' || path === 'multistatus/response/propstat/status') &&
+          member && (code === 429 || code === 503)) result.backoffStatus = code
+      }
+      if (path === 'multistatus/response/propstat/prop/resourcetype/collection') collection = true
+      if (path === 'multistatus/response/propstat') {
+        if ((propertyStatus >= 200 && propertyStatus < 300) || (!!entries && !propertyStatus)) {
+          if (collection) verified = true
+          if (propertyTag) etag = propertyTag
+        }
+        propertyTag = ''
+        collection = false
+        propertyStatus = 0
+      }
+      if (path === 'multistatus/response') {
+        if (entries && (!member || (responseStatus !== 0 && (responseStatus < 200 || responseStatus >= 300)))) {
+          result.partial = true
+        }
+        if (!entries && member === '/') {
+          if (responseStatus === 404) return 404
+          return verified && (!responseStatus || (responseStatus >= 200 && responseStatus < 300)) ? 200 : 403
+        }
+        if (entries && member && member !== '/' && (!responseStatus || (responseStatus >= 200 && responseStatus < 300))) {
+          const entry: WebDavEntry = new WebDavEntry()
+          entry.name = member
+          entry.isCollection = verified
+          entry.etag = etag
+          entries.push(entry)
+        }
+        member = ''
+        etag = ''
+        responseStatus = 0
+        verified = false
+      }
+      bindings.pop()
+      fields.pop()
+    }
+    return entries && listing && !names.length ? 200 : 403
   }
 
   /** List the direct children of a WebDAV collection. */
-  async listCollection(path: string): Promise<WebDavListResult> {
+  async listCollection(path: string, probeOnly: boolean = false): Promise<WebDavListResult> {
     const out: WebDavListResult = new WebDavListResult()
     let session: rcp.Session | null = null
     try {
@@ -334,44 +581,26 @@ export class WebDavClient implements CloudStorageClient {
       let url: string = this.buildUrl(path)
       if (!url.endsWith('/')) url += '/'
       const body: string = '<?xml version="1.0" encoding="utf-8"?>' +
-        '<d:propfind xmlns:d="DAV:"><d:prop><d:resourcetype/></d:prop></d:propfind>'
+        '<d:propfind xmlns:d="DAV:"><d:prop><d:resourcetype/><d:getetag/></d:prop></d:propfind>'
       const request: rcp.Request = new rcp.Request(url, 'PROPFIND', {
         'authorization': await this.basicAuth(),
-        'depth': '1',
+        'depth': probeOnly ? '0' : '1',
         'content-type': 'application/xml; charset=utf-8'
       }, body)
+      if (WebDavClient.budgetExhausted()) return out
+      WebDavClient.noteRequest()
       const response: rcp.Response = await session.fetch(request)
       out.status = response.statusCode
-      out.ok = response.statusCode >= 200 && response.statusCode < 300
-      if (!out.ok || response.body === undefined) return out
+      if (out.status < 200 || out.status >= 300) return out
+      if (response.body === undefined) return out
       const xmlText: string = util.TextDecoder.create().decodeToString(
         new Uint8Array(response.body))
-      const responsePattern: RegExp = new RegExp(
-        '<(?:[A-Za-z0-9_-]+:)?response\\b[\\s\\S]*?<\\/(?:[A-Za-z0-9_-]+:)?response>', 'gi')
-      const hrefPattern: RegExp = new RegExp(
-        '<(?:[A-Za-z0-9_-]+:)?href\\b[^>]*>([\\s\\S]*?)<\\/(?:[A-Za-z0-9_-]+:)?href>', 'i')
-      const collectionPattern: RegExp = new RegExp(
-        '<(?:[A-Za-z0-9_-]+:)?collection(?:\\s[^>]*)?\\s*\\/?>', 'i')
-      const blocks: Array<string> = xmlText.match(responsePattern) ?? []
-      for (let i: number = 0; i < blocks.length; i++) {
-        // Depth:1 responses include the requested collection itself first.
-        if (i === 0) continue
-        const hrefMatch: RegExpMatchArray | null = blocks[i].match(hrefPattern)
-        if (hrefMatch === null || hrefMatch.length < 2) continue
-        let href: string = this.decodeXmlText(hrefMatch[1]).trim()
-        try {
-          href = decodeURIComponent(href)
-        } catch (_decodeError) {
-        }
-        while (href.endsWith('/')) href = href.substring(0, href.length - 1)
-        const slash: number = href.lastIndexOf('/')
-        const name: string = slash >= 0 ? href.substring(slash + 1) : href
-        if (name.length === 0) continue
-        const entry: WebDavEntry = new WebDavEntry()
-        entry.name = name
-        entry.isCollection = collectionPattern.test(blocks[i])
-        out.entries.push(entry)
+      if (probeOnly) {
+        out.targetStatus = this.collectionStatus(xmlText, url, out, true)
+        out.ok = out.targetStatus === 200
+        return out
       }
+      out.ok = this.collectionStatus(xmlText, url, out, false) === 200
     } catch (e) {
       out.errorMessage = (e as Error).message
       hilog.warn(DOMAIN, TAG, `PROPFIND ${path} failed: ${(e as Error).message}`)
@@ -410,6 +639,8 @@ export class WebDavClient implements CloudStorageClient {
       const request: rcp.Request = new rcp.Request(url, 'MKCOL', {
         'authorization': await this.basicAuth()
       })
+      if (WebDavClient.budgetExhausted()) return out
+      WebDavClient.noteRequest()
       const response: rcp.Response = await session.fetch(request)
       out.status = response.statusCode
       out.ok = response.statusCode >= 200 && response.statusCode < 300
@@ -440,6 +671,8 @@ export class WebDavClient implements CloudStorageClient {
         connectTimeout: 15000,
         readTimeout: 30000
       }
+      if (WebDavClient.budgetExhausted()) return out
+      WebDavClient.noteRequest()
       const response: http.HttpResponse = await client.request(url, options)
       out.status = response.responseCode
       out.ok = response.responseCode >= 200 && response.responseCode < 300

@@ -277,6 +277,110 @@
       "value": "Current root: "
     },
     {
+      "name": "library_more_actions",
+      "value": "More actions"
+    },
+    {
+      "name": "library_sort_year",
+      "value": "Year"
+    },
+    {
+      "name": "library_journal",
+      "value": "Journal"
+    },
+    {
+      "name": "library_already_added",
+      "value": "Added"
+    },
+    {
+      "name": "library_show_selected",
+      "value": "Show selected"
+    },
+    {
+      "name": "library_selected",
+      "value": "%s selected"
+    },
+    {
+      "name": "library_add_confirm",
+      "value": "Add (%s)"
+    },
+    {
+      "name": "library_added",
+      "value": "Added to %s categories"
+    },
+    {
+      "name": "library_already_in_all",
+      "value": "Already in the selected categories"
+    },
+    {
+      "name": "library_added_not_synced",
+      "value": "Saved locally. Folder or metadata sync failed."
+    },
+    {
+      "name": "library_batch_add_failed",
+      "value": "Could not add. Check the article and categories, then retry."
+    },
+    {
+      "name": "library_name_exists",
+      "value": "A category with this name already exists here."
+    },
+    {
+      "name": "library_sort_asc",
+      "value": "Ascending"
+    },
+    {
+      "name": "library_sort_desc",
+      "value": "Descending"
+    },
+    {
+      "name": "import_search_category",
+      "value": "Search categories or paths"
+    },
+    {
+      "name": "import_recent_categories",
+      "value": "Recent"
+    },
+    {
+      "name": "import_all_categories",
+      "value": "All categories"
+    },
+    {
+      "name": "import_new_category",
+      "value": "New"
+    },
+    {
+      "name": "import_parent_category",
+      "value": "Parent category"
+    },
+    {
+      "name": "import_root_category",
+      "value": "Top level"
+    },
+    {
+      "name": "import_selected_category",
+      "value": "Selected"
+    },
+    {
+      "name": "import_no_category_selected",
+      "value": "No category selected"
+    },
+    {
+      "name": "import_locate_category",
+      "value": "Show selected category in tree"
+    },
+    {
+      "name": "import_load_categories_failed",
+      "value": "Could not load categories. Try again."
+    },
+    {
+      "name": "import_confirm_category",
+      "value": "Confirm import"
+    },
+    {
+      "name": "import_clear_search",
+      "value": "Clear search"
+    },
+    {
       "name": "label_save_to_category",
       "value": "Save to Category"
     },
@@ -491,6 +595,70 @@
     {
       "name": "ctx_rename",
       "value": "Rename"
+    },
+    {
+      "name": "ctx_move_position",
+      "value": "Move to position"
+    },
+    {
+      "name": "ctx_move_parent",
+      "value": "Move to another category"
+    },
+    {
+      "name": "ctx_move_top",
+      "value": "Move to top"
+    },
+    {
+      "name": "ctx_move_bottom",
+      "value": "Move to bottom"
+    },
+    {
+      "name": "move_current_path",
+      "value": "Current path"
+    },
+    {
+      "name": "move_new_path",
+      "value": "New path"
+    },
+    {
+      "name": "move_position_range",
+      "value": "Current position %s. Enter a whole number from 1 to %s."
+    },
+    {
+      "name": "move_destination_hint",
+      "value": "Select a new parent category"
+    },
+    {
+      "name": "move_no_destination",
+      "value": "No other parent category available"
+    },
+    {
+      "name": "move_confirm",
+      "value": "Move"
+    },
+    {
+      "name": "collection_grip",
+      "value": "Drag to reorder siblings or press Alt + Up / Down"
+    },
+    {
+      "name": "collection_move_failed",
+      "value": "Move failed. Check for category changes and try again."
+    },
+    {
+      "name": "collection_undo",
+      "value": "Undo move"
+    },
+    {
+      "name": "collection_undone",
+      "value": "Move undone"
+    },
+    {
+      "name": "collection_moving",
+      "value": "Moving…"
+    },
+    {
+      "name": "collection_cancel_drag",
+      "value": "Cancel drag"
     },
     {
       "name": "ctx_move_up",
@@ -1197,6 +1365,14 @@
       "value": "File temporarily cannot be deleted, record kept for next retry"
     },
     {
+      "name": "msg_delete_cleanup_pending",
+      "value": "Record deleted. Some files may remain. Please check the storage folder."
+    },
+    {
+      "name": "msg_delete_cleanup_incomplete",
+      "value": ". Some files may remain in the storage folder."
+    },
+    {
       "name": "msg_permanent_deleted",
       "value": "Literature permanently deleted"
     },
@@ -1659,6 +1835,30 @@
     {
       "name": "storage_save_location",
       "value": "Save location: "
+    },
+    {
+      "name": "pdf_annotations_read_only",
+      "value": "Annotations could not be loaded. The original data is preserved. This PDF is open for reading only."
+    },
+    {
+      "name": "pdf_annotations_load_failed",
+      "value": "Could not load annotations safely. Retry to open the PDF without overwriting existing annotations."
+    },
+    {
+      "name": "pdf_annotations_conflict",
+      "value": "Saved annotations changed. Choose which version to keep. The other version will be replaced. Cancel to view the saved version and retain the draft until the app exits."
+    },
+    {
+      "name": "pdf_annotations_keep_saved",
+      "value": "Keep saved version"
+    },
+    {
+      "name": "pdf_annotations_use_draft",
+      "value": "Use local draft"
+    },
+    {
+      "name": "pdf_annotations_save_pending",
+      "value": "Annotations are unsaved. Reopen this PDF before exiting the app to retry."
     },
     {
       "name": "pdf_loading",
@@ -2154,7 +2354,7 @@
     },
     {
       "name": "deleted_retained_count",
-      "value": "%s retained due to file lock"
+      "value": ", %s could not be deleted"
     },
     {
       "name": "help_first_run_badge",
@@ -2342,11 +2542,11 @@
     },
     {
       "name": "help_web_feed_text1",
-      "value": "Right-click a feed to refresh, edit, or unsubscribe."
+      "value": "Long-press or right-click a feed to edit it or unsubscribe."
     },
     {
       "name": "help_web_feed_text2",
-      "value": "Use \"Mark All Read\" to clear the unread count for a feed."
+      "value": "The unread count updates automatically as you read articles in the details pane."
     },
     {
       "name": "help_web_section_feed_article",
@@ -3349,6 +3549,10 @@
       "value": "Note: %s attachment files were missing and skipped (will retry next sync)"
     },
     {
+      "name": "cloud_zip_upload_pending",
+      "value": "Attachment sync incomplete. Check the local PDFs and cloud connection, then retry."
+    },
+    {
       "name": "cloud_artifact_failures",
       "value": "Note: per-item upload failed for %s item(s) (first: %s); everything else is synced"
     },
@@ -3435,6 +3639,10 @@
     {
       "name": "cloud_conflict_title",
       "value": "Conflict strategy"
+    },
+    {
+      "name": "cloud_local_conflict_scope",
+      "value": "Local changes take priority for conflicting records. Cloud-only articles still sync to this device."
     },
     {
       "name": "cloud_conflict_local",
@@ -3843,6 +4051,1146 @@
     {
       "name": "browser_page_no_text",
       "value": "No translatable content found"
+    },
+    {
+      "name": "bibkey_invalid",
+      "value": "Use 1–128 characters with at least one letter or digit. Allowed symbols are _ - . : + /"
+    },
+    {
+      "name": "bibkey_duplicate",
+      "value": "This BibKey is already in use"
+    },
+    {
+      "name": "bibkey_use",
+      "value": "Use"
+    },
+    {
+      "name": "bibkey_auto",
+      "value": "Regenerate and unlock"
+    },
+    {
+      "name": "bibkey_save",
+      "value": "Save and lock"
+    },
+    {
+      "name": "bibkey_edit",
+      "value": "Edit BibKey"
+    },
+    {
+      "name": "bibkey_reset_warn",
+      "value": "Changing this key may break references in external documents."
+    },
+    {
+      "name": "bibkey_error",
+      "value": "Could not save. Reopen the item and try again."
+    },
+    {
+      "name": "bibkey_copy",
+      "value": "Copy BibKey"
+    },
+    {
+      "name": "bibkey_latex",
+      "value": "Copy \\cite{}"
+    },
+    {
+      "name": "bibkey_locked",
+      "value": "Locked"
+    },
+    {
+      "name": "bibkey_settings",
+      "value": "Citations and export"
+    },
+    {
+      "name": "bibkey_settings_desc",
+      "value": "Choose a template, letter case and duplicate suffix"
+    },
+    {
+      "name": "bibkey_short",
+      "value": "BibKey rule"
+    },
+    {
+      "name": "citation_preview_heading",
+      "value": "Preview"
+    },
+    {
+      "name": "citation_prev",
+      "value": "Previous item"
+    },
+    {
+      "name": "citation_next",
+      "value": "Next item"
+    },
+    {
+      "name": "citation_export_format",
+      "value": "Format"
+    },
+    {
+      "name": "citation_copy_all",
+      "value": "Copy references"
+    },
+    {
+      "name": "citation_in_text",
+      "value": "In-text citation"
+    },
+    {
+      "name": "citation_reload_failed",
+      "value": "Unable to verify BibKeys. Reopen the export dialog."
+    },
+    {
+      "name": "citation_ready",
+      "value": "Checking BibKeys…"
+    },
+    {
+      "name": "citation_select_format",
+      "value": "Choose format"
+    },
+    {
+      "name": "bibkey_rule_title",
+      "value": "BibKey rules"
+    },
+    {
+      "name": "bibkey_rule_methods",
+      "value": "Generation method"
+    },
+    {
+      "name": "bibkey_rule_presets",
+      "value": "Presets"
+    },
+    {
+      "name": "bibkey_rule_standard",
+      "value": "Surname + year"
+    },
+    {
+      "name": "bibkey_rule_underscore",
+      "value": "Separated by an underscore"
+    },
+    {
+      "name": "bibkey_rule_short",
+      "value": "Surname + two-digit year"
+    },
+    {
+      "name": "bibkey_rule_keyword",
+      "value": "Surname + year + title word"
+    },
+    {
+      "name": "bibkey_rule_pair",
+      "value": "First two surnames + year"
+    },
+    {
+      "name": "bibkey_rule_custom",
+      "value": "Custom rule"
+    },
+    {
+      "name": "bibkey_rule_template",
+      "value": "Key template"
+    },
+    {
+      "name": "bibkey_rule_author",
+      "value": "Surname"
+    },
+    {
+      "name": "bibkey_rule_author2",
+      "value": "Second author"
+    },
+    {
+      "name": "bibkey_rule_author3",
+      "value": "Third author"
+    },
+    {
+      "name": "bibkey_rule_initials",
+      "value": "Initials"
+    },
+    {
+      "name": "bibkey_rule_yy",
+      "value": "Two-digit year"
+    },
+    {
+      "name": "bibkey_rule_title2",
+      "value": "First two title words"
+    },
+    {
+      "name": "bibkey_rule_volume",
+      "value": "Volume"
+    },
+    {
+      "name": "bibkey_rule_page",
+      "value": "Page"
+    },
+    {
+      "name": "bibkey_rule_id",
+      "value": "Item ID"
+    },
+    {
+      "name": "bibkey_rule_more",
+      "value": "More fields"
+    },
+    {
+      "name": "bibkey_rule_preview",
+      "value": "Live preview"
+    },
+    {
+      "name": "bibkey_rule_case",
+      "value": "Letter case"
+    },
+    {
+      "name": "bibkey_rule_original",
+      "value": "Original"
+    },
+    {
+      "name": "bibkey_rule_lower",
+      "value": "Lowercase"
+    },
+    {
+      "name": "bibkey_rule_upper",
+      "value": "Uppercase"
+    },
+    {
+      "name": "bibkey_rule_capital",
+      "value": "Capitalize"
+    },
+    {
+      "name": "bibkey_rule_suffix",
+      "value": "Duplicate suffix"
+    },
+    {
+      "name": "bibkey_rule_pinyin",
+      "value": "Convert Chinese names to pinyin"
+    },
+    {
+      "name": "bibkey_rule_full",
+      "value": "Use full name in pinyin"
+    },
+    {
+      "name": "bibkey_rule_invalid",
+      "value": "Invalid template. Use the available fields."
+    },
+    {
+      "name": "bibkey_rule_hint",
+      "value": "Saved rules apply to new items only. Existing BibKeys stay unchanged."
+    },
+    {
+      "name": "bibkey_rule_save",
+      "value": "Save rule"
+    },
+    {
+      "name": "bibkey_rule_reset",
+      "value": "Reset"
+    },
+    {
+      "name": "bibkey_rule_saved",
+      "value": "Rule saved"
+    },
+    {
+      "name": "bibkey_rule_save_failed",
+      "value": "Could not save the rule. Try again."
+    },
+    {
+      "name": "bibkey_rule_update",
+      "value": "Regenerate existing BibKeys"
+    },
+    {
+      "name": "bibkey_rule_update_hint",
+      "value": "Save the rule before updating existing items."
+    },
+    {
+      "name": "bibkey_rule_update_warning",
+      "value": "This regenerates unlocked BibKeys with the saved rule. Locked keys stay unchanged. References in external documents may break. Continue?"
+    },
+    {
+      "name": "bibkey_rule_update_confirm",
+      "value": "Regenerate"
+    },
+    {
+      "name": "bibkey_rule_updated",
+      "value": "BibKeys updated for %s items"
+    },
+    {
+      "name": "bibkey_rule_update_failed",
+      "value": "Could not regenerate BibKeys. Try again."
+    },
+    {
+      "name": "bibkey_rule_unsaved",
+      "value": "Leaving will discard unsaved changes to the rule."
+    },
+    {
+      "name": "bibkey_rule_discard",
+      "value": "Discard"
+    },
+    {
+      "name": "ctx_import_bibtex",
+      "value": "Import BibTeX file"
+    },
+    {
+      "name": "import_bibtex_too_large",
+      "value": "This BibTeX file exceeds 4 MB. Split it into smaller files and retry."
+    },
+    {
+      "name": "import_bibtex_file_failed",
+      "value": "Unable to read the file. Choose a UTF-8 encoded .bib file."
+    },
+    {
+      "name": "bibkey_suffix_title",
+      "value": "Title keyword"
+    },
+    {
+      "name": "ui_density",
+      "value": "Density"
+    },
+    {
+      "name": "ui_font",
+      "value": "Text size"
+    },
+    {
+      "name": "ui_auto",
+      "value": "Auto"
+    },
+    {
+      "name": "ui_standard",
+      "value": "Standard"
+    },
+    {
+      "name": "ui_comfort",
+      "value": "Comfortable"
+    },
+    {
+      "name": "ui_compact",
+      "value": "Compact"
+    },
+    {
+      "name": "ui_smaller",
+      "value": "Smaller"
+    },
+    {
+      "name": "ui_larger",
+      "value": "Larger"
+    },
+    {
+      "name": "reader_adapt_marks",
+      "value": "Marks"
+    },
+    {
+      "name": "reader_adapt_empty",
+      "value": "No annotations yet"
+    },
+    {
+      "name": "reader_adapt_done",
+      "value": "Done"
+    },
+    {
+      "name": "reader_adapt_translate",
+      "value": "Translate"
+    },
+    {
+      "name": "reader_adapt_copy",
+      "value": "Copy"
+    },
+    {
+      "name": "reader_adapt_note",
+      "value": "Note"
+    },
+    {
+      "name": "reader_adapt_area",
+      "value": "Area"
+    },
+    {
+      "name": "reader_adapt_ink",
+      "value": "Ink"
+    },
+    {
+      "name": "reader_adapt_saved",
+      "value": "Saved"
+    },
+    {
+      "name": "reader_adapt_pending",
+      "value": "Saving…"
+    },
+    {
+      "name": "reader_adapt_failed",
+      "value": "Not saved · Retry"
+    },
+    {
+      "name": "reader_adapt_conflict",
+      "value": "Conflict · Reopen to resolve"
+    },
+    {
+      "name": "reader_adapt_pen",
+      "value": "Pen only"
+    },
+    {
+      "name": "reader_adapt_finger",
+      "value": "Allow finger drawing"
+    },
+    {
+      "name": "reader_adapt_disabled",
+      "value": "Enable translation in Settings first"
+    },
+    {
+      "name": "reader_adapt_filter",
+      "value": "All types"
+    },
+    {
+      "name": "reader_adapt_colors",
+      "value": "All colors"
+    },
+    {
+      "name": "reader_adapt_page",
+      "value": "Page"
+    },
+    {
+      "name": "reader_adapt_eraser",
+      "value": "Eraser"
+    },
+    {
+      "name": "reader_adapt_thin",
+      "value": "Thin"
+    },
+    {
+      "name": "reader_adapt_medium",
+      "value": "Medium"
+    },
+    {
+      "name": "reader_adapt_thick",
+      "value": "Thick"
+    },
+    {
+      "name": "reader_adapt_follow",
+      "value": "Follow"
+    },
+    {
+      "name": "reader_adapt_all",
+      "value": "All"
+    },
+    {
+      "name": "reader_adapt_red",
+      "value": "Red"
+    },
+    {
+      "name": "reader_adapt_yellow",
+      "value": "Yellow"
+    },
+    {
+      "name": "reader_adapt_green",
+      "value": "Green"
+    },
+    {
+      "name": "reader_adapt_blue",
+      "value": "Blue"
+    },
+    {
+      "name": "reader_adapt_purple",
+      "value": "Purple"
+    },
+    {
+      "name": "reader_adapt_pink",
+      "value": "Pink"
+    },
+    {
+      "name": "reader_adapt_orange",
+      "value": "Orange"
+    },
+    {
+      "name": "reader_adapt_gray",
+      "value": "Gray"
+    },
+    {
+      "name": "reader_adapt_other",
+      "value": "Other colors"
+    },
+    {
+      "name": "reader_adapt_opacity",
+      "value": "Opacity"
+    },
+    {
+      "name": "transfer_ui_details",
+      "value": "Details"
+    },
+    {
+      "name": "transfer_ui_collapse",
+      "value": "Minimize"
+    },
+    {
+      "name": "transfer_ui_back",
+      "value": "Progress"
+    },
+    {
+      "name": "transfer_ui_done",
+      "value": "Done"
+    },
+    {
+      "name": "transfer_ui_loading",
+      "value": "Importing library"
+    },
+    {
+      "name": "transfer_ui_saving",
+      "value": "Exporting library"
+    },
+    {
+      "name": "transfer_ui_imported",
+      "value": "Library imported"
+    },
+    {
+      "name": "transfer_ui_exported",
+      "value": "Library exported"
+    },
+    {
+      "name": "transfer_ui_warn",
+      "value": "Completed with warnings"
+    },
+    {
+      "name": "transfer_ui_fail",
+      "value": "Transfer failed"
+    },
+    {
+      "name": "transfer_ui_read",
+      "value": "Read library"
+    },
+    {
+      "name": "transfer_ui_unzip",
+      "value": "Verify and unpack archive"
+    },
+    {
+      "name": "transfer_ui_inspect",
+      "value": "Check records and files"
+    },
+    {
+      "name": "transfer_ui_preview_finish",
+      "value": "Prepare preview"
+    },
+    {
+      "name": "transfer_ui_rollback",
+      "value": "Rolling back this import"
+    },
+    {
+      "name": "transfer_ui_preserved_pdfs",
+      "value": "Preserved %s PDF files from the older backup unchanged."
+    },
+    {
+      "name": "transfer_ui_counts",
+      "value": "Records %s · Files %s"
+    },
+    {
+      "name": "transfer_ui_parse",
+      "value": "Parse records"
+    },
+    {
+      "name": "transfer_ui_import",
+      "value": "Import records and files"
+    },
+    {
+      "name": "transfer_ui_sync",
+      "value": "Sync and validate"
+    },
+    {
+      "name": "transfer_ui_prepare",
+      "value": "Prepare records"
+    },
+    {
+      "name": "transfer_ui_collect",
+      "value": "Collect records and files"
+    },
+    {
+      "name": "transfer_ui_zip",
+      "value": "Compress library"
+    },
+    {
+      "name": "transfer_ui_write",
+      "value": "Write to destination"
+    },
+    {
+      "name": "transfer_ui_verify",
+      "value": "Verify destination"
+    },
+    {
+      "name": "transfer_ui_elapsed",
+      "value": "Elapsed"
+    },
+    {
+      "name": "transfer_ui_items",
+      "value": "Records"
+    },
+    {
+      "name": "transfer_ui_added",
+      "value": "Added"
+    },
+    {
+      "name": "transfer_ui_merged",
+      "value": "Merged"
+    },
+    {
+      "name": "transfer_ui_files",
+      "value": "Files"
+    },
+    {
+      "name": "transfer_ui_missing",
+      "value": "Missing files"
+    },
+    {
+      "name": "transfer_ui_reference",
+      "value": "Records processed"
+    },
+    {
+      "name": "transfer_ui_steps",
+      "value": "Step %s of %s"
+    },
+    {
+      "name": "transfer_ui_waiting",
+      "value": "Pending"
+    },
+    {
+      "name": "transfer_ui_complete",
+      "value": "Complete"
+    },
+    {
+      "name": "transfer_ui_skipped",
+      "value": "Not run"
+    },
+    {
+      "name": "transfer_ui_failure",
+      "value": "Failed"
+    },
+    {
+      "name": "transfer_ui_errors",
+      "value": "Warnings or errors"
+    },
+    {
+      "name": "transfer_ui_backup",
+      "value": "Citeora backup"
+    },
+    {
+      "name": "transfer_ui_endnote",
+      "value": "EndNote library"
+    },
+    {
+      "name": "transfer_ui_zotero",
+      "value": "Zotero library"
+    },
+    {
+      "name": "transfer_ui_started",
+      "value": "Started"
+    },
+    {
+      "name": "transfer_ui_stage",
+      "value": "Current step"
+    },
+    {
+      "name": "transfer_ui_unknown",
+      "value": "No transfer result available"
+    },
+    {
+      "name": "transfer_ui_working",
+      "value": "In progress"
+    },
+    {
+      "name": "export_ui_title",
+      "value": "Export references"
+    },
+    {
+      "name": "export_ui_more",
+      "value": "More formats"
+    },
+    {
+      "name": "export_ui_plain",
+      "value": "Plain text"
+    },
+    {
+      "name": "export_ui_file",
+      "value": "Export file"
+    },
+    {
+      "name": "export_ui_bibkey",
+      "value": "Key rules"
+    },
+    {
+      "name": "export_ui_manual",
+      "value": "Manual key"
+    },
+    {
+      "name": "export_ui_generated",
+      "value": "Generated key"
+    },
+    {
+      "name": "export_ui_separator",
+      "value": "Field separator"
+    },
+    {
+      "name": "export_ui_no_separator",
+      "value": "None"
+    },
+    {
+      "name": "export_ui_dash",
+      "value": "Hyphen -"
+    },
+    {
+      "name": "export_ui_underscore",
+      "value": "Underscore _"
+    },
+    {
+      "name": "export_ui_custom_separator",
+      "value": "Custom"
+    },
+    {
+      "name": "export_ui_example",
+      "value": "Examples"
+    },
+    {
+      "name": "export_ui_title_word",
+      "value": "Title word"
+    },
+    {
+      "name": "export_ui_keep",
+      "value": "Manual keys are always preserved"
+    },
+    {
+      "name": "export_ui_preview",
+      "value": "Export preview"
+    },
+    {
+      "name": "export_ui_bad_template",
+      "value": "Check the fields, separators and template length."
+    },
+    {
+      "name": "export_ui_copy",
+      "value": "Copy"
+    },
+    {
+      "name": "export_ui_rich",
+      "value": "Rich text"
+    },
+    {
+      "name": "cloud_ui_title",
+      "value": "Cloud sync settings"
+    },
+    {
+      "name": "cloud_ui_account",
+      "value": "Account"
+    },
+    {
+      "name": "cloud_ui_auto",
+      "value": "Auto sync"
+    },
+    {
+      "name": "cloud_ui_manual",
+      "value": "Manual sync"
+    },
+    {
+      "name": "cloud_ui_conflict",
+      "value": "Conflict resolution"
+    },
+    {
+      "name": "cloud_ui_location",
+      "value": "Sync location"
+    },
+    {
+      "name": "cloud_ui_history",
+      "value": "Sync history"
+    },
+    {
+      "name": "cloud_ui_advanced",
+      "value": "Advanced"
+    },
+    {
+      "name": "cloud_ui_prefs",
+      "value": "Sync preferences"
+    },
+    {
+      "name": "cloud_ui_management",
+      "value": "Manage"
+    },
+    {
+      "name": "cloud_ui_last",
+      "value": "Last successful sync"
+    },
+    {
+      "name": "cloud_ui_none",
+      "value": "No sync history"
+    },
+    {
+      "name": "cloud_ui_unverified",
+      "value": "Not verified"
+    },
+    {
+      "name": "cloud_ui_unset",
+      "value": "Not configured"
+    },
+    {
+      "name": "cloud_ui_switch_off",
+      "value": "System sync is off"
+    },
+    {
+      "name": "cloud_ui_return",
+      "value": "Back"
+    },
+    {
+      "name": "cloud_ui_dav",
+      "value": "WebDAV"
+    },
+    {
+      "name": "cloud_ui_system",
+      "value": "System HUAWEI ID"
+    },
+    {
+      "name": "cloud_ui_private",
+      "value": "Private app space"
+    },
+    {
+      "name": "cloud_ui_error",
+      "value": "Connection error"
+    },
+    {
+      "name": "cloud_ui_logoff",
+      "value": "Disconnect"
+    },
+    {
+      "name": "cloud_ui_dav_reset",
+      "value": "Clear local sync tracking"
+    },
+    {
+      "name": "cloud_ui_dav_hint",
+      "value": "Only sync tracking for the current WebDAV folder on this device will be cleared. Remote files, local items and PDFs are preserved and compared again on the next sync."
+    },
+    {
+      "name": "cloud_ui_hw_hint",
+      "value": "Delete Citeora cloud files and sync tracking for this HUAWEI ID. Cloud copies on all devices are affected. Local items and PDFs remain. Sync manually afterwards to upload again."
+    },
+    {
+      "name": "cloud_ui_reset_done",
+      "value": "Tracking reset. Sync manually to compare again."
+    },
+    {
+      "name": "cloud_ui_hw_done",
+      "value": "Cloud reset. Sync manually to upload again."
+    },
+    {
+      "name": "cloud_ui_reset_action",
+      "value": "Confirm reset"
+    },
+    {
+      "name": "cloud_ui_diagnostics",
+      "value": "Restore status"
+    },
+    {
+      "name": "cloud_ui_archive",
+      "value": "Metadata archive"
+    },
+    {
+      "name": "cloud_ui_delivered",
+      "value": "Delivered files"
+    },
+    {
+      "name": "cloud_ui_local_pdf",
+      "value": "Local primary PDFs"
+    },
+    {
+      "name": "cloud_ui_stats_error",
+      "value": "Restore status unavailable"
+    },
+    {
+      "name": "cloud_ui_queued",
+      "value": "Queued behind the current sync"
+    },
+    {
+      "name": "cloud_ui_in_progress",
+      "value": "View sync progress"
+    },
+    {
+      "name": "cloud_ui_progress",
+      "value": "Cloud sync progress"
+    },
+    {
+      "name": "cloud_ui_min",
+      "value": "Minimize"
+    },
+    {
+      "name": "cloud_ui_complete",
+      "value": "Cloud sync complete"
+    },
+    {
+      "name": "cloud_ui_failed",
+      "value": "Cloud sync failed"
+    },
+    {
+      "name": "cloud_ui_deferred",
+      "value": "Sync pending"
+    },
+    {
+      "name": "cloud_ui_prepare",
+      "value": "Preparing sync"
+    },
+    {
+      "name": "cloud_ui_pull",
+      "value": "Fetching cloud changes"
+    },
+    {
+      "name": "cloud_ui_merge",
+      "value": "Merging items"
+    },
+    {
+      "name": "cloud_ui_pdfDownload",
+      "value": "Downloading PDFs"
+    },
+    {
+      "name": "cloud_ui_export",
+      "value": "Preparing library"
+    },
+    {
+      "name": "cloud_ui_push",
+      "value": "Uploading library"
+    },
+    {
+      "name": "cloud_ui_pdfUpload",
+      "value": "Uploading PDFs"
+    },
+    {
+      "name": "cloud_ui_verify",
+      "value": "Verifying sync"
+    },
+    {
+      "name": "cloud_ui_stage_pdfDownload",
+      "value": "PDF download checks"
+    },
+    {
+      "name": "cloud_ui_stage_pdfUpload",
+      "value": "PDF upload checks"
+    },
+    {
+      "name": "cloud_ui_stage_progress",
+      "value": "Current step progress"
+    },
+    {
+      "name": "cloud_ui_counts",
+      "value": "%s added · %s merged"
+    },
+    {
+      "name": "cloud_ui_pdfs",
+      "value": "PDFs downloaded"
+    },
+    {
+      "name": "cloud_ui_items",
+      "value": "Item data"
+    },
+    {
+      "name": "cloud_ui_merged",
+      "value": "Library refreshed. You can continue reading."
+    },
+    {
+      "name": "cloud_ui_labels",
+      "value": "Collections and tags"
+    },
+    {
+      "name": "cloud_ui_refreshed",
+      "value": "Refreshed"
+    },
+    {
+      "name": "cloud_ui_end",
+      "value": "Finished"
+    },
+    {
+      "name": "cloud_ui_running",
+      "value": "Syncing"
+    },
+    {
+      "name": "cloud_ui_scheduled",
+      "value": "Will retry on the next automatic sync"
+    },
+    {
+      "name": "cloud_ui_restore",
+      "value": "Manual restore"
+    },
+    {
+      "name": "cloud_ui_last_task",
+      "value": "Last task details"
+    },
+    {
+      "name": "cloud_ui_test_wait",
+      "value": "Testing connection"
+    },
+    {
+      "name": "cloud_ui_resetting",
+      "value": "Resetting"
+    },
+    {
+      "name": "cloud_ui_confirm_dav",
+      "value": "Clear records"
+    },
+    {
+      "name": "cloud_ui_webdav_saved",
+      "value": "Password saved. Type to replace."
+    },
+    {
+      "name": "metadata_info",
+      "value": "Info"
+    },
+    {
+      "name": "metadata_all_notes",
+      "value": "All notes"
+    },
+    {
+      "name": "metadata_files",
+      "value": "Files"
+    },
+    {
+      "name": "metadata_keep",
+      "value": "Keep my edits"
+    },
+    {
+      "name": "metadata_conflict",
+      "value": "The same field changed elsewhere. Your draft is preserved."
+    },
+    {
+      "name": "metadata_missing",
+      "value": "This item was removed. Your draft is preserved."
+    },
+    {
+      "name": "metadata_failed",
+      "value": "Save failed. Your draft is preserved."
+    },
+    {
+      "name": "metadata_overwrite",
+      "value": "Replace only the fields you edited and keep other changes."
+    },
+    {
+      "name": "metadata_discard",
+      "value": "Discard unsaved changes?"
+    },
+    {
+      "name": "metadata_star",
+      "value": "Star article"
+    },
+    {
+      "name": "metadata_collapse",
+      "value": "Close details"
+    },
+    {
+      "name": "metadata_pages",
+      "value": "Pages / No."
+    },
+    {
+      "name": "metadata_discard_action",
+      "value": "Discard"
+    },
+    {
+      "name": "metadata_saved",
+      "value": "Saved"
+    },
+    {
+      "name": "metadata_saving",
+      "value": "Saving…"
+    },
+    {
+      "name": "metadata_retry",
+      "value": "Retry"
+    },
+    {
+      "name": "metadata_reopen",
+      "value": "View draft"
+    },
+    {
+      "name": "cloud_ui_save_probe",
+      "value": "Save and test connection"
+    },
+    {
+      "name": "transfer_ui_folders",
+      "value": "Preparing folders"
+    },
+    {
+      "name": "transfer_ui_mirror",
+      "value": "Syncing folders and checking files"
+    },
+    {
+      "name": "transfer_ui_trash",
+      "value": "Checking trashed files"
+    },
+    {
+      "name": "transfer_ui_verify_paths",
+      "value": "Checking external file locations"
+    },
+    {
+      "name": "transfer_ui_cleanup",
+      "value": "Checking temporary copies"
+    },
+    {
+      "name": "transfer_ui_external",
+      "value": "Verifying imported files"
+    },
+    {
+      "name": "transfer_ui_finalize",
+      "value": "Confirming external copies"
+    },
+    {
+      "name": "transfer_ui_primary",
+      "value": "Rechecking matched PDFs"
+    },
+    {
+      "name": "transfer_ui_commit",
+      "value": "Saving library changes"
+    },
+    {
+      "name": "transfer_ui_metadata",
+      "value": "Syncing item metadata"
+    },
+    {
+      "name": "transfer_ui_processed",
+      "value": "Processed %s"
+    },
+    {
+      "name": "cloud_ui_login",
+      "value": "Sign-in & connection"
+    },
+    {
+      "name": "cloud_ui_manage",
+      "value": "Manage account"
+    },
+    {
+      "name": "cloud_ui_connection_settings",
+      "value": "Connection settings"
+    },
+    {
+      "name": "cloud_ui_close_account",
+      "value": "Collapse"
+    },
+    {
+      "name": "cloud_ui_unsaved",
+      "value": "Unsaved"
+    },
+    {
+      "name": "cloud_ui_system_login",
+      "value": "Uses the HUAWEI ID signed in on this device"
+    },
+    {
+      "name": "cloud_ui_setup_dav",
+      "value": "Set up the WebDAV server and account"
+    },
+    {
+      "name": "cloud_ui_connect_first",
+      "value": "Connect your account to sync"
+    },
+    {
+      "name": "cloud_ui_actions",
+      "value": "Sync actions"
+    },
+    {
+      "name": "cloud_ui_show_history",
+      "value": "View history"
+    },
+    {
+      "name": "cloud_ui_show_details",
+      "value": "View details"
+    },
+    {
+      "name": "reader_adapt_focus",
+      "value": "Focus"
+    },
+    {
+      "name": "reader_adapt_exit_focus",
+      "value": "Exit focus"
+    },
+    {
+      "name": "reader_adapt_annotate",
+      "value": "Annotate"
+    },
+    {
+      "name": "reader_adapt_jump",
+      "value": "Go to page"
     }
   ]
 }

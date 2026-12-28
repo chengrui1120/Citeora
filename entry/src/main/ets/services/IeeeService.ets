@@ -17,40 +17,16 @@ export class IeeeService {
   }
 
   static extractArnumber(url: string): string {
-    const arIdx: number = url.indexOf('arnumber=')
-    if (arIdx >= 0) {
-      const start: number = arIdx + 9
-      let end: number = start
-      while (end < url.length && url.charAt(end) >= '0' && url.charAt(end) <= '9') {
-        end++
-      }
-      if (end > start) {
-        return url.substring(start, end)
-      }
-    }
-    const docIdx: number = url.indexOf('/document/')
-    if (docIdx >= 0) {
-      const start: number = docIdx + 10
-      let end: number = start
-      while (end < url.length && url.charAt(end) >= '0' && url.charAt(end) <= '9') {
-        end++
-      }
-      if (end > start) {
-        return url.substring(start, end)
-      }
-    }
-    const absIdx: number = url.indexOf('/abstract/')
-    if (absIdx >= 0) {
-      const start: number = absIdx + 10
-      let end: number = start
-      while (end < url.length && url.charAt(end) >= '0' && url.charAt(end) <= '9') {
-        end++
-      }
-      if (end > start) {
-        return url.substring(start, end)
-      }
-    }
-    return ''
+    // The document path identifies the page even when shared links include
+    // unrelated attribution parameters. Stamp URLs carry the ID in the query.
+    const clean: string = url.split('#')[0]
+    const query: number = clean.indexOf('?')
+    const path: string = query < 0 ? clean : clean.substring(0, query)
+    const document = path.match(/\/(?:document|abstract)\/(\d+)(?:\/|$)/i)
+    if (document) return document[1]
+    if (query < 0) return ''
+    const parameter = clean.substring(query + 1).match(/(?:^|&)arnumber=(\d+)(?:&|$)/i)
+    return parameter ? parameter[1] : ''
   }
 
   static isIeeeUrl(url: string): boolean {
