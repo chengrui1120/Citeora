@@ -4,87 +4,17 @@
       {
         "MODULE_NAME": "923fe53966c6cd9343e11af776cd4b05be315ea4b200b02e4d5dfb0f929b73bf",
         "API_TYPE": "stageMode",
-        "INCLUDE_IN_BUILD": true,
+        "INCLUDE_IN_BUILD": false,
         "IS_COMMAND_LINE_ENTRY_MODULE": false,
-        "BUILD_OPTION": [
-          {
-            "path": "debuggable",
-            "traceValue": true,
-            "value": false
-          },
-          {
-            "path": "copyFrom",
-            "traceValue": false,
-            "value": ""
-          },
-          {
-            "path": "strictMode",
-            "traceValue": false,
-            "value": ""
-          },
-          {
-            "path": "strictMode.caseSensitiveCheck",
-            "traceValue": true,
-            "value": true
-          },
-          {
-            "path": "strictMode.useNormalizedOHMUrl",
-            "traceValue": true,
-            "value": true
-          },
-          {
-            "path": "resOptions",
-            "traceValue": false,
-            "value": ""
-          },
-          {
-            "path": "resOptions.copyCodeResource",
-            "traceValue": false,
-            "value": ""
-          },
-          {
-            "path": "resOptions.copyCodeResource.enable",
-            "traceValue": true,
-            "value": false
-          },
-          {
-            "path": "arkOptions",
-            "traceValue": false,
-            "value": ""
-          },
-          {
-            "path": "arkOptions.obfuscation",
-            "traceValue": false,
-            "value": ""
-          },
-          {
-            "path": "arkOptions.obfuscation.ruleOptions",
-            "traceValue": false,
-            "value": ""
-          },
-          {
-            "path": "arkOptions.obfuscation.ruleOptions.enable",
-            "traceValue": true,
-            "value": false
-          },
-          {
-            "path": "arkOptions.obfuscation.ruleOptions.files",
-            "traceValue": false,
-            "value": ""
-          }
-        ],
+        "BUILD_OPTION": [],
         "PACKAGE_JSON": [],
-        "MODULE_TYPE": "entry",
-        "INCREMENTAL_TASKS": {
-          "COMPILE_ARKTS": false
-        },
         "IS_INCREMENTAL_MODULE": false
       }
     ],
     "NATIVE_COMPILER": "Default",
     "IS_FULL_BUILD": true,
     "PACKAGE_JSON": [],
-    "BUILD_MODE": "release"
+    "BUILD_MODE": "debug"
   },
   "HVIGOR": {
     "IS_INCREMENTAL": true,
@@ -96,50 +26,23 @@
     "BUILD_ANALYSIS_MODE": "normal",
     "OPTIMIZATION_STRATEGY": "memory",
     "TASK_TIME": {
-      "APP": {
-        "PreBuildApp": 761800,
-        "DuplicateDependencyCheck": 479300,
-        "MakeProjectPackInfo": 3835600,
-        "ProcessProjectPrivacyProfile": 5245700,
-        "GeneratePackRes": 1027100,
-        "PackageApp": 1160224700,
-        "SignPackagesFromApp": 1776900,
-        "SignApp": 181592800,
-        "assembleApp": 376800
-      },
       "923fe53966c6cd9343e11af776cd4b05be315ea4b200b02e4d5dfb0f929b73bf": {
-        "CreateModuleInfo": 1334600,
-        "ConfigureCmake": 437600,
-        "CreateBuildProfile": 1482700,
-        "PreCheckSyscap": 316800,
-        "GeneratePkgSdkInfo": 2850000,
-        "ProcessIntegratedHsp": 1389500,
-        "BuildNativeWithCmake": 696200,
-        "SyscapTransform": 1893800,
-        "ProcessStartupConfig": 2040600,
-        "BuildNativeWithNinja": 695500,
-        "BuildJS": 2249200,
-        "CompileArkTS": 29080385800,
-        "ProcessCompiledResources": 587800,
-        "PackageHap": 2603020900,
-        "PackingCheck": 7800200,
-        "SignHap": 403778700,
-        "CollectDebugSymbol": 5735100,
-        "assembleHap": 268600
+        "clean": 222274300
+      },
+      "APP": {
+        "clean": 259300
       }
     },
     "CUSTOM_TASK_TIME": {},
     "CUSTOM_PLUGIN_TIME": {},
-    "APIS": [
-      "getProperty"
-    ],
+    "APIS": [],
     "CONFIG_EXPERIMENT": {
       "ENABLE_MODULE_SKIP": false,
       "ENABLE_CPP_FUNCTION_LEVEL_INCREMENTAL": false
     },
     "CONFIG_PROPERTIES": {},
-    "PID": 35864,
-    "TOTAL_TIME": 33728230700,
-    "BUILD_ID": "202612272121422400"
+    "BUILD_ID": "202612280932245070",
+    "PID": 17864,
+    "TOTAL_TIME": 4029928700
   }
 }
