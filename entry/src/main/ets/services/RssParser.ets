@@ -90,7 +90,7 @@ export class RssParser {
       // unchanged feed — zero body traffic on the common path.
       const headers: Record<string, string> = {
         'Accept': 'application/rss+xml, application/atom+xml, application/xml, text/xml, text/html, */*',
-        'User-Agent': 'Mozilla/5.0 (Linux; HarmonyOS) Citeora/2.5.1 RSS Reader',
+        'User-Agent': 'Mozilla/5.0 (Linux; HarmonyOS) Citeora/2.5.2 RSS Reader',
         'Accept-Encoding': 'identity'
       }
       if (etag.length > 0) {

@@ -142,6 +142,7 @@ struct Index {
   @State loadErrorMessage: string = ''
   @State isFirstLaunch: boolean = true
   @StorageLink('localDataVersion') @Watch('onLocalDataVersionChanged') localDataVersion: number = 0
+  @StorageProp('recentReadingVersion') @Watch('onRecentReadingChanged') recentReadingVersion: number = 0
   @StorageLink('bibKeyVersion') @Watch('onBibKeyVersionChanged') bibKeyVersion: number = 0
   @StorageLink('cloudSyncDataVersion') @Watch('onCloudSyncDataVersionChanged') cloudSyncDataVersion: number = 0
   @StorageLink('localUnreadCount') localUnreadCount: number = 0
@@ -417,9 +418,8 @@ struct Index {
 
   private ensurePdfTabMounted(tab: WorkspaceTab): void {
     if (tab.type !== 'pdf') {
-      // A PDF WebView can hold the decoded file plus rendered page caches.
-      // With no reading-progress feature there is no benefit in keeping an
-      // inactive reader alive; annotations are persisted by PdfReaderView.
+      // Release the decoded file and page caches. PdfReaderView can finish
+      // saving progress and annotations after the new list has loaded.
       this.mountedPdfTabs = []
       return
     }
@@ -3303,6 +3303,11 @@ struct Index {
     }
     if (BrowserTabManager.activateOrOpen(url, title)) {
       BrowserTabManager.setDownloadSource(BrowserTabManager.getActiveTabId(), sourceArticleId, expectedDoi)
+      if (sourceArticleId > 0) {
+        DBHelper.recordArticleVisit(sourceArticleId).catch((error: Error) => {
+          hilog.warn(DOMAIN, TAG, 'Cannot record online reading: ' + error.message)
+        })
+      }
     }
   }
 
@@ -3593,6 +3598,12 @@ struct Index {
       nodeId.startsWith('col_')
   }
 
+  private onRecentReadingChanged(): void {
+    // A closing reader can commit after the first query. Only this view
+    // needs to re-read the ordered list, using the existing load token.
+    if (this.tabRestored && this.activeTabId === 'col_reading') this.loadLocalArticles(true, true)
+  }
+
   private onLocalDataVersionChanged(): void {
     if (!this.tabRestored) return
     if (this.isLibraryView) this.loadLocalArticles(true, true)
@@ -3696,7 +3707,8 @@ struct Index {
       // the user's focus is on the browser — forcing the sidebar open is
       // disruptive and shifts the layout unexpectedly.
       if (this.activeTabType === 'library' || this.activeTabType === 'collection') {
-        this.handleLocalArticleClick(articleId, true)
+        // An automatic import preview is not a user opening the paper.
+        this.handleLocalArticleClick(articleId, false)
       }
     }
   }
@@ -4255,6 +4267,17 @@ struct Index {
       this.rightPaneMode = 'detail'
       this.isRightOpen = true
       this.topDrawerSide = 'right'
+      if (markRead) {
+        try {
+          // Keep a second tap or the next arrow key on the intended row.
+          // The new order applies when the user returns to Recently Read.
+          const keepOrder = this.activeTabId === 'col_reading' && !preview &&
+            this.localArticles.some((row: LocalArticle): boolean => row.id === id)
+          await DBHelper.recordArticleVisit(id, !keepOrder)
+        } catch (e) {
+          hilog.warn(DOMAIN, TAG, 'Cannot record detail reading: ' + (e as Error).message)
+        }
+      }
       if (unread) {
         await this.saveLocalReadStatus(id, ReadStatus.Reading, true)
       }

@@ -29,13 +29,13 @@
         "name": "release",
         "type": "HarmonyOS",
         "material": {
-          "storeFile": "E:/github/chengrui1120.github.io/Citeora/keyDoc/Citeora.p12",
-          "storePassword": "00000018C64F8407086F650C3AB4E040A6B96B35A7CDCF5CC4FEE3224BA7897D8E323D756CCEA6C2",
+          "storeFile": "E:/github/chengrui1120.github.io/keyDoc/Citeora.p12",
+          "storePassword": "00000018F1A90BB40242817DEB7E6E0C51B14AF06E5237D0322ED3B5B68E6D27985BD4AD01D5226E",
           "keyAlias": "citeora",
-          "keyPassword": "000000187A1E93A0EBB57E9DAA7757E8AF356EDFFB013D6263B30564F9B1024BB47D108FFE1509C8",
+          "keyPassword": "00000018B24A793609D3B7CDC6B86128298B5E680AC2A47DA63BFCEC27A8064EA441E2E72CEC9824",
           "signAlg": "SHA256withECDSA",
-          "profile": "E:/github/chengrui1120.github.io/Citeora/keyDoc/CiteoraRelease.p7b",
-          "certpath": "E:/github/chengrui1120.github.io/Citeora/keyDoc/Citeora.cer"
+          "profile": "E:/github/chengrui1120.github.io/keyDoc/CiteoraRelease.p7b",
+          "certpath": "E:/github/chengrui1120.github.io/keyDoc/Citeora.cer"
         }
       }
     ]

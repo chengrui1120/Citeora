@@ -13,7 +13,7 @@ import { UIContext } from '@kit.ArkUI'
 import { LibraryTransferTask, TransferSnapshot } from '../services/LibraryTransferTask'
 import { LibraryTransferProgress, LibraryTransferResult, LibraryTransferService } from '../services/LibraryTransferService'
 import { common, ConfigurationConstant, Want, bundleManager } from '@kit.AbilityKit'
-import { deviceInfo } from '@kit.BasicServicesKit'
+import { deviceInfo, pasteboard } from '@kit.BasicServicesKit'
 import { Environment, fileIo as fs, picker } from '@kit.CoreFileKit'
 import { hilog } from '@kit.PerformanceAnalysisKit'
 import { I18nUtil } from '../utils/I18nUtil'
@@ -58,6 +58,11 @@ async function decideLegacyOwner(ui: UIContext, citation: string, candidates: st
 type SectionLeave = (back: boolean, proceed: () => void) => void
 type SettingsNavigation = (destination: number | null) => void
 
+// Windows releases are versioned independently from the installed HarmonyOS app.
+const WINDOWS_VERSION: string = '2.5.1'
+const WINDOWS_RELEASE_URL: string = 'https://github.com/chengrui1120/Citeora-Windows/releases/tag/' + WINDOWS_VERSION
+const WINDOWS_INSTALLER: string = 'Citeora-Setup-' + WINDOWS_VERSION + '-x64.exe'
+
 @Component
 export struct StorageSettingsDialog {
   @StorageProp('layoutMetrics') ui: LayoutMetrics = new LayoutMetrics()
@@ -86,6 +91,8 @@ export struct StorageSettingsDialog {
   @State selectedLanguage: string = 'auto'
   @State isDarkMode: boolean = false
   @State appVersionName: string = ''
+  @State openingRelease: boolean = false
+  @State copyingRelease: boolean = false
   @StorageLink('themeFontPrimary') fontPrimary: string = ''
   @StorageLink('themeFontSecondary') fontSecondary: string = ''
   @StorageLink('themeFontTertiary') fontTertiary: string = ''
@@ -272,13 +279,14 @@ export struct StorageSettingsDialog {
     return [this.t('外观与显示', 'Appearance'), this.t('文献与存储', 'Library & storage'),
       this.t('阅读与批注', 'Reading & annotations'), this.t('翻译服务', 'Translation'),
       this.t('AI 助手', 'AI assistant'), this.t('云同步', 'Cloud sync'),
-      this.t('导入与导出', 'Import & export'), this.t('帮助与关于', 'Help & about')][index]
+      this.t('导入与导出', 'Import & export'), this.t('帮助与关于', 'Help & about'),
+      this.t('下载链接', 'Download links')][index]
   }
 
   private sectionIcon(index: number): Resource {
     const icons: Resource[] = [$r('sys.symbol.sun_max'), $r('sys.symbol.folder'), $r('sys.symbol.book'),
       $r('sys.symbol.translate'), $r('sys.symbol.doc_text'), $r('sys.symbol.icloud'),
-      $r('sys.symbol.share'), $r('sys.symbol.info_circle')]
+      $r('sys.symbol.share'), $r('sys.symbol.info_circle'), $r('sys.symbol.square_and_arrow_down')]
     return icons[index]
   }
 
@@ -318,7 +326,7 @@ export struct StorageSettingsDialog {
     Column() {
       this.SectionGroup(this.t('常用设置', 'General'), [0, 1, 2])
       this.SectionGroup(this.t('服务与数据', 'Services & data'), [3, 4, 5, 6])
-      this.SectionGroup(this.t('支持', 'Support'), [7])
+      this.SectionGroup(this.t('支持', 'Support'), [8, 7])
     }.alignItems(HorizontalAlign.Start).width('100%')
     .padding({ left: 12, right: 12, bottom: 16, top: 2 })
   }
@@ -416,6 +424,8 @@ export struct StorageSettingsDialog {
             $r('app.string.bibkey_rule_title'), $r('app.string.bibkey_settings_desc'),
             !this.migrating && !this.transferBusy, () => this.onBibRules())
         }.width('100%').backgroundColor(this.cardBackground).borderRadius(14)
+      } else if (this.currentSection() === 8) {
+        this.DownloadSection()
       } else {
         this.HelpSection()
         this.FooterSection()
@@ -1171,6 +1181,90 @@ export struct StorageSettingsDialog {
       .backgroundColor($r('app.color.settings_card_bg'))
       .borderRadius(16)
       .margin({ bottom: 16 })
+  }
+
+  private downloadMessage(message: string): void {
+    if (this.currentSection() !== 8) return
+    try {
+      this.getUIContext().getPromptAction().showToast({ message: message })
+    } catch (_) {
+      // The settings window can close before the system operation finishes.
+    }
+  }
+
+  private async openWindowsRelease(): Promise<void> {
+    if (this.openingRelease) return
+    this.openingRelease = true
+    try {
+      const context = this.getUIContext().getHostContext() as common.UIAbilityContext | undefined
+      if (!context) throw new Error('No ability context')
+      await context.openLink(WINDOWS_RELEASE_URL, { appLinkingOnly: false })
+    } catch (_) {
+      this.downloadMessage(this.t('无法打开发布页，请复制链接到浏览器中打开。',
+        'Could not open the release page. Copy the link and open it in a browser.'))
+    } finally {
+      this.openingRelease = false
+    }
+  }
+
+  private async copyWindowsRelease(): Promise<void> {
+    if (this.copyingRelease) return
+    this.copyingRelease = true
+    try {
+      await pasteboard.getSystemPasteboard().setData(
+        pasteboard.createData(pasteboard.MIMETYPE_TEXT_PLAIN, WINDOWS_RELEASE_URL))
+      this.downloadMessage(this.t('下载链接已复制', 'Download link copied'))
+    } catch (_) {
+      this.downloadMessage(this.t('复制失败，请选中链接手动复制。', 'Could not copy. Select the link and copy it manually.'))
+    } finally {
+      this.copyingRelease = false
+    }
+  }
+
+  @Builder
+  private DownloadSection() {
+    Column({ space: 14 }) {
+      Row({ space: 12 }) {
+        Image($r('app.media.startIcon')).width(44).height(44).objectFit(ImageFit.Contain)
+          .borderRadius(10).clip(true).draggable(false).accessibilityLevel('no')
+        Column({ space: 4 }) {
+          Text('Citeora for Windows').fontSize(this.ui.title).fontWeight(FontWeight.Medium)
+            .fontColor(this.fontPrimary)
+          Text(WINDOWS_VERSION + '  ·  Windows x64').fontSize(this.ui.secondary).fontColor(this.fontSecondary)
+        }.alignItems(HorizontalAlign.Start).layoutWeight(1)
+      }.width('100%')
+      Divider().color(this.dividerColor)
+      Column({ space: 6 }) {
+        Text(this.t('用 Windows 电脑打开 GitHub 发布页，从「Assets」下载以下安装包。',
+          'On your Windows PC, open the GitHub release page and select this installer under Assets.'))
+          .fontSize(this.ui.body).fontColor(this.fontPrimary)
+        Text(WINDOWS_INSTALLER).fontSize(this.ui.secondary).fontWeight(FontWeight.Medium)
+          .fontColor(this.fontPrimary).wordBreak(WordBreak.BREAK_ALL).copyOption(CopyOptions.LocalDevice)
+      }.width('100%').alignItems(HorizontalAlign.Start)
+      Text(WINDOWS_RELEASE_URL).fontSize(this.ui.secondary).fontColor(this.fontSecondary)
+        .width('100%').wordBreak(WordBreak.BREAK_ALL).copyOption(CopyOptions.LocalDevice)
+        .padding(12).backgroundColor(this.inputBackground).borderRadius(10)
+      GridRow({ columns: { xs: 1, sm: 2 }, gutter: { x: 10, y: 10 },
+        breakpoints: { value: ['360vp'], reference: BreakpointsReference.ComponentSize } }) {
+        GridCol() {
+          Button({ type: ButtonType.Normal }) {
+            Text(this.openingRelease ? this.t('正在打开…', 'Opening…') : this.t('打开发布页', 'Open release page'))
+              .fontSize(this.ui.body).fontColor(this.fontOnBrand).textAlign(TextAlign.Center)
+          }.width('100%').constraintSize({ minHeight: this.ui.control }).padding(8)
+          .backgroundColor(this.brandFill).borderRadius(10).enabled(!this.openingRelease)
+          .onClick(() => this.openWindowsRelease())
+        }
+        GridCol() {
+          Button({ type: ButtonType.Normal }) {
+            Text(this.copyingRelease ? this.t('正在复制…', 'Copying…') : this.t('复制链接', 'Copy link'))
+              .fontSize(this.ui.body).fontColor(this.fontPrimary).textAlign(TextAlign.Center)
+          }.width('100%').constraintSize({ minHeight: this.ui.control }).padding(8)
+          .backgroundColor(this.accentBackground).borderRadius(10).enabled(!this.copyingRelease)
+          .onClick(() => this.copyWindowsRelease())
+        }
+      }.width('100%')
+    }.width('100%').alignItems(HorizontalAlign.Start).padding(16)
+    .backgroundColor(this.cardBackground).borderRadius(14)
   }
 
   @Builder

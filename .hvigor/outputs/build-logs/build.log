@@ -7429,3 +7429,1287 @@ Require stack:
 [2026-12-28T09:32:28.548] [DEBUG] debug-file - watch worker: worker id should be larger than 0. Nothing will be sent to any worker thread.
 [2026-12-28T09:32:28.548] [DEBUG] debug-file - ABORT_WORK sent to workers.
 [2026-12-28T09:32:28.548] [DEBUG] debug-file - watch worker: worker id should be larger than 0. Nothing will be sent to any worker thread.
+[2026-12-29T10:41:56.743] [DEBUG] debug-file - env: nodejsVersion=v24.14.1
+[2026-12-29T10:41:56.775] [DEBUG] debug-file - env: daemon=true
+[2026-12-29T10:41:56.744] [DEBUG] debug-file - env: hvigor-config.json5 content = {
+  modelVersion: '26.0.0',
+  dependencies: {},
+  execution: {},
+  logging: {},
+  debugging: {},
+  nodeOptions: {}
+}
+[2026-12-29T10:41:57.618] [DEBUG] debug-file - hvigor java daemon: Starting java daemon. jvmXmxValue=512m, jarPath=D:\Program Files\Huawei\DevEco Studio\tools\hvigor\hvigor\lib\hvigor-java-daemon.jar
+[2026-12-29T10:41:57.619] [DEBUG] debug-file - hvigor java daemon: Read cache file, 
+    port=45050, pid=47452, sessionId exists=true
+[2026-12-29T10:41:57.637] [DEBUG] debug-file - hvigor java daemon: tryConnect failed, Error: connect ECONNREFUSED 127.0.0.1:45050, will start new daemon
+[2026-12-29T10:41:57.641] [DEBUG] debug-file - java daemon started at port 45050 pid 34880
+[2026-12-29T10:41:57.662] [DEBUG] debug-file - session manager: set active socket. socketId=paR5pu32EpXqq4edAAAB
+[2026-12-29T10:41:58.339] [DEBUG] debug-file - watch worker: worker id should be larger than 0. Nothing will be sent to any worker thread.
+[2026-12-29T10:41:58.347] [DEBUG] debug-file - Since there is no instance or instance is terminated, create a new worker pool.
+[2026-12-29T10:41:58.347] [DEBUG] debug-file - Worker pool is initialized with config:  {
+  minPoolNum: 2,
+  maxPoolNum: undefined,
+  maxCoreSize: undefined,
+  cacheCapacity: undefined,
+  cacheTtl: undefined
+}
+[2026-12-29T10:41:58.348] [DEBUG] debug-file - Create  resident worker with id: 0.
+[2026-12-29T10:41:58.349] [DEBUG] debug-file - Create  resident worker with id: 1.
+[2026-12-29T10:41:58.350] [DEBUG] debug-file - Workers' log level updated to INFO
+[2026-12-29T10:41:58.357] [DEBUG] debug-file - Hvigor init with startParameters:{
+  hvigorfileTypeCheck: false,
+  parallelExecution: true,
+  incrementalExecution: true,
+  printStackTrace: false,
+  daemon: true,
+  analyze: 0,
+  logLevel: Level { level: 20000, levelStr: 'INFO', colour: 'green' },
+  optimizationStrategy: 'memory',
+  hotCompile: undefined,
+  hotReloadBuild: undefined,
+  customizedParam: undefined
+}
+[2026-12-29T10:41:58.366] [DEBUG] debug-file - Cache service initialization finished in 10 ms 
+[2026-12-29T10:41:58.368] [DEBUG] debug-file - hvigorfile, resolving E:\github\chengrui1120.github.io\Citeora\hvigorfile.ts
+[2026-12-29T10:41:59.991] [DEBUG] debug-file - hvigorfile, require result:  { default: { plugins: [] } }
+[2026-12-29T10:41:59.991] [DEBUG] debug-file - hvigorfile, binding system plugins null
+[2026-12-29T10:41:59.991] [DEBUG] debug-file - Starting plugin build process
+[2026-12-29T10:41:59.991] [DEBUG] debug-file - App plugin prepare start...
+[2026-12-29T10:41:59.991] [DEBUG] debug-file - App plugin prepare end...
+[2026-12-29T10:41:59.991] [DEBUG] debug-file - App plugin creating...
+[2026-12-29T10:42:00.092] [DEBUG] debug-file - App plugin register hook start...
+[2026-12-29T10:42:00.093] [DEBUG] debug-file - App plugin register hook end...
+[2026-12-29T10:42:00.093] [DEBUG] debug-file - Plugin build process completed
+[2026-12-29T10:42:00.093] [DEBUG] debug-file - Start initialize project's product build option map with build mode debug.
+[2026-12-29T10:42:00.093] [DEBUG] debug-file - Picking option from product 'default' with build mode 'debug'.
+[2026-12-29T10:42:00.094] [DEBUG] debug-file - Product 'default' build option initialized
+[2026-12-29T10:42:00.094] [DEBUG] debug-file - End initialize project's product build option map with build mode 'debug'.
+[2026-12-29T10:42:00.095] [DEBUG] debug-file - Obtain build option for product 'default'in this build.
+[2026-12-29T10:42:00.100] [DEBUG] debug-file - E:\github\chengrui1120.github.io\Citeora\build\cache\default\remote_hsp\remoteHspCache.json not exists.
+[2026-12-29T10:42:00.101] [DEBUG] debug-file - Local scan or download HarmonyOS sdk components toolchains,ets,js,native,previewer
+[2026-12-29T10:42:00.102] [DEBUG] debug-file - Local scan or download hmscore sdk components toolchains,ets,native
+[2026-12-29T10:42:00.103] [DEBUG] debug-file - Start recording SDK configuration permission data.
+[2026-12-29T10:42:00.131] [DEBUG] debug-file - Sdk init in 31 ms 
+[2026-12-29T10:42:00.137] [DEBUG] debug-file - Project task initialization takes 5 ms 
+[2026-12-29T10:42:00.137] [DEBUG] debug-file - hvigorfile, begin to bind custom plugins...
+[2026-12-29T10:42:00.137] [DEBUG] debug-file - hvigorfile, no custom plugins were found in E:\github\chengrui1120.github.io\Citeora\hvigorfile.ts
+[2026-12-29T10:42:00.137] [DEBUG] debug-file - hvigorfile, resolve finished E:\github\chengrui1120.github.io\Citeora\hvigorfile.ts
+[2026-12-29T10:42:00.138] [DEBUG] debug-file - hvigorfile, resolving E:\github\chengrui1120.github.io\Citeora\entry\hvigorfile.ts
+[2026-12-29T10:42:00.141] [DEBUG] debug-file - hvigorfile, require result:  { default: { plugins: [] } }
+[2026-12-29T10:42:00.141] [DEBUG] debug-file - hvigorfile, binding system plugins null
+[2026-12-29T10:42:00.141] [DEBUG] debug-file - Starting plugin build process
+[2026-12-29T10:42:00.141] [DEBUG] debug-file - Hap plugin creating...
+[2026-12-29T10:42:00.142] [DEBUG] debug-file - failed to load cangjie to dynamically generate schemas: Error: Cannot find module '@ohos/cangjie-build-support/index'
+Require stack:
+- D:\Program Files\Huawei\DevEco Studio\tools\hvigor\hvigor-ohos-plugin\src\plugin\hooks\cangjie-register.js
+- D:\Program Files\Huawei\DevEco Studio\tools\hvigor\hvigor-ohos-plugin\src\plugin\strategy\stage-init-strategy.js
+- D:\Program Files\Huawei\DevEco Studio\tools\hvigor\hvigor-ohos-plugin\src\plugin\builder\abstract-plugin-builder.js
+- D:\Program Files\Huawei\DevEco Studio\tools\hvigor\hvigor-ohos-plugin\src\plugin\builder\app-plugin-builder.js
+- D:\Program Files\Huawei\DevEco Studio\tools\hvigor\hvigor-ohos-plugin\src\plugin\factory\plugin-factory.js
+- D:\Program Files\Huawei\DevEco Studio\tools\hvigor\hvigor-ohos-plugin\index.js
+- E:\github\chengrui1120.github.io\Citeora\hvigorfile.ts
+- D:\Program Files\Huawei\DevEco Studio\tools\hvigor\hvigor\src\base\internal\lifecycle\configuration.js
+- D:\Program Files\Huawei\DevEco Studio\tools\hvigor\hvigor\src\base\boot\index.js
+- D:\Program Files\Huawei\DevEco Studio\tools\hvigor\hvigor\src\base\daemon\cluster\worker-process-lifecycle.js
+- D:\Program Files\Huawei\DevEco Studio\tools\hvigor\hvigor\src\base\daemon\process\daemon-process-boot-script.js
+[2026-12-29T10:42:00.150] [DEBUG] debug-file - Start initialize module-target build option map, moduleName=entry, buildMode=debug
+[2026-12-29T10:42:00.150] [DEBUG] debug-file - Target 'default' config initialized
+[2026-12-29T10:42:00.151] [DEBUG] debug-file - Target 'ohosTest' config initialized
+[2026-12-29T10:42:00.151] [DEBUG] debug-file - Module 'entry' target 'default' build option initialized
+[2026-12-29T10:42:00.151] [DEBUG] debug-file - Module 'entry' target 'ohosTest' build option initialized
+[2026-12-29T10:42:00.151] [DEBUG] debug-file - End initialize module-target build option map, moduleName=entry
+[2026-12-29T10:42:00.151] [DEBUG] debug-file - Start initialize module-target build option map, moduleName=entry, buildMode=release
+[2026-12-29T10:42:00.151] [DEBUG] debug-file - Target 'default' config initialized
+[2026-12-29T10:42:00.151] [DEBUG] debug-file - Target 'ohosTest' config initialized
+[2026-12-29T10:42:00.151] [DEBUG] debug-file - Does not get target 'ohosTest'corresponding build option.
+[2026-12-29T10:42:00.152] [DEBUG] debug-file - Using preset build option 'release'.
+[2026-12-29T10:42:00.152] [DEBUG] debug-file - Module 'entry' target 'default' build option initialized
+[2026-12-29T10:42:00.152] [DEBUG] debug-file - Module 'entry' target 'ohosTest' build option initialized
+[2026-12-29T10:42:00.152] [DEBUG] debug-file - End initialize module-target build option map, moduleName=entry
+[2026-12-29T10:42:00.152] [DEBUG] debug-file - Start initialize module-target build option map, moduleName=entry, buildMode=debug
+[2026-12-29T10:42:00.152] [DEBUG] debug-file - Target 'default' config initialized
+[2026-12-29T10:42:00.152] [DEBUG] debug-file - Target 'ohosTest' config initialized
+[2026-12-29T10:42:00.152] [DEBUG] debug-file - Module 'entry' target 'default' build option initialized
+[2026-12-29T10:42:00.152] [DEBUG] debug-file - Module 'entry' target 'ohosTest' build option initialized
+[2026-12-29T10:42:00.152] [DEBUG] debug-file - End initialize module-target build option map, moduleName=entry
+[2026-12-29T10:42:00.152] [DEBUG] debug-file - Obtain build option for module 'entry' target 'default'in this build.
+[2026-12-29T10:42:00.157] [DEBUG] debug-file - Module entry task initialization takes 3 ms 
+[2026-12-29T10:42:00.157] [DEBUG] debug-file - Hap plugin register hook start...
+[2026-12-29T10:42:00.157] [DEBUG] debug-file - Hap plugin register hook end...
+[2026-12-29T10:42:00.157] [DEBUG] debug-file - Plugin build process completed
+[2026-12-29T10:42:00.157] [DEBUG] debug-file - hvigorfile, begin to bind custom plugins...
+[2026-12-29T10:42:00.157] [DEBUG] debug-file - hvigorfile, no custom plugins were found in E:\github\chengrui1120.github.io\Citeora\entry\hvigorfile.ts
+[2026-12-29T10:42:00.157] [DEBUG] debug-file - hvigorfile, resolve finished E:\github\chengrui1120.github.io\Citeora\entry\hvigorfile.ts
+[2026-12-29T10:42:00.172] [DEBUG] debug-file - hvigorfile, resolve hvigorfile dependencies in 15 ms 
+[2026-12-29T10:42:00.173] [DEBUG] debug-file - project has submodules:entry
+[2026-12-29T10:42:00.174] [DEBUG] debug-file - Start to initialize dependency information.
+[2026-12-29T10:42:00.179] [DEBUG] debug-file - Module Citeora Collected Dependency: 
+[2026-12-29T10:42:00.179] [DEBUG] debug-file - Module Citeora's total dependency: 0
+[2026-12-29T10:42:00.180] [DEBUG] debug-file - Start to initialize dependency information.
+[2026-12-29T10:42:00.181] [DEBUG] debug-file - Module entry Collected Dependency: 
+[2026-12-29T10:42:00.181] [DEBUG] debug-file - Module entry's total dependency: 0
+[2026-12-29T10:42:00.184] [DEBUG] debug-file - Configuration phase cost:1 s 818 ms 
+[2026-12-29T10:42:00.186] [DEBUG] debug-file - Configuration task cost before running: 1 s 835 ms 
+[2026-12-29T10:42:00.186] [DEBUG] debug-file - Executing task :entry:clean
+[2026-12-29T10:42:00.187] [DEBUG] debug-file - clean: Worker pool is inactive.
+[2026-12-29T10:42:00.187] [DEBUG] debug-file - entry : clean cost memory 0.11590576171875
+[2026-12-29T10:42:00.187] [DEBUG] debug-file - runTaskFromQueue task cost before running: 1 s 837 ms 
+[2026-12-29T10:42:00.188] [INFO] debug-file - Finished :entry:clean... after 1 ms 
+[2026-12-29T10:42:00.188] [DEBUG] debug-file - Executing task ::clean
+[2026-12-29T10:42:00.188] [DEBUG] debug-file - clean: Worker pool is inactive.
+[2026-12-29T10:42:00.188] [DEBUG] debug-file - Citeora : clean cost memory 0.0285797119140625
+[2026-12-29T10:42:00.188] [DEBUG] debug-file - runTaskFromQueue task cost before running: 1 s 837 ms 
+[2026-12-29T10:42:00.188] [INFO] debug-file - Finished ::clean... after 1 ms 
+[2026-12-29T10:42:00.189] [INFO] debug-file - BUILD SUCCESSFUL in 1 s 838 ms 
+[2026-12-29T10:42:00.198] [DEBUG] debug-file - Cleanup worker 0.
+[2026-12-29T10:42:00.198] [DEBUG] debug-file - Cleanup worker 1.
+[2026-12-29T10:42:00.201] [DEBUG] debug-file - session manager: send message to worker process. WorkerThreadId: 0, data: {"type":"hvigor_failed","reason":"Server has disconnected."}
+[2026-12-29T10:42:00.201] [DEBUG] debug-file - session manager: send message to worker process. WorkerThreadId: 0, data: {"type":"CloseWatch","reason":"Server has disconnected."}
+[2026-12-29T10:42:00.199] [DEBUG] debug-file - hvigor build process will be closed.
+[2026-12-29T10:42:00.200] [DEBUG] debug-file - worker[0] exits with exit code 1.
+[2026-12-29T10:42:00.201] [DEBUG] debug-file - Worker 0 has been cleaned up.
+[2026-12-29T10:42:00.201] [DEBUG] debug-file - Current idle worker size: 0.
+[2026-12-29T10:42:00.201] [DEBUG] debug-file - Current resident worker size: 1.
+[2026-12-29T10:42:00.201] [DEBUG] debug-file - worker[1] exits with exit code 1.
+[2026-12-29T10:42:00.201] [DEBUG] debug-file - Worker 1 has been cleaned up.
+[2026-12-29T10:42:00.201] [DEBUG] debug-file - Current idle worker size: 0.
+[2026-12-29T10:42:00.201] [DEBUG] debug-file - Current resident worker size: 0.
+[2026-12-29T10:42:00.201] [DEBUG] debug-file - watch worker: worker id should be larger than 0. Nothing will be sent to any worker thread.
+[2026-12-29T10:42:00.201] [DEBUG] debug-file - ABORT_WORK sent to workers.
+[2026-12-29T10:42:00.201] [DEBUG] debug-file - watch worker: worker id should be larger than 0. Nothing will be sent to any worker thread.
+[2026-12-29T10:42:45.298] [DEBUG] debug-file - session manager: set active socket. socketId=PZ247p3xMXyam72tAAAD
+[2026-12-29T10:42:45.301] [DEBUG] debug-file - watch worker: worker id should be larger than 0. Nothing will be sent to any worker thread.
+[2026-12-29T10:42:45.304] [DEBUG] debug-file - Workers' log level updated to INFO
+[2026-12-29T10:42:45.305] [DEBUG] debug-file - Hvigor init with startParameters:{
+  hvigorfileTypeCheck: false,
+  parallelExecution: true,
+  incrementalExecution: true,
+  printStackTrace: false,
+  daemon: true,
+  analyze: 0,
+  logLevel: Level { level: 20000, levelStr: 'INFO', colour: 'green' },
+  optimizationStrategy: 'memory',
+  hotCompile: undefined,
+  hotReloadBuild: undefined,
+  customizedParam: undefined
+}
+[2026-12-29T10:42:45.311] [DEBUG] debug-file - Cache service initialization finished in 7 ms 
+[2026-12-29T10:42:45.311] [DEBUG] debug-file - hvigorfile, resolving E:\github\chengrui1120.github.io\Citeora\hvigorfile.ts
+[2026-12-29T10:42:45.314] [DEBUG] debug-file - hvigorfile, require result:  { default: { plugins: [] } }
+[2026-12-29T10:42:45.314] [DEBUG] debug-file - hvigorfile, binding system plugins null
+[2026-12-29T10:42:45.314] [DEBUG] debug-file - Starting plugin build process
+[2026-12-29T10:42:45.314] [DEBUG] debug-file - App plugin prepare start...
+[2026-12-29T10:42:45.314] [DEBUG] debug-file - App plugin prepare end...
+[2026-12-29T10:42:45.314] [DEBUG] debug-file - App plugin creating...
+[2026-12-29T10:42:45.317] [DEBUG] debug-file - App plugin register hook start...
+[2026-12-29T10:42:45.317] [DEBUG] debug-file - App plugin register hook end...
+[2026-12-29T10:42:45.317] [DEBUG] debug-file - Plugin build process completed
+[2026-12-29T10:42:45.317] [DEBUG] debug-file - Start initialize project's product build option map with build mode debug.
+[2026-12-29T10:42:45.317] [DEBUG] debug-file - Picking option from product 'default' with build mode 'debug'.
+[2026-12-29T10:42:45.317] [DEBUG] debug-file - Product 'default' build option initialized
+[2026-12-29T10:42:45.317] [DEBUG] debug-file - End initialize project's product build option map with build mode 'debug'.
+[2026-12-29T10:42:45.317] [DEBUG] debug-file - Obtain build option for product 'default'in this build.
+[2026-12-29T10:42:45.320] [DEBUG] debug-file - E:\github\chengrui1120.github.io\Citeora\build\cache\default\remote_hsp\remoteHspCache.json not exists.
+[2026-12-29T10:42:45.320] [DEBUG] debug-file - Start recording SDK configuration permission data.
+[2026-12-29T10:42:45.336] [DEBUG] debug-file - Sdk init in 17 ms 
+[2026-12-29T10:42:45.338] [DEBUG] debug-file - Project task initialization takes 2 ms 
+[2026-12-29T10:42:45.339] [DEBUG] debug-file - hvigorfile, begin to bind custom plugins...
+[2026-12-29T10:42:45.339] [DEBUG] debug-file - hvigorfile, no custom plugins were found in E:\github\chengrui1120.github.io\Citeora\hvigorfile.ts
+[2026-12-29T10:42:45.339] [DEBUG] debug-file - hvigorfile, resolve finished E:\github\chengrui1120.github.io\Citeora\hvigorfile.ts
+[2026-12-29T10:42:45.339] [DEBUG] debug-file - hvigorfile, resolving E:\github\chengrui1120.github.io\Citeora\entry\hvigorfile.ts
+[2026-12-29T10:42:45.341] [DEBUG] debug-file - hvigorfile, require result:  { default: { plugins: [] } }
+[2026-12-29T10:42:45.341] [DEBUG] debug-file - hvigorfile, binding system plugins null
+[2026-12-29T10:42:45.341] [DEBUG] debug-file - Starting plugin build process
+[2026-12-29T10:42:45.341] [DEBUG] debug-file - Hap plugin creating...
+[2026-12-29T10:42:45.341] [DEBUG] debug-file - failed to load cangjie to dynamically generate schemas: Error: Cannot find module '@ohos/cangjie-build-support/index'
+Require stack:
+- D:\Program Files\Huawei\DevEco Studio\tools\hvigor\hvigor-ohos-plugin\src\plugin\hooks\cangjie-register.js
+- D:\Program Files\Huawei\DevEco Studio\tools\hvigor\hvigor-ohos-plugin\src\plugin\strategy\stage-init-strategy.js
+- D:\Program Files\Huawei\DevEco Studio\tools\hvigor\hvigor-ohos-plugin\src\plugin\builder\abstract-plugin-builder.js
+- D:\Program Files\Huawei\DevEco Studio\tools\hvigor\hvigor-ohos-plugin\src\plugin\builder\app-plugin-builder.js
+- D:\Program Files\Huawei\DevEco Studio\tools\hvigor\hvigor-ohos-plugin\src\plugin\factory\plugin-factory.js
+- D:\Program Files\Huawei\DevEco Studio\tools\hvigor\hvigor-ohos-plugin\index.js
+- E:\github\chengrui1120.github.io\Citeora\hvigorfile.ts
+- D:\Program Files\Huawei\DevEco Studio\tools\hvigor\hvigor\src\base\internal\lifecycle\configuration.js
+- D:\Program Files\Huawei\DevEco Studio\tools\hvigor\hvigor\src\base\boot\index.js
+- D:\Program Files\Huawei\DevEco Studio\tools\hvigor\hvigor\src\base\daemon\cluster\worker-process-lifecycle.js
+- D:\Program Files\Huawei\DevEco Studio\tools\hvigor\hvigor\src\base\daemon\process\daemon-process-boot-script.js
+[2026-12-29T10:42:45.342] [DEBUG] debug-file - Start initialize module-target build option map, moduleName=entry, buildMode=debug
+[2026-12-29T10:42:45.342] [DEBUG] debug-file - Target 'default' config initialized
+[2026-12-29T10:42:45.342] [DEBUG] debug-file - Target 'ohosTest' config initialized
+[2026-12-29T10:42:45.343] [DEBUG] debug-file - Module 'entry' target 'default' build option initialized
+[2026-12-29T10:42:45.343] [DEBUG] debug-file - Module 'entry' target 'ohosTest' build option initialized
+[2026-12-29T10:42:45.343] [DEBUG] debug-file - End initialize module-target build option map, moduleName=entry
+[2026-12-29T10:42:45.343] [DEBUG] debug-file - Start initialize module-target build option map, moduleName=entry, buildMode=release
+[2026-12-29T10:42:45.343] [DEBUG] debug-file - Target 'default' config initialized
+[2026-12-29T10:42:45.343] [DEBUG] debug-file - Target 'ohosTest' config initialized
+[2026-12-29T10:42:45.343] [DEBUG] debug-file - Does not get target 'ohosTest'corresponding build option.
+[2026-12-29T10:42:45.343] [DEBUG] debug-file - Using preset build option 'release'.
+[2026-12-29T10:42:45.343] [DEBUG] debug-file - Module 'entry' target 'default' build option initialized
+[2026-12-29T10:42:45.343] [DEBUG] debug-file - Module 'entry' target 'ohosTest' build option initialized
+[2026-12-29T10:42:45.343] [DEBUG] debug-file - End initialize module-target build option map, moduleName=entry
+[2026-12-29T10:42:45.343] [DEBUG] debug-file - Start initialize module-target build option map, moduleName=entry, buildMode=debug
+[2026-12-29T10:42:45.343] [DEBUG] debug-file - Target 'default' config initialized
+[2026-12-29T10:42:45.343] [DEBUG] debug-file - Target 'ohosTest' config initialized
+[2026-12-29T10:42:45.343] [DEBUG] debug-file - Module 'entry' target 'default' build option initialized
+[2026-12-29T10:42:45.343] [DEBUG] debug-file - Module 'entry' target 'ohosTest' build option initialized
+[2026-12-29T10:42:45.343] [DEBUG] debug-file - End initialize module-target build option map, moduleName=entry
+[2026-12-29T10:42:45.343] [DEBUG] debug-file - Obtain build option for module 'entry' target 'default'in this build.
+[2026-12-29T10:42:45.344] [DEBUG] debug-file - Module entry task initialization takes 1 ms 
+[2026-12-29T10:42:45.344] [DEBUG] debug-file - Hap plugin register hook start...
+[2026-12-29T10:42:45.344] [DEBUG] debug-file - Hap plugin register hook end...
+[2026-12-29T10:42:45.344] [DEBUG] debug-file - Plugin build process completed
+[2026-12-29T10:42:45.344] [DEBUG] debug-file - hvigorfile, begin to bind custom plugins...
+[2026-12-29T10:42:45.345] [DEBUG] debug-file - hvigorfile, no custom plugins were found in E:\github\chengrui1120.github.io\Citeora\entry\hvigorfile.ts
+[2026-12-29T10:42:45.345] [DEBUG] debug-file - hvigorfile, resolve finished E:\github\chengrui1120.github.io\Citeora\entry\hvigorfile.ts
+[2026-12-29T10:42:45.359] [DEBUG] debug-file - hvigorfile, resolve hvigorfile dependencies in 14 ms 
+[2026-12-29T10:42:45.359] [DEBUG] debug-file - project has submodules:entry
+[2026-12-29T10:42:45.360] [DEBUG] debug-file - start to load updatedOhPackageInfo to the disk
+[2026-12-29T10:42:45.361] [DEBUG] debug-file - load to the disk finished
+[2026-12-29T10:42:45.361] [DEBUG] debug-file - Start to initialize dependency information.
+[2026-12-29T10:42:45.362] [DEBUG] debug-file - Module Citeora Collected Dependency: 
+[2026-12-29T10:42:45.362] [DEBUG] debug-file - Module Citeora's total dependency: 0
+[2026-12-29T10:42:45.363] [DEBUG] debug-file - Start to initialize dependency information.
+[2026-12-29T10:42:45.363] [DEBUG] debug-file - Module entry Collected Dependency: 
+[2026-12-29T10:42:45.363] [DEBUG] debug-file - Module entry's total dependency: 0
+[2026-12-29T10:42:45.364] [DEBUG] debug-file - Configuration phase cost:54 ms 
+[2026-12-29T10:42:45.365] [DEBUG] debug-file - Configuration task cost before running: 62 ms 
+[2026-12-29T10:42:45.365] [DEBUG] debug-file - Executing task :entry:init
+[2026-12-29T10:42:45.365] [DEBUG] debug-file - entry : init cost memory 0.02056121826171875
+[2026-12-29T10:42:45.365] [DEBUG] debug-file - runTaskFromQueue task cost before running: 62 ms 
+[2026-12-29T10:42:45.365] [INFO] debug-file - Finished :entry:init... after 1 ms 
+[2026-12-29T10:42:45.365] [DEBUG] debug-file - Executing task ::init
+[2026-12-29T10:42:45.365] [DEBUG] debug-file - Citeora : init cost memory 0.37314605712890625
+[2026-12-29T10:42:45.365] [DEBUG] debug-file - runTaskFromQueue task cost before running: 62 ms 
+[2026-12-29T10:42:45.366] [INFO] debug-file - Finished ::init... after 1 ms 
+[2026-12-29T10:42:45.366] [DEBUG] debug-file - Obtain build option for module 'entry' target 'default'in this build.
+[2026-12-29T10:42:45.367] [DEBUG] debug-file - Obtain build option for module 'entry' target 'ohosTest'in this build.
+[2026-12-29T10:42:45.368] [DEBUG] debug-file - There's no busy workers and idle workers need cleanup.
+[2026-12-29T10:42:45.368] [DEBUG] debug-file - hvigor build process will be closed.
+[2026-12-29T10:42:45.374] [DEBUG] debug-file - session manager: send message to worker process. WorkerThreadId: 0, data: {"type":"hvigor_failed","reason":"Server has disconnected."}
+[2026-12-29T10:42:45.376] [DEBUG] debug-file - session manager: send message to worker process. WorkerThreadId: 0, data: {"type":"CloseWatch","reason":"Server has disconnected."}
+[2026-12-29T10:42:45.375] [DEBUG] debug-file - watch worker: worker id should be larger than 0. Nothing will be sent to any worker thread.
+[2026-12-29T10:42:45.375] [DEBUG] debug-file - ABORT_WORK sent to workers.
+[2026-12-29T10:42:45.376] [DEBUG] debug-file - watch worker: worker id should be larger than 0. Nothing will be sent to any worker thread.
+[2026-12-29T10:42:49.792] [DEBUG] debug-file - session manager: set active socket. socketId=yceXa31T0qbGABdtAAAF
+[2026-12-29T10:42:49.797] [DEBUG] debug-file - watch worker: worker id should be larger than 0. Nothing will be sent to any worker thread.
+[2026-12-29T10:42:49.799] [DEBUG] debug-file - Workers' log level updated to INFO
+[2026-12-29T10:42:49.800] [DEBUG] debug-file - Hvigor init with startParameters:{
+  hvigorfileTypeCheck: false,
+  parallelExecution: true,
+  incrementalExecution: true,
+  printStackTrace: false,
+  daemon: true,
+  analyze: 0,
+  logLevel: Level { level: 20000, levelStr: 'INFO', colour: 'green' },
+  optimizationStrategy: 'memory',
+  hotCompile: undefined,
+  hotReloadBuild: undefined,
+  customizedParam: undefined
+}
+[2026-12-29T10:42:49.806] [DEBUG] debug-file - Cache service initialization finished in 6 ms 
+[2026-12-29T10:42:49.807] [DEBUG] debug-file - hvigorfile, resolving E:\github\chengrui1120.github.io\Citeora\hvigorfile.ts
+[2026-12-29T10:42:49.809] [DEBUG] debug-file - hvigorfile, require result:  { default: { plugins: [] } }
+[2026-12-29T10:42:49.809] [DEBUG] debug-file - hvigorfile, binding system plugins null
+[2026-12-29T10:42:49.809] [DEBUG] debug-file - Starting plugin build process
+[2026-12-29T10:42:49.809] [DEBUG] debug-file - App plugin prepare start...
+[2026-12-29T10:42:49.809] [DEBUG] debug-file - App plugin prepare end...
+[2026-12-29T10:42:49.809] [DEBUG] debug-file - App plugin creating...
+[2026-12-29T10:42:49.812] [DEBUG] debug-file - App plugin register hook start...
+[2026-12-29T10:42:49.812] [DEBUG] debug-file - App plugin register hook end...
+[2026-12-29T10:42:49.812] [DEBUG] debug-file - Plugin build process completed
+[2026-12-29T10:42:49.812] [DEBUG] debug-file - Start initialize project's product build option map with build mode release.
+[2026-12-29T10:42:49.812] [DEBUG] debug-file - Picking option from product 'default' with build mode 'release'.
+[2026-12-29T10:42:49.812] [DEBUG] debug-file - Product 'default' build option initialized
+[2026-12-29T10:42:49.812] [DEBUG] debug-file - End initialize project's product build option map with build mode 'release'.
+[2026-12-29T10:42:49.812] [DEBUG] debug-file - Obtain build option for product 'default'in this build.
+[2026-12-29T10:42:49.814] [DEBUG] debug-file - E:\github\chengrui1120.github.io\Citeora\build\cache\default\remote_hsp\remoteHspCache.json not exists.
+[2026-12-29T10:42:49.814] [DEBUG] debug-file - Start recording SDK configuration permission data.
+[2026-12-29T10:42:49.833] [DEBUG] debug-file - Sdk init in 19 ms 
+[2026-12-29T10:42:49.835] [DEBUG] debug-file - Project task initialization takes 3 ms 
+[2026-12-29T10:42:49.835] [DEBUG] debug-file - hvigorfile, begin to bind custom plugins...
+[2026-12-29T10:42:49.835] [DEBUG] debug-file - hvigorfile, no custom plugins were found in E:\github\chengrui1120.github.io\Citeora\hvigorfile.ts
+[2026-12-29T10:42:49.835] [DEBUG] debug-file - hvigorfile, resolve finished E:\github\chengrui1120.github.io\Citeora\hvigorfile.ts
+[2026-12-29T10:42:49.836] [DEBUG] debug-file - hvigorfile, resolving E:\github\chengrui1120.github.io\Citeora\entry\hvigorfile.ts
+[2026-12-29T10:42:49.838] [DEBUG] debug-file - hvigorfile, require result:  { default: { plugins: [] } }
+[2026-12-29T10:42:49.838] [DEBUG] debug-file - hvigorfile, binding system plugins null
+[2026-12-29T10:42:49.838] [DEBUG] debug-file - Starting plugin build process
+[2026-12-29T10:42:49.838] [DEBUG] debug-file - Hap plugin creating...
+[2026-12-29T10:42:49.838] [DEBUG] debug-file - failed to load cangjie to dynamically generate schemas: Error: Cannot find module '@ohos/cangjie-build-support/index'
+Require stack:
+- D:\Program Files\Huawei\DevEco Studio\tools\hvigor\hvigor-ohos-plugin\src\plugin\hooks\cangjie-register.js
+- D:\Program Files\Huawei\DevEco Studio\tools\hvigor\hvigor-ohos-plugin\src\plugin\strategy\stage-init-strategy.js
+- D:\Program Files\Huawei\DevEco Studio\tools\hvigor\hvigor-ohos-plugin\src\plugin\builder\abstract-plugin-builder.js
+- D:\Program Files\Huawei\DevEco Studio\tools\hvigor\hvigor-ohos-plugin\src\plugin\builder\app-plugin-builder.js
+- D:\Program Files\Huawei\DevEco Studio\tools\hvigor\hvigor-ohos-plugin\src\plugin\factory\plugin-factory.js
+- D:\Program Files\Huawei\DevEco Studio\tools\hvigor\hvigor-ohos-plugin\index.js
+- E:\github\chengrui1120.github.io\Citeora\hvigorfile.ts
+- D:\Program Files\Huawei\DevEco Studio\tools\hvigor\hvigor\src\base\internal\lifecycle\configuration.js
+- D:\Program Files\Huawei\DevEco Studio\tools\hvigor\hvigor\src\base\boot\index.js
+- D:\Program Files\Huawei\DevEco Studio\tools\hvigor\hvigor\src\base\daemon\cluster\worker-process-lifecycle.js
+- D:\Program Files\Huawei\DevEco Studio\tools\hvigor\hvigor\src\base\daemon\process\daemon-process-boot-script.js
+[2026-12-29T10:42:49.839] [DEBUG] debug-file - Start initialize module-target build option map, moduleName=entry, buildMode=debug
+[2026-12-29T10:42:49.840] [DEBUG] debug-file - Target 'default' config initialized
+[2026-12-29T10:42:49.840] [DEBUG] debug-file - Target 'ohosTest' config initialized
+[2026-12-29T10:42:49.840] [DEBUG] debug-file - Module 'entry' target 'default' build option initialized
+[2026-12-29T10:42:49.840] [DEBUG] debug-file - Module 'entry' target 'ohosTest' build option initialized
+[2026-12-29T10:42:49.840] [DEBUG] debug-file - End initialize module-target build option map, moduleName=entry
+[2026-12-29T10:42:49.840] [DEBUG] debug-file - Start initialize module-target build option map, moduleName=entry, buildMode=release
+[2026-12-29T10:42:49.840] [DEBUG] debug-file - Target 'default' config initialized
+[2026-12-29T10:42:49.840] [DEBUG] debug-file - Target 'ohosTest' config initialized
+[2026-12-29T10:42:49.840] [DEBUG] debug-file - Does not get target 'ohosTest'corresponding build option.
+[2026-12-29T10:42:49.840] [DEBUG] debug-file - Using preset build option 'release'.
+[2026-12-29T10:42:49.840] [DEBUG] debug-file - Module 'entry' target 'default' build option initialized
+[2026-12-29T10:42:49.840] [DEBUG] debug-file - Module 'entry' target 'ohosTest' build option initialized
+[2026-12-29T10:42:49.840] [DEBUG] debug-file - End initialize module-target build option map, moduleName=entry
+[2026-12-29T10:42:49.840] [DEBUG] debug-file - Start initialize module-target build option map, moduleName=entry, buildMode=release
+[2026-12-29T10:42:49.840] [DEBUG] debug-file - Target 'default' config initialized
+[2026-12-29T10:42:49.840] [DEBUG] debug-file - Target 'ohosTest' config initialized
+[2026-12-29T10:42:49.840] [DEBUG] debug-file - Does not get target 'ohosTest'corresponding build option.
+[2026-12-29T10:42:49.841] [DEBUG] debug-file - Using preset build option 'release'.
+[2026-12-29T10:42:49.841] [DEBUG] debug-file - Module 'entry' target 'default' build option initialized
+[2026-12-29T10:42:49.841] [DEBUG] debug-file - Module 'entry' target 'ohosTest' build option initialized
+[2026-12-29T10:42:49.841] [DEBUG] debug-file - End initialize module-target build option map, moduleName=entry
+[2026-12-29T10:42:49.841] [DEBUG] debug-file - Obtain build option for module 'entry' target 'default'in this build.
+[2026-12-29T10:42:49.842] [DEBUG] debug-file - Module entry task initialization takes 1 ms 
+[2026-12-29T10:42:49.842] [DEBUG] debug-file - Hap plugin register hook start...
+[2026-12-29T10:42:49.842] [DEBUG] debug-file - Hap plugin register hook end...
+[2026-12-29T10:42:49.842] [DEBUG] debug-file - Plugin build process completed
+[2026-12-29T10:42:49.842] [DEBUG] debug-file - hvigorfile, begin to bind custom plugins...
+[2026-12-29T10:42:49.842] [DEBUG] debug-file - hvigorfile, no custom plugins were found in E:\github\chengrui1120.github.io\Citeora\entry\hvigorfile.ts
+[2026-12-29T10:42:49.842] [DEBUG] debug-file - hvigorfile, resolve finished E:\github\chengrui1120.github.io\Citeora\entry\hvigorfile.ts
+[2026-12-29T10:42:49.857] [DEBUG] debug-file - hvigorfile, resolve hvigorfile dependencies in 15 ms 
+[2026-12-29T10:42:49.858] [DEBUG] debug-file - project has submodules:entry
+[2026-12-29T10:42:49.859] [DEBUG] debug-file - start to load updatedOhPackageInfo to the disk
+[2026-12-29T10:42:49.861] [DEBUG] debug-file - load to the disk finished
+[2026-12-29T10:42:49.861] [DEBUG] debug-file - Start to initialize dependency information.
+[2026-12-29T10:42:49.863] [DEBUG] debug-file - Module Citeora Collected Dependency: 
+[2026-12-29T10:42:49.863] [DEBUG] debug-file - Module Citeora's total dependency: 0
+[2026-12-29T10:42:49.863] [DEBUG] debug-file - Start to initialize dependency information.
+[2026-12-29T10:42:49.864] [DEBUG] debug-file - Module entry Collected Dependency: 
+[2026-12-29T10:42:49.864] [DEBUG] debug-file - Module entry's total dependency: 0
+[2026-12-29T10:42:49.866] [DEBUG] debug-file - Configuration phase cost:60 ms 
+[2026-12-29T10:42:49.867] [DEBUG] debug-file - Configuration task cost before running: 68 ms 
+[2026-12-29T10:42:49.867] [DEBUG] debug-file - Executing task ::PreBuildApp
+[2026-12-29T10:42:49.867] [DEBUG] debug-file - Citeora : PreBuildApp cost memory 0.02451324462890625
+[2026-12-29T10:42:49.868] [DEBUG] debug-file - runTaskFromQueue task cost before running: 69 ms 
+[2026-12-29T10:42:49.868] [INFO] debug-file - Finished ::PreBuildApp... after 1 ms 
+[2026-12-29T10:42:49.873] [DEBUG] debug-file - Executing task :entry:default@PreBuild
+[2026-12-29T10:42:49.878] [DEBUG] debug-file - Task 'entry:default@PreBuild' cost while wrapping incremental declarations: 1 ms 
+[2026-12-29T10:42:49.884] [DEBUG] debug-file - entry:default@PreBuild is not up-to-date, since the input file 'E:\github\chengrui1120.github.io\Citeora\AppScope\app.json5' has been changed.
+[2026-12-29T10:42:49.884] [DEBUG] debug-file - Incremental task entry:default@PreBuild pre-execution cost: 3 ms .
+[2026-12-29T10:42:50.016] [DEBUG] debug-file - current product is not Atomic service.
+[2026-12-29T10:42:50.016] [DEBUG] debug-file - Use tool [win32: JAVA_HOME, CLASSPATH]
+ [
+  { JAVA_HOME: 'D:\\Program Files\\Huawei\\DevEco Studio\\jbr' },
+  { CLASSPATH: undefined }
+]
+[2026-12-29T10:42:50.016] [DEBUG] debug-file - Use tool [win32: NODE_HOME]
+ [
+  {
+    NODE_HOME: 'D:\\Program Files\\Huawei\\DevEco Studio\\tools\\node'
+  }
+]
+[2026-12-29T10:42:50.017] [DEBUG] debug-file - entry : default@PreBuild cost memory 14.544403076171875
+[2026-12-29T10:42:50.017] [DEBUG] debug-file - runTaskFromQueue task cost before running: 218 ms 
+[2026-12-29T10:42:50.020] [INFO] debug-file - Finished :entry:default@PreBuild... after 145 ms 
+[2026-12-29T10:42:50.020] [DEBUG] debug-file - Executing task ::DuplicateDependencyCheck
+[2026-12-29T10:42:50.020] [DEBUG] debug-file - Citeora : DuplicateDependencyCheck cost memory 0.015045166015625
+[2026-12-29T10:42:50.020] [DEBUG] debug-file - runTaskFromQueue task cost before running: 221 ms 
+[2026-12-29T10:42:50.020] [INFO] debug-file - Finished ::DuplicateDependencyCheck... after 1 ms 
+[2026-12-29T10:42:50.021] [DEBUG] debug-file - Executing task :entry:default@CreateModuleInfo
+[2026-12-29T10:42:50.021] [DEBUG] debug-file - Task 'entry:default@CreateModuleInfo' cost while wrapping incremental declarations: 1 ms 
+[2026-12-29T10:42:50.021] [DEBUG] debug-file - entry : default@CreateModuleInfo cost memory 0.04669952392578125
+[2026-12-29T10:42:50.021] [DEBUG] debug-file - runTaskFromQueue task cost before running: 222 ms 
+[2026-12-29T10:42:50.021] [INFO] debug-file - Finished :entry:default@CreateModuleInfo... after 1 ms 
+[2026-12-29T10:42:50.023] [DEBUG] debug-file - Executing task :entry:default@GenerateMetadata
+[2026-12-29T10:42:50.024] [DEBUG] debug-file - Task 'entry:default@GenerateMetadata' cost while wrapping incremental declarations: 1 ms 
+[2026-12-29T10:42:50.024] [DEBUG] debug-file - entry:default@GenerateMetadata is not up-to-date, since the output file 'E:\github\chengrui1120.github.io\Citeora\entry\build\default\intermediates\hap_metadata\default\output_metadata.json' does not exist.
+[2026-12-29T10:42:50.024] [DEBUG] debug-file - Incremental task entry:default@GenerateMetadata pre-execution cost: 1 ms .
+[2026-12-29T10:42:50.025] [DEBUG] debug-file - entry : default@GenerateMetadata cost memory 0.1259765625
+[2026-12-29T10:42:50.025] [DEBUG] debug-file - runTaskFromQueue task cost before running: 226 ms 
+[2026-12-29T10:42:50.025] [INFO] debug-file - Finished :entry:default@GenerateMetadata... after 3 ms 
+[2026-12-29T10:42:50.026] [DEBUG] debug-file - Executing task :entry:default@ConfigureCmake
+[2026-12-29T10:42:50.026] [DEBUG] debug-file - entry : default@ConfigureCmake cost memory 0.015350341796875
+[2026-12-29T10:42:50.026] [DEBUG] debug-file - runTaskFromQueue task cost before running: 227 ms 
+[2026-12-29T10:42:50.026] [INFO] debug-file - Finished :entry:default@ConfigureCmake... after 1 ms 
+[2026-12-29T10:42:50.027] [DEBUG] debug-file - Executing task :entry:default@MergeProfile
+[2026-12-29T10:42:50.027] [DEBUG] debug-file - Task 'entry:default@MergeProfile' cost while wrapping incremental declarations: 1 ms 
+[2026-12-29T10:42:50.028] [DEBUG] debug-file - entry:default@MergeProfile is not up-to-date, since the input file 'E:\github\chengrui1120.github.io\Citeora\AppScope\app.json5' has been changed.
+[2026-12-29T10:42:50.028] [DEBUG] debug-file - Incremental task entry:default@MergeProfile pre-execution cost: 1 ms .
+[2026-12-29T10:42:50.028] [DEBUG] debug-file - Change app api release type with 'Release'
+[2026-12-29T10:42:50.028] [DEBUG] debug-file - Change app compile API version with '26.0.0.105'
+[2026-12-29T10:42:50.028] [DEBUG] debug-file - Change app target API version with '60101024'
+[2026-12-29T10:42:50.028] [DEBUG] debug-file - Change app minimum API version with '60101024'
+[2026-12-29T10:42:50.028] [DEBUG] debug-file - Use cli appEnvironment
+[2026-12-29T10:42:50.045] [DEBUG] debug-file - entry : default@MergeProfile cost memory 7.296195983886719
+[2026-12-29T10:42:50.046] [DEBUG] debug-file - runTaskFromQueue task cost before running: 247 ms 
+[2026-12-29T10:42:50.046] [INFO] debug-file - Finished :entry:default@MergeProfile... after 19 ms 
+[2026-12-29T10:42:50.047] [DEBUG] debug-file - Executing task :entry:default@CreateBuildProfile
+[2026-12-29T10:42:50.047] [DEBUG] debug-file - Task 'entry:default@CreateBuildProfile' cost while wrapping incremental declarations: 1 ms 
+[2026-12-29T10:42:50.047] [DEBUG] debug-file - entry:default@CreateBuildProfile is not up-to-date, since the input file 'E:\github\chengrui1120.github.io\Citeora\AppScope\app.json5' has been changed.
+[2026-12-29T10:42:50.047] [DEBUG] debug-file - Incremental task entry:default@CreateBuildProfile pre-execution cost: 1 ms .
+[2026-12-29T10:42:50.048] [DEBUG] debug-file - entry : default@CreateBuildProfile cost memory 0.09743499755859375
+[2026-12-29T10:42:50.048] [DEBUG] debug-file - runTaskFromQueue task cost before running: 249 ms 
+[2026-12-29T10:42:50.048] [INFO] debug-file - Finished :entry:default@CreateBuildProfile... after 2 ms 
+[2026-12-29T10:42:50.049] [DEBUG] debug-file - Executing task :entry:default@PreCheckSyscap
+[2026-12-29T10:42:50.049] [DEBUG] debug-file - entry : default@PreCheckSyscap cost memory 0.01819610595703125
+[2026-12-29T10:42:50.049] [DEBUG] debug-file - runTaskFromQueue task cost before running: 250 ms 
+[2026-12-29T10:42:50.049] [INFO] debug-file - Finished :entry:default@PreCheckSyscap... after 1 ms 
+[2026-12-29T10:42:50.050] [DEBUG] debug-file - Executing task :entry:default@GeneratePkgContextInfo
+[2026-12-29T10:42:50.053] [DEBUG] debug-file - Task 'entry:default@GeneratePkgContextInfo' cost while wrapping incremental declarations: 1 ms 
+[2026-12-29T10:42:50.053] [DEBUG] debug-file - entry:default@GeneratePkgContextInfo is not up-to-date, since the output file 'E:\github\chengrui1120.github.io\Citeora\entry\build\default\intermediates\loader\default\pkgContextInfo.json' does not exist.
+[2026-12-29T10:42:50.053] [DEBUG] debug-file - Incremental task entry:default@GeneratePkgContextInfo pre-execution cost: 1 ms .
+[2026-12-29T10:42:50.054] [DEBUG] debug-file - entry : default@GeneratePkgContextInfo cost memory 0.317535400390625
+[2026-12-29T10:42:50.054] [DEBUG] debug-file - runTaskFromQueue task cost before running: 255 ms 
+[2026-12-29T10:42:50.054] [INFO] debug-file - Finished :entry:default@GeneratePkgContextInfo... after 4 ms 
+[2026-12-29T10:42:50.055] [DEBUG] debug-file - Executing task :entry:default@GeneratePkgSdkInfo
+[2026-12-29T10:42:50.056] [DEBUG] debug-file - Task 'entry:default@GeneratePkgSdkInfo' cost while wrapping incremental declarations: 1 ms 
+[2026-12-29T10:42:50.057] [DEBUG] debug-file - entry : default@GeneratePkgSdkInfo cost memory 0.11069488525390625
+[2026-12-29T10:42:50.057] [DEBUG] debug-file - runTaskFromQueue task cost before running: 258 ms 
+[2026-12-29T10:42:50.057] [INFO] debug-file - Finished :entry:default@GeneratePkgSdkInfo... after 2 ms 
+[2026-12-29T10:42:50.059] [DEBUG] debug-file - Executing task :entry:default@ProcessIntegratedHsp
+[2026-12-29T10:42:50.059] [DEBUG] debug-file - entry:default@ProcessIntegratedHsp is not up-to-date, since the output file 'E:\github\chengrui1120.github.io\Citeora\build\cache\default\integrated_hsp\integratedHspCache.json' does not exist.
+[2026-12-29T10:42:50.059] [DEBUG] debug-file - Incremental task entry:default@ProcessIntegratedHsp pre-execution cost: 1 ms .
+[2026-12-29T10:42:50.059] [DEBUG] debug-file - entry : default@ProcessIntegratedHsp cost memory 0.05391693115234375
+[2026-12-29T10:42:50.059] [DEBUG] debug-file - runTaskFromQueue task cost before running: 260 ms 
+[2026-12-29T10:42:50.059] [INFO] debug-file - Finished :entry:default@ProcessIntegratedHsp... after 1 ms 
+[2026-12-29T10:42:50.060] [DEBUG] debug-file - Executing task :entry:default@BuildNativeWithCmake
+[2026-12-29T10:42:50.060] [DEBUG] debug-file - entry : default@BuildNativeWithCmake cost memory 0.13539886474609375
+[2026-12-29T10:42:50.060] [DEBUG] debug-file - runTaskFromQueue task cost before running: 261 ms 
+[2026-12-29T10:42:50.060] [INFO] debug-file - Finished :entry:default@BuildNativeWithCmake... after 1 ms 
+[2026-12-29T10:42:50.061] [DEBUG] debug-file - Executing task :entry:default@MakePackInfo
+[2026-12-29T10:42:50.062] [DEBUG] debug-file - entry:default@MakePackInfo is not up-to-date, since the input file 'E:\github\chengrui1120.github.io\Citeora\AppScope\app.json5' has been changed.
+[2026-12-29T10:42:50.062] [DEBUG] debug-file - Incremental task entry:default@MakePackInfo pre-execution cost: 1 ms .
+[2026-12-29T10:42:50.062] [DEBUG] debug-file - Module Pack Info:  {
+  summary: {
+    app: { bundleName: 'c***i', bundleType: 'app', version: [Object] },
+    modules: [ [Object] ]
+  },
+  packages: [
+    {
+      deviceType: [Array],
+      moduleType: 'entry',
+      deliveryWithInstall: true,
+      name: 'entry-default'
+    }
+  ]
+}
+[2026-12-29T10:42:50.063] [DEBUG] debug-file - entry : default@MakePackInfo cost memory 0.16709136962890625
+[2026-12-29T10:42:50.063] [DEBUG] debug-file - runTaskFromQueue task cost before running: 264 ms 
+[2026-12-29T10:42:50.063] [INFO] debug-file - Finished :entry:default@MakePackInfo... after 3 ms 
+[2026-12-29T10:42:50.064] [DEBUG] debug-file - Executing task :entry:default@SyscapTransform
+[2026-12-29T10:42:50.065] [DEBUG] debug-file - File: 'E:\github\chengrui1120.github.io\Citeora\entry\src\main\syscap.json' from 'sysCapJsonPath' is not exists, just ignore.
+[2026-12-29T10:42:50.065] [DEBUG] debug-file - Task 'entry:default@SyscapTransform' cost while wrapping incremental declarations: 1 ms 
+[2026-12-29T10:42:50.073] [DEBUG] debug-file - entry:default@SyscapTransform is not up-to-date, since the output file 'E:\github\chengrui1120.github.io\Citeora\entry\build\default\intermediates\syscap\default\rpcid.sc' does not exist.
+[2026-12-29T10:42:50.073] [DEBUG] debug-file - Incremental task entry:default@SyscapTransform pre-execution cost: 8 ms .
+[2026-12-29T10:42:50.073] [DEBUG] debug-file - entry : default@SyscapTransform cost memory 0.1657867431640625
+[2026-12-29T10:42:50.073] [DEBUG] debug-file - runTaskFromQueue task cost before running: 274 ms 
+[2026-12-29T10:42:50.073] [INFO] debug-file - Finished :entry:default@SyscapTransform... after 9 ms 
+[2026-12-29T10:42:50.075] [DEBUG] debug-file - Executing task :entry:default@ProcessProfile
+[2026-12-29T10:42:50.085] [DEBUG] debug-file - Task 'entry:default@ProcessProfile' cost while wrapping incremental declarations: 1 ms 
+[2026-12-29T10:42:50.086] [DEBUG] debug-file - entry:default@ProcessProfile is not up-to-date, since the input file 'E:\github\chengrui1120.github.io\Citeora\entry\build\default\intermediates\merge_profile\default\module.json' has been changed.
+[2026-12-29T10:42:50.087] [DEBUG] debug-file - Incremental task entry:default@ProcessProfile pre-execution cost: 1 ms .
+[2026-12-29T10:42:50.089] [DEBUG] debug-file - [
+  'D:\\Program Files\\Huawei\\DevEco Studio\\tools\\node\\node.exe',
+  'D:\\Program Files\\Huawei\\DevEco Studio\\sdk\\default\\openharmony\\ets\\build-tools\\ets-loader\\bin\\ark\\ts2abc.js',
+  '--target-api-version',
+  '24'
+]
+[2026-12-29T10:42:50.155] [DEBUG] debug-file - 24.0.0.0
+[2026-12-29T10:42:50.157] [DEBUG] debug-file - No need to add fake ui ability because of not in preview process.
+[2026-12-29T10:42:50.157] [DEBUG] debug-file - entry : default@ProcessProfile cost memory 4.240348815917969
+[2026-12-29T10:42:50.157] [DEBUG] debug-file - runTaskFromQueue task cost before running: 359 ms 
+[2026-12-29T10:42:50.158] [INFO] debug-file - Finished :entry:default@ProcessProfile... after 83 ms 
+[2026-12-29T10:42:50.159] [DEBUG] debug-file - Executing task :entry:default@ProcessRouterMap
+[2026-12-29T10:42:50.160] [DEBUG] debug-file - entry:default@ProcessRouterMap is not up-to-date, since the input file 'E:\github\chengrui1120.github.io\Citeora\entry\build\default\intermediates\loader\default\pkgContextInfo.json' has been changed.
+[2026-12-29T10:42:50.160] [DEBUG] debug-file - Incremental task entry:default@ProcessRouterMap pre-execution cost: 1 ms .
+[2026-12-29T10:42:50.161] [DEBUG] debug-file - entry : default@ProcessRouterMap cost memory 0.1401519775390625
+[2026-12-29T10:42:50.161] [DEBUG] debug-file - runTaskFromQueue task cost before running: 362 ms 
+[2026-12-29T10:42:50.161] [INFO] debug-file - Finished :entry:default@ProcessRouterMap... after 3 ms 
+[2026-12-29T10:42:50.162] [DEBUG] debug-file - Executing task :entry:default@ProcessShareConfig
+[2026-12-29T10:42:50.162] [DEBUG] debug-file - entry:default@ProcessShareConfig is not up-to-date, since the input file 'E:\github\chengrui1120.github.io\Citeora\entry\build\default\intermediates\loader\default\pkgContextInfo.json' has been changed.
+[2026-12-29T10:42:50.162] [DEBUG] debug-file - Incremental task entry:default@ProcessShareConfig pre-execution cost: 1 ms .
+[2026-12-29T10:42:50.163] [DEBUG] debug-file - entry : default@ProcessShareConfig cost memory 0.11402130126953125
+[2026-12-29T10:42:50.163] [DEBUG] debug-file - runTaskFromQueue task cost before running: 364 ms 
+[2026-12-29T10:42:50.163] [INFO] debug-file - Finished :entry:default@ProcessShareConfig... after 2 ms 
+[2026-12-29T10:42:50.164] [DEBUG] debug-file - Executing task :entry:default@ProcessStartupConfig
+[2026-12-29T10:42:50.164] [DEBUG] debug-file - Task 'entry:default@ProcessStartupConfig' cost while wrapping incremental declarations: 1 ms 
+[2026-12-29T10:42:50.165] [DEBUG] debug-file - entry:default@ProcessStartupConfig is not up-to-date, since the input file 'E:\github\chengrui1120.github.io\Citeora\entry\build\default\intermediates\loader\default\pkgContextInfo.json' has been changed.
+[2026-12-29T10:42:50.165] [DEBUG] debug-file - Incremental task entry:default@ProcessStartupConfig pre-execution cost: 1 ms .
+[2026-12-29T10:42:50.166] [DEBUG] debug-file - entry : default@ProcessStartupConfig cost memory 0.12548828125
+[2026-12-29T10:42:50.166] [DEBUG] debug-file - runTaskFromQueue task cost before running: 367 ms 
+[2026-12-29T10:42:50.166] [INFO] debug-file - Finished :entry:default@ProcessStartupConfig... after 2 ms 
+[2026-12-29T10:42:50.166] [DEBUG] debug-file - Executing task :entry:default@BuildNativeWithNinja
+[2026-12-29T10:42:50.167] [DEBUG] debug-file - entry : default@BuildNativeWithNinja cost memory 0.0228118896484375
+[2026-12-29T10:42:50.167] [DEBUG] debug-file - runTaskFromQueue task cost before running: 368 ms 
+[2026-12-29T10:42:50.167] [INFO] debug-file - Finished :entry:default@BuildNativeWithNinja... after 1 ms 
+[2026-12-29T10:42:50.168] [DEBUG] debug-file - restool module names: entry; moduleName=entry, taskName=default@ProcessResource
+[2026-12-29T10:42:50.170] [DEBUG] debug-file - Executing task :entry:default@ProcessResource
+[2026-12-29T10:42:50.170] [DEBUG] debug-file - Task 'entry:default@ProcessResource' cost while wrapping incremental declarations: 1 ms 
+[2026-12-29T10:42:50.170] [DEBUG] debug-file - entry:default@ProcessResource is not up-to-date, since the output file 'E:\github\chengrui1120.github.io\Citeora\entry\build\default\intermediates\res\default\resConfig.json' does not exist.
+[2026-12-29T10:42:50.170] [DEBUG] debug-file - Incremental task entry:default@ProcessResource pre-execution cost: 1 ms .
+[2026-12-29T10:42:50.171] [DEBUG] debug-file - entry : default@ProcessResource cost memory 0.13100433349609375
+[2026-12-29T10:42:50.172] [DEBUG] debug-file - runTaskFromQueue task cost before running: 373 ms 
+[2026-12-29T10:42:50.172] [INFO] debug-file - Finished :entry:default@ProcessResource... after 3 ms 
+[2026-12-29T10:42:50.176] [DEBUG] debug-file - Executing task :entry:default@GenerateLoaderJson
+[2026-12-29T10:42:50.177] [DEBUG] debug-file - Task 'entry:default@GenerateLoaderJson' cost while wrapping incremental declarations: 1 ms 
+[2026-12-29T10:42:50.181] [DEBUG] debug-file - entry:default@GenerateLoaderJson is not up-to-date, since the input file 'E:\github\chengrui1120.github.io\Citeora\entry\build\default\intermediates\loader\default\pkgContextInfo.json' has been changed.
+[2026-12-29T10:42:50.181] [DEBUG] debug-file - Incremental task entry:default@GenerateLoaderJson pre-execution cost: 3 ms .
+[2026-12-29T10:42:50.184] [DEBUG] debug-file - entry : default@GenerateLoaderJson cost memory 0.39311981201171875
+[2026-12-29T10:42:50.184] [DEBUG] debug-file - runTaskFromQueue task cost before running: 385 ms 
+[2026-12-29T10:42:50.185] [INFO] debug-file - Finished :entry:default@GenerateLoaderJson... after 8 ms 
+[2026-12-29T10:42:50.186] [DEBUG] debug-file - Executing task :entry:default@ProcessLibs
+[2026-12-29T10:42:50.187] [DEBUG] debug-file - Task 'entry:default@ProcessLibs' cost while wrapping incremental declarations: 1 ms 
+[2026-12-29T10:42:50.187] [DEBUG] debug-file - entry:default@ProcessLibs is not up-to-date, since the input file 'E:\github\chengrui1120.github.io\Citeora\build-profile.json5' has been changed.
+[2026-12-29T10:42:50.187] [DEBUG] debug-file - Incremental task entry:default@ProcessLibs pre-execution cost: 1 ms .
+[2026-12-29T10:42:50.189] [DEBUG] debug-file - Worker dispatch failed, running processLibs on main thread.
+[2026-12-29T10:42:50.189] [DEBUG] debug-file - entry : default@ProcessLibs cost memory 0.45502471923828125
+[2026-12-29T10:42:50.190] [DEBUG] debug-file - runTaskFromQueue task cost before running: 391 ms 
+[2026-12-29T10:42:50.190] [INFO] debug-file - Finished :entry:default@ProcessLibs... after 4 ms 
+[2026-12-29T10:42:50.191] [DEBUG] debug-file - restool module names: entry; moduleName=entry, taskName=default@CompileResource
+[2026-12-29T10:42:50.191] [DEBUG] debug-file - Executing task :entry:default@CompileResource
+[2026-12-29T10:42:50.201] [DEBUG] debug-file - entry:default@CompileResource is not up-to-date, since the input file 'E:\github\chengrui1120.github.io\Citeora\entry\build\default\intermediates\process_profile\default\module.json' has been changed.
+[2026-12-29T10:42:50.201] [DEBUG] debug-file - Incremental task entry:default@CompileResource pre-execution cost: 9 ms .
+[2026-12-29T10:42:50.203] [DEBUG] debug-file - Use tool [D:\Program Files\Huawei\DevEco Studio\sdk\default\openharmony\toolchains\restool.exe]
+ [
+  'D:\\Program Files\\Huawei\\DevEco Studio\\sdk\\default\\openharmony\\toolchains\\restool.exe',
+  '-l',
+  'E:\\github\\chengrui1120.github.io\\Citeora\\entry\\build\\default\\intermediates\\res\\default\\resConfig.json'
+]
+[2026-12-29T10:42:50.203] [DEBUG] debug-file - current process  memoryUsage: {
+  rss: 242913280,
+  heapTotal: 168808448,
+  heapUsed: 139776280,
+  external: 3973757,
+  arrayBuffers: 123956
+} os memoryUsage :25.84302520751953
+[2026-12-29T10:42:50.234] [DEBUG] debug-file - Info: Pack: normal pack mode
+
+[2026-12-29T10:42:50.283] [DEBUG] debug-file - Info: hardware concurrency count is : 20
+Info: thread count is : 20
+
+[2026-12-29T10:42:50.283] [DEBUG] debug-file - Info: thread pool is started
+
+[2026-12-29T10:42:50.284] [DEBUG] debug-file - Info: GenericCompiler::CompileFiles
+
+[2026-12-29T10:42:50.288] [DEBUG] debug-file - Info: GenericCompiler::CompileFiles
+
+[2026-12-29T10:42:50.351] [DEBUG] debug-file - Info: GenericCompiler::CompileFiles
+Warning: 'E:\github\chengrui1120.github.io\Citeora\entry\src\main\resources\base\media\background.png' is defined repeatedly.
+Warning: 'E:\github\chengrui1120.github.io\Citeora\entry\src\main\resources\base\media\foreground.png' is defined repeatedly.
+
+[2026-12-29T10:42:50.351] [DEBUG] debug-file - Warning: 'E:\github\chengrui1120.github.io\Citeora\entry\src\main\resources\base\media\layered_image.json' is defined repeatedly.
+
+[2026-12-29T10:42:50.355] [DEBUG] debug-file - Info: GenericCompiler::CompileFiles
+
+[2026-12-29T10:42:50.368] [DEBUG] debug-file - 12-29 10:42:50.369 32484 23820 I C01400/SvgDecodeUtils: SvgDecodeUtils::IsSvgFormat probe svg format, path:E:\github\chengrui1120.github.io\Citeora\AppScope\resources\base\media\background.png.
+12-29 10:42:50.369 32484 23820 E C01400/ImageTranscoderUtils: DecodeToRGBA IN
+
+[2026-12-29T10:42:50.368] [DEBUG] debug-file - 12-29 10:42:50.369 32484 23820 I C01400/SvgDecodeUtils: SvgDecodeUtils::IsSvgFormat probe svg format, path:E:\github\chengrui1120.github.io\Citeora\AppScope\resources\base\media\background.png.
+12-29 10:42:50.369 32484 23820 E C01400/ImageTranscoderUtils: ImageFilter IN E:\github\chengrui1120.github.io\Citeora\AppScope\resources\base\media\background.png
+
+[2026-12-29T10:42:50.394] [DEBUG] debug-file - 12-29 10:42:50.394 32484 23820 I C01400/SvgDecodeUtils: SvgDecodeUtils::IsSvgFormat probe svg format, path:E:\github\chengrui1120.github.io\Citeora\AppScope\resources\base\media\foreground.png.
+
+[2026-12-29T10:42:50.394] [DEBUG] debug-file - 12-29 10:42:50.394 32484 23820 E C01400/ImageTranscoderUtils: DecodeToRGBA IN
+12-29 10:42:50.394 32484 23820 I C01400/SvgDecodeUtils: SvgDecodeUtils::IsSvgFormat probe svg format, path:E:\github\chengrui1120.github.io\Citeora\AppScope\resources\base\media\foreground.png.
+12-29 10:42:50.394 32484 23820 E C01400/ImageTranscoderUtils: ImageFilter IN E:\github\chengrui1120.github.io\Citeora\AppScope\resources\base\media\foreground.png
+
+[2026-12-29T10:42:50.436] [DEBUG] debug-file - Info: can't scale media json file.
+
+[2026-12-29T10:42:50.436] [DEBUG] debug-file - Warning: The width or height of the png file referenced by the icon exceeds the limit (41 pixels)
+at E:\github\chengrui1120.github.io\Citeora\AppScope\resources\base\media\background.png
+Warning: The width or height of the png file referenced by the icon exceeds the limit (41 pixels)
+at E:\github\chengrui1120.github.io\Citeora\AppScope\resources\base\media\foreground.png
+Warning: E:\github\chengrui1120.github.io\Citeora\AppScope\resources\base\media\layered_image.json is not png format
+Warning: The width or height of the png file referenced by the startWindowIcon exceeds the limit (144 pixels)
+at E:\github\chengrui1120.github.io\Citeora\entry\src\main\resources\base\media\startIcon.png
+
+[2026-12-29T10:42:50.443] [DEBUG] debug-file - Info: restool resources compile success.
+
+[2026-12-29T10:42:50.444] [DEBUG] debug-file - Info: thread pool is stopped
+
+[2026-12-29T10:42:50.510] [DEBUG] debug-file - entry : default@CompileResource cost memory 2.6173477172851562
+[2026-12-29T10:42:50.510] [DEBUG] debug-file - runTaskFromQueue task cost before running: 711 ms 
+[2026-12-29T10:42:50.511] [INFO] debug-file - Finished :entry:default@CompileResource... after 319 ms 
+[2026-12-29T10:42:50.512] [DEBUG] debug-file - Executing task :entry:default@DoNativeStrip
+[2026-12-29T10:42:50.512] [DEBUG] debug-file - File: 'E:\github\chengrui1120.github.io\Citeora\entry\build\default\intermediates\binxo\default' from 'doBinxoNativeLibs' is not exists, just ignore.
+[2026-12-29T10:42:50.512] [DEBUG] debug-file - Task 'entry:default@DoNativeStrip' cost while wrapping incremental declarations: 1 ms 
+[2026-12-29T10:42:50.513] [DEBUG] debug-file - entry:default@DoNativeStrip is not up-to-date, since the output file 'E:\github\chengrui1120.github.io\Citeora\entry\build\default\intermediates\stripped_native_libs\default' does not exist.
+[2026-12-29T10:42:50.513] [DEBUG] debug-file - Incremental task entry:default@DoNativeStrip pre-execution cost: 1 ms .
+[2026-12-29T10:42:50.514] [DEBUG] debug-file - entry : default@DoNativeStrip cost memory 0.08782196044921875
+[2026-12-29T10:42:50.514] [DEBUG] debug-file - runTaskFromQueue task cost before running: 716 ms 
+[2026-12-29T10:42:50.515] [INFO] debug-file - Finished :entry:default@DoNativeStrip... after 3 ms 
+[2026-12-29T10:42:50.516] [DEBUG] debug-file - Executing task :entry:default@CompileArkTS
+[2026-12-29T10:42:50.519] [DEBUG] debug-file - obfuscationOptions: {"selfConfig":{"ruleOptions":{"enable":false,"rules":["E:\\github\\chengrui1120.github.io\\Citeora\\entry\\obfuscation-rules.txt"]},"consumerRules":[]},"sdkApis":[],"obfuscationCacheDir":"E:\\github\\chengrui1120.github.io\\Citeora\\entry\\build\\default\\cache\\default\\default@CompileArkTS\\esmodule\\release\\obfuscation","exportRulePath":"E:\\github\\chengrui1120.github.io\\Citeora\\entry\\build\\default\\intermediates\\obfuscation\\default\\obfuscation.txt","dependencies":{"libraries":[],"hspLibraries":[],"hars":[],"hsps":[]}}
+[2026-12-29T10:42:50.520] [DEBUG] debug-file - ByteCodeHar2DependencyKeys in module “entry”: {}
+[2026-12-29T10:42:50.520] [DEBUG] debug-file - Task 'entry:default@CompileArkTS' cost while wrapping incremental declarations: 1 ms 
+[2026-12-29T10:42:50.522] [DEBUG] debug-file - entry:default@CompileArkTS is not up-to-date, since the input file 'E:\github\chengrui1120.github.io\Citeora\entry\build\default\intermediates\loader\default' has been changed.
+[2026-12-29T10:42:50.523] [DEBUG] debug-file - Incremental task entry:default@CompileArkTS pre-execution cost: 2 ms .
+[2026-12-29T10:42:50.530] [DEBUG] debug-file - build config:
+[2026-12-29T10:42:50.530] [DEBUG] debug-file - {
+  moduleType: 'entry',
+  perf: 0,
+  targetName: '.default',
+  packageManagerType: 'ohpm',
+  localPropertiesPath: 'E:\\github\\chengrui1120.github.io\\Citeora\\local.properties',
+  isPreview: false,
+  isOhosTest: false,
+  isLocalTest: false,
+  buildMode: 'Release',
+  hotReloadBuild: undefined,
+  watchMode: 'false',
+  aceProfilePath: 'E:\\github\\chengrui1120.github.io\\Citeora\\entry\\build\\default\\intermediates\\res\\default\\resources\\base\\profile',
+  etsLoaderPath: 'D:\\Program Files\\Huawei\\DevEco Studio\\sdk\\default\\openharmony\\ets\\build-tools\\ets-loader',
+  modulePath: 'E:\\github\\chengrui1120.github.io\\Citeora\\entry',
+  testFrameworkPar: {
+    testMode: undefined,
+    coveragePathFilter: undefined,
+    coverageMode: undefined
+  },
+  needCoverageInsert: false,
+  debugLine: false,
+  projectTopDir: 'E:\\github\\chengrui1120.github.io\\Citeora',
+  compileSdkVersion: 26,
+  compatibleSdkVersion: 24,
+  originCompatibleSdkVersion: '6.1.1(24)',
+  compatibleSdkVersionStage: undefined,
+  bundleName: 'c***i',
+  etsLoaderVersion: '26.0.0.105',
+  etsLoaderReleaseType: 'Release',
+  aotCompileMode: 'type',
+  apPath: 'E:\\github\\chengrui1120.github.io\\Citeora\\entry\\modules.ap',
+  entryModuleName: 'entry',
+  entryModuleVersion: '1.0.0',
+  entryPackageName: 'entry',
+  allModuleNameHash: '3314521eaac15d64f824ffee060a4a154ab6c7d4429eae90b36d62f4a1d562d8',
+  externalApiPaths: [
+    'D:\\Program Files\\Huawei\\DevEco Studio\\sdk\\default\\hms\\ets'
+  ],
+  compilerTypes: [],
+  isCrossplatform: false,
+  hvigorPluginFile: undefined,
+  compilePluginPath: undefined,
+  buildGeneratedProfilePath: 'E:\\github\\chengrui1120.github.io\\Citeora\\entry\\build\\default\\generated\\profile\\default',
+  bundleType: 'app',
+  arkTSVersion: undefined,
+  apiVersion: 26,
+  needCompleteSourcesMap: false,
+  isFaMode: false,
+  buildDir: 'E:\\github\\chengrui1120.github.io\\Citeora\\entry\\build',
+  buildCacheProjectDir: 'E:\\github\\chengrui1120.github.io\\Citeora',
+  deviceTypes: [ 'tablet', '2in1', 'phone' ],
+  pkgContextInfo: {
+    '@ohos/hypium': {
+      packageName: '@ohos/hypium',
+      bundleName: '*****',
+      moduleName: '',
+      version: '1.0.25',
+      entryPath: 'index.js',
+      isSO: false,
+      dependencyAlias: ''
+    },
+    '@ohos/hamock': {
+      packageName: '@ohos/hamock',
+      bundleName: '*****',
+      moduleName: '',
+      version: '1.0.0',
+      entryPath: 'index.ets',
+      isSO: false,
+      dependencyAlias: ''
+    },
+    entry: {
+      packageName: 'entry',
+      bundleName: '*****',
+      moduleName: '',
+      version: '',
+      entryPath: 'src/main/',
+      isSO: false,
+      dependencyAlias: ''
+    }
+  },
+  ohPackagePathMap: {},
+  dependencyAliasMap: {},
+  permission: {
+    requestPermissions: [ [Object], [Object] ],
+    definePermissions: undefined
+  },
+  useGetCurrentBundleName: false,
+  projectArkOption: { obfuscation: { ruleOptions: [Object], consumerRules: [] } },
+  sourceMapDir: undefined,
+  branchElimination: false,
+  transformLib: undefined,
+  tsImportSendable: false,
+  resolveConflictMode: true,
+  depName2RootPath: {},
+  depName2DepInfo: {},
+  depName2OhExports: {},
+  rootPathSet: [ 'E:\\github\\chengrui1120.github.io\\Citeora' ],
+  useNativeResolver: true,
+  shouldEmitJs: true,
+  useUnifiedAst: false,
+  useTscResolve: false,
+  singleFileEmit: false,
+  userProjectConfig: {
+    autoLazyImport: false,
+    allowEmptyBundleName: false,
+    reExportCheckMode: 'noCheck',
+    executionMode: 'memory',
+    usePathPlaceholder: false,
+    writeRollupCache: true,
+    isExpandImportEnabled: false,
+    expandImportExclude: '',
+    lazyImportExclude: '',
+    lazyImportInclude: '',
+    ignoreCrossplatformCheck: false,
+    isHarDeduplicateEnabled: false,
+    skipOhModulesLint: false,
+    enableStrictCheckOHModule: false,
+    disableSendableCheckRules: [],
+    useDeclarationFileSignature: false,
+    customizedOptions: undefined,
+    integratedHsp: false,
+    tsImportSoCheck: false,
+    isPreloadSoEnabled: false
+  },
+  executionMode: 'memory',
+  arkCompileCachePath: 'E:\\github\\chengrui1120.github.io\\Citeora\\entry\\build\\default\\cache\\default\\default@CompileArkTS\\esmodule',
+  autoLazyFilter: undefined,
+  isHarDeduplicateEnabled: false,
+  intermediateHarDuplicateDirPath: 'E:\\github\\chengrui1120.github.io\\Citeora\\entry\\build\\default\\intermediates\\har_duplicate\\default',
+  autoLazyImport: false,
+  allowEmptyBundleName: false,
+  reExportCheckMode: 'noCheck',
+  usePathPlaceholder: false,
+  writeRollupCache: true,
+  isExpandImportEnabled: false,
+  expandImportExclude: '',
+  lazyImportExclude: '',
+  lazyImportInclude: '',
+  ignoreCrossplatformCheck: false,
+  skipOhModulesLint: false,
+  enableStrictCheckOHModule: false,
+  disableSendableCheckRules: [],
+  useDeclarationFileSignature: false,
+  customizedOptions: undefined,
+  integratedHsp: false,
+  tsImportSoCheck: false,
+  isPreloadSoEnabled: false,
+  strictMode: {
+    caseSensitiveCheck: true,
+    useNormalizedOHMUrl: true,
+    noExternalImportByPath: true
+  },
+  useNormalizedOHMUrl: true,
+  caseSensitiveCheck: true,
+  strictCheckerOnly: false,
+  aceModuleJsonPath: 'E:\\github\\chengrui1120.github.io\\Citeora\\entry\\build\\default\\intermediates\\res\\default\\ark_module.json',
+  appResource: 'E:\\github\\chengrui1120.github.io\\Citeora\\entry\\build\\default\\intermediates\\res\\default\\ResourceTable.txt',
+  rawFileResource: 'E:\\github\\chengrui1120.github.io\\Citeora\\entry\\build\\default\\intermediates\\res\\default\\resources\\rawfile',
+  resourceTableHash: '4d8bea020ec6981152832bc8f28676226340a63b60edcee78b83435192663d2f',
+  runtimeOS: 'HarmonyOS',
+  sdkInfo: 'false:26:26.0.0.105:Release',
+  aceModuleRoot: 'E:\\github\\chengrui1120.github.io\\Citeora\\entry\\src\\main\\ets',
+  compileMode: 'esmodule',
+  aceSuperVisualPath: 'E:\\github\\chengrui1120.github.io\\Citeora\\entry\\src\\main\\supervisual',
+  aceBuildJson: 'E:\\github\\chengrui1120.github.io\\Citeora\\entry\\build\\default\\intermediates\\loader\\default\\loader.json',
+  cachePath: 'E:\\github\\chengrui1120.github.io\\Citeora\\entry\\build\\default\\cache\\default\\default@CompileArkTS\\esmodule\\release',
+  aceModuleBuild: 'E:\\github\\chengrui1120.github.io\\Citeora\\entry\\build\\default\\intermediates\\loader_out\\default\\ets',
+  supportChunks: true,
+  declaredFilesPath: undefined,
+  shouldCollectDirectImportees: false,
+  isByteCodeHarOptimize: false,
+  expandImportPath: undefined,
+  resourceTableTs: 'E:\\github\\chengrui1120.github.io\\Citeora\\entry\\build\\default\\generated\\r\\default\\ResourceTable.ts',
+  moduleMetaInfoFiles: [
+    {
+      filePath: 'E:\\github\\chengrui1120.github.io\\Citeora\\entry\\build\\default\\generated\\r\\default\\ResourceTable.ts',
+      ohmurl: '&entry/build/generated/r/ResourceTable&'
+    }
+  ],
+  pkgNameToPkgBriefInfo: {
+    entry: {
+      pkgRoot: 'E:\\github\\chengrui1120.github.io\\Citeora\\entry',
+      originalSourceRoots: undefined,
+      sourceRoots: [Array],
+      pkgName: 'entry'
+    }
+  },
+  projectModel: {
+    'E:\\github\\chengrui1120.github.io\\Citeora\\entry\\src\\main': {
+      moduleName: 'entry',
+      modulePkgPath: 'E:\\github\\chengrui1120.github.io\\Citeora\\entry',
+      belongProjectPath: 'E:\\github\\chengrui1120.github.io\\Citeora'
+    },
+    'E:\\github\\chengrui1120.github.io\\Citeora\\entry\\.test\\default\\intermediates\\src\\ohosTest\\ets': {
+      moduleName: 'entry_test',
+      modulePkgPath: 'E:\\github\\chengrui1120.github.io\\Citeora\\entry',
+      belongProjectPath: 'E:\\github\\chengrui1120.github.io\\Citeora'
+    },
+    'E:\\github\\chengrui1120.github.io\\Citeora\\entry\\src\\ohosTest': {
+      moduleName: 'entry_test',
+      modulePkgPath: 'E:\\github\\chengrui1120.github.io\\Citeora\\entry',
+      belongProjectPath: 'E:\\github\\chengrui1120.github.io\\Citeora'
+    },
+    'E:\\github\\chengrui1120.github.io\\Citeora\\entry': {
+      moduleName: 'entry',
+      modulePkgPath: 'E:\\github\\chengrui1120.github.io\\Citeora\\entry',
+      belongProjectPath: 'E:\\github\\chengrui1120.github.io\\Citeora'
+    },
+    'E:\\github\\chengrui1120.github.io\\Citeora': {
+      moduleName: 'Citeora',
+      modulePkgPath: 'E:\\github\\chengrui1120.github.io\\Citeora',
+      belongProjectPath: 'E:\\github\\chengrui1120.github.io\\Citeora'
+    }
+  },
+  pkgJsonFileHash: '6ecdb82ab8de28797d5c94bb36e03fc8be7717c55d42156eec54b1a8e447fc7c',
+  allModulePaths: [ 'E:\\github\\chengrui1120.github.io\\Citeora\\entry' ],
+  routerMap: {},
+  obfuscationOptions: {
+    selfConfig: { ruleOptions: [Object], consumerRules: [] },
+    sdkApis: [],
+    obfuscationCacheDir: 'E:\\github\\chengrui1120.github.io\\Citeora\\entry\\build\\default\\cache\\default\\default@CompileArkTS\\esmodule\\release\\obfuscation',
+    exportRulePath: 'E:\\github\\chengrui1120.github.io\\Citeora\\entry\\build\\default\\intermediates\\obfuscation\\default\\obfuscation.txt',
+    dependencies: { libraries: [], hspLibraries: [], hars: [], hsps: [] }
+  },
+  byteCodeHarToDependencyKeys: {},
+  compileBlockPkg: [],
+  mockParams: {
+    decorator: '@MockSetup',
+    packageName: '@ohos/hamock',
+    etsSourceRootPath: 'src/main/ets',
+    mockConfigPath: 'E:\\github\\chengrui1120.github.io\\Citeora\\entry\\src\\mock\\mock-config.json5',
+    mockConfigKey2ModuleInfo: {},
+    source2ModuleIdMap: {}
+  },
+  copyCodeResourceEnable: false,
+  copyCodeResourceExcludes: [],
+  copyCodeResourceIncludes: undefined,
+  uiTransformOptimization: false,
+  sdkPath: 'D:/Program Files/Huawei/DevEco Studio/sdk',
+  needPreloadSoFileSet: {},
+  preloadSoFilePath: 'E:\\github\\chengrui1120.github.io\\Citeora\\entry\\build\\default\\intermediates\\preload\\default\\preload.json',
+  useSourceHash: false,
+  localModuleParamMap: {},
+  otherPaths: {
+    'entry/*': [
+      '..\\*',
+      '..\\..\\..\\build\\default\\generated\\profile\\default\\*'
+    ]
+  },
+  collectImportersConfig: undefined
+}
+[2026-12-29T10:42:50.530] [DEBUG] debug-file - Compile arkts with external api path: D:\Program Files\Huawei\DevEco Studio\sdk\default\hms\ets
+[2026-12-29T10:42:50.531] [DEBUG] debug-file - before submitting ArkTS compile task to worker pool, config.buildDir: E:\github\chengrui1120.github.io\Citeora\entry\build
+[2026-12-29T10:42:50.532] [DEBUG] debug-file - default@CompileArkTS work[0] is submitted.
+[2026-12-29T10:42:50.532] [DEBUG] debug-file - default@CompileArkTS work[0] is pushed to ready queue.
+[2026-12-29T10:42:50.532] [DEBUG] debug-file - A work dispatched to worker[19] failed because unable to get work from ready queue.
+[2026-12-29T10:42:50.532] [DEBUG] debug-file - A work dispatched to worker[18] failed because unable to get work from ready queue.
+[2026-12-29T10:42:50.532] [DEBUG] debug-file - A work dispatched to worker[17] failed because unable to get work from ready queue.
+[2026-12-29T10:42:50.532] [DEBUG] debug-file - A work dispatched to worker[16] failed because unable to get work from ready queue.
+[2026-12-29T10:42:50.532] [DEBUG] debug-file - A work dispatched to worker[15] failed because unable to get work from ready queue.
+[2026-12-29T10:42:50.532] [DEBUG] debug-file - A work dispatched to worker[14] failed because unable to get work from ready queue.
+[2026-12-29T10:42:50.532] [DEBUG] debug-file - A work dispatched to worker[13] failed because unable to get work from ready queue.
+[2026-12-29T10:42:50.532] [DEBUG] debug-file - A work dispatched to worker[12] failed because unable to get work from ready queue.
+[2026-12-29T10:42:50.532] [DEBUG] debug-file - A work dispatched to worker[11] failed because unable to get work from ready queue.
+[2026-12-29T10:42:50.532] [DEBUG] debug-file - A work dispatched to worker[10] failed because unable to get work from ready queue.
+[2026-12-29T10:42:50.532] [DEBUG] debug-file - A work dispatched to worker[9] failed because unable to get work from ready queue.
+[2026-12-29T10:42:50.532] [DEBUG] debug-file - A work dispatched to worker[8] failed because unable to get work from ready queue.
+[2026-12-29T10:42:50.532] [DEBUG] debug-file - A work dispatched to worker[7] failed because unable to get work from ready queue.
+[2026-12-29T10:42:50.532] [DEBUG] debug-file - A work dispatched to worker[6] failed because unable to get work from ready queue.
+[2026-12-29T10:42:50.532] [DEBUG] debug-file - A work dispatched to worker[5] failed because unable to get work from ready queue.
+[2026-12-29T10:42:50.532] [DEBUG] debug-file - Create  resident worker with id: 4.
+[2026-12-29T10:42:50.533] [DEBUG] debug-file - default@CompileArkTS work[0] has been dispatched to worker[4].
+[2026-12-29T10:42:50.533] [DEBUG] debug-file - default@CompileArkTS work[0] is dispatched.
+[2026-12-29T10:42:50.534] [DEBUG] debug-file - entry : default@CompileArkTS cost memory 1.5132980346679688
+[2026-12-29T10:42:50.535] [DEBUG] debug-file - Executing task :entry:default@BuildJS
+[2026-12-29T10:42:50.535] [DEBUG] debug-file - Task 'entry:default@BuildJS' cost while wrapping incremental declarations: 1 ms 
+[2026-12-29T10:42:50.536] [DEBUG] debug-file - entry : default@BuildJS cost memory 0.123382568359375
+[2026-12-29T10:42:50.536] [DEBUG] debug-file - runTaskFromQueue task cost before running: 737 ms 
+[2026-12-29T10:42:50.536] [INFO] debug-file - Finished :entry:default@BuildJS... after 2 ms 
+[2026-12-29T10:42:50.537] [DEBUG] debug-file - Executing task :entry:default@CacheNativeLibs
+[2026-12-29T10:42:50.537] [DEBUG] debug-file - File: 'E:\github\chengrui1120.github.io\Citeora\entry\build\default\intermediates\binxo\default' from 'cacheBinxoNativeLibs' is not exists, just ignore.
+[2026-12-29T10:42:50.538] [DEBUG] debug-file - Task 'entry:default@CacheNativeLibs' cost while wrapping incremental declarations: 1 ms 
+[2026-12-29T10:42:50.538] [DEBUG] debug-file - entry:default@CacheNativeLibs is not up-to-date, since the output file 'E:\github\chengrui1120.github.io\Citeora\entry\build\default\intermediates\patch\default\base_native_libs.json' does not exist.
+[2026-12-29T10:42:50.538] [DEBUG] debug-file - Incremental task entry:default@CacheNativeLibs pre-execution cost: 1 ms .
+[2026-12-29T10:42:50.538] [DEBUG] debug-file - default@CacheNativeLibs work[1] is submitted.
+[2026-12-29T10:42:50.538] [DEBUG] debug-file - default@CacheNativeLibs work[1] is pushed to ready queue.
+[2026-12-29T10:42:50.538] [DEBUG] debug-file - A work dispatched to worker[19] failed because unable to get work from ready queue.
+[2026-12-29T10:42:50.538] [DEBUG] debug-file - Create  resident worker with id: 18.
+[2026-12-29T10:42:50.539] [DEBUG] debug-file - default@CacheNativeLibs work[1] has been dispatched to worker[18].
+[2026-12-29T10:42:50.539] [DEBUG] debug-file - default@CacheNativeLibs work[1] is dispatched.
+[2026-12-29T10:42:50.539] [DEBUG] debug-file - entry : default@CacheNativeLibs cost memory 0.22634124755859375
+[2026-12-29T10:42:51.235] [DEBUG] debug-file - worker[18] has one work done.
+[2026-12-29T10:42:51.235] [DEBUG] debug-file - default@CacheNativeLibs work[1] done.
+[2026-12-29T10:42:51.236] [DEBUG] debug-file - A work dispatched to worker[18] failed because unable to get work from ready queue.
+[2026-12-29T10:42:51.236] [INFO] debug-file - Finished :entry:default@CacheNativeLibs... after 6 ms 
+[2026-12-29T10:43:29.419] [WARN] debug-file - [33mWARN: [33m[33mArkTS:WARN: For details about ArkTS syntax errors, see FAQs[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: E:/github/chengrui1120.github.io/Citeora/entry/src/main/ets/components/NotesSidePanel.ets:78:25
+ The system capacity of this api 'TextAreaController' is not supported on all devices
+[39m[39m
+[33mWARN: [33m[33mArkTS:WARN File: E:/github/chengrui1120.github.io/Citeora/entry/src/main/ets/components/BibKeyRules.ets:56:29
+ The system capacity of this api 'TextInputController' is not supported on all devices
+[39m[39m
+
+[2026-12-29T10:43:29.419] [DEBUG] debug-file - Ark compile task finished.finished time is 64961147780300
+[2026-12-29T10:43:29.420] [DEBUG] debug-file - worker[4] has one work done.
+[2026-12-29T10:43:29.421] [DEBUG] debug-file - default@CompileArkTS work[0] done.
+[2026-12-29T10:43:29.422] [DEBUG] debug-file - A work dispatched to worker[4] failed because unable to get work from ready queue.
+[2026-12-29T10:43:29.423] [INFO] debug-file - Finished :entry:default@CompileArkTS... after 37 s 121 ms 
+[2026-12-29T10:43:29.423] [DEBUG] debug-file - Executing task :entry:default@GeneratePkgModuleJson
+[2026-12-29T10:43:29.424] [DEBUG] debug-file - File: 'E:\github\chengrui1120.github.io\Citeora\entry\build\default\intermediates\preload\default\preload.json' from 'preloadSoJsonPath' is not exists, just ignore.
+[2026-12-29T10:43:29.424] [DEBUG] debug-file - Error occurs while handling @Input 'shouldDeduplicateHar': The "data" argument must be of type string or an instance of Buffer, TypedArray, or DataView. Received undefined
+[2026-12-29T10:43:29.424] [DEBUG] debug-file - Task 'entry:default@GeneratePkgModuleJson' cost while wrapping incremental declarations: 1 ms 
+[2026-12-29T10:43:29.424] [DEBUG] debug-file - entry:default@GeneratePkgModuleJson is not up-to-date, since the input file 'E:\github\chengrui1120.github.io\Citeora\entry\build\default\intermediates\res\default\module.json' has been changed.
+[2026-12-29T10:43:29.424] [DEBUG] debug-file - Incremental task entry:default@GeneratePkgModuleJson pre-execution cost: 1 ms .
+[2026-12-29T10:43:29.425] [DEBUG] debug-file - entry : default@GeneratePkgModuleJson cost memory 0.1798553466796875
+[2026-12-29T10:43:29.425] [DEBUG] debug-file - runTaskFromQueue task cost before running: 39 s 626 ms 
+[2026-12-29T10:43:29.425] [INFO] debug-file - Finished :entry:default@GeneratePkgModuleJson... after 2 ms 
+[2026-12-29T10:43:29.426] [DEBUG] debug-file - Executing task :entry:default@ProcessCompiledResources
+[2026-12-29T10:43:29.426] [DEBUG] debug-file - File: 'E:\github\chengrui1120.github.io\Citeora\entry\build\default\intermediates\preload\default\preload.json' from 'preloadSoJsonPath' is not exists, just ignore.
+[2026-12-29T10:43:29.426] [DEBUG] debug-file - Task 'entry:default@ProcessCompiledResources' cost while wrapping incremental declarations: 1 ms 
+[2026-12-29T10:43:29.426] [DEBUG] debug-file - entry : default@ProcessCompiledResources cost memory 0.05414581298828125
+[2026-12-29T10:43:29.426] [DEBUG] debug-file - runTaskFromQueue task cost before running: 39 s 627 ms 
+[2026-12-29T10:43:29.426] [INFO] debug-file - Finished :entry:default@ProcessCompiledResources... after 1 ms 
+[2026-12-29T10:43:29.428] [DEBUG] debug-file - Executing task :entry:default@PackageHap
+[2026-12-29T10:43:29.429] [WARN] debug-file - If obfuscation is needed, enable obfuscation settings in this build process; failing to do so may prevent future obfuscation. 
+               Properly configure obfuscation rules to avoid runtime issues.
+[2026-12-29T10:43:29.430] [DEBUG] debug-file - entry:default@PackageHap is not up-to-date, since the input file 'E:\github\chengrui1120.github.io\Citeora\entry\build\default\outputs\default\pack.info' has been changed.
+[2026-12-29T10:43:29.430] [DEBUG] debug-file - Incremental task entry:default@PackageHap pre-execution cost: 2 ms .
+[2026-12-29T10:43:29.431] [DEBUG] debug-file - Use tool [D:\Program Files\Huawei\DevEco Studio\sdk\default\openharmony\toolchains\lib\app_packing_tool.jar]
+ [
+  'java',
+  '-Dfile.encoding=GBK',
+  '-jar',
+  'D:\\Program Files\\Huawei\\DevEco Studio\\sdk\\default\\openharmony\\toolchains\\lib\\app_packing_tool.jar',
+  '--mode',
+  'hap',
+  '--force',
+  'true',
+  '--lib-path',
+  'E:\\github\\chengrui1120.github.io\\Citeora\\entry\\build\\default\\intermediates\\stripped_native_libs\\default',
+  '--json-path',
+  'E:\\github\\chengrui1120.github.io\\Citeora\\entry\\build\\default\\intermediates\\package\\default\\module.json',
+  '--resources-path',
+  'E:\\github\\chengrui1120.github.io\\Citeora\\entry\\build\\default\\intermediates\\res\\default\\resources',
+  '--index-path',
+  'E:\\github\\chengrui1120.github.io\\Citeora\\entry\\build\\default\\intermediates\\res\\default\\resources.index',
+  '--pack-info-path',
+  'E:\\github\\chengrui1120.github.io\\Citeora\\entry\\build\\default\\outputs\\default\\pack.info',
+  '--out-path',
+  'E:\\github\\chengrui1120.github.io\\Citeora\\entry\\build\\default\\outputs\\default\\entry-default-unsigned.hap',
+  '--ets-path',
+  'E:\\github\\chengrui1120.github.io\\Citeora\\entry\\build\\default\\intermediates\\loader_out\\default\\ets',
+  '--pkg-context-path',
+  'E:\\github\\chengrui1120.github.io\\Citeora\\entry\\build\\default\\intermediates\\loader\\default\\pkgContextInfo.json'
+]
+[2026-12-29T10:43:29.432] [DEBUG] debug-file - default@PackageHap work[2] is submitted.
+[2026-12-29T10:43:29.432] [DEBUG] debug-file - default@PackageHap work[2] is pushed to ready queue.
+[2026-12-29T10:43:29.432] [DEBUG] debug-file - A work dispatched to worker[19] failed because unable to get work from ready queue.
+[2026-12-29T10:43:29.432] [DEBUG] debug-file - default@PackageHap work[2] has been dispatched to worker[18].
+[2026-12-29T10:43:29.432] [DEBUG] debug-file - default@PackageHap work[2] is dispatched.
+[2026-12-29T10:43:29.439] [DEBUG] debug-file - entry : default@PackageHap cost memory 0.4643096923828125
+[2026-12-29T10:43:29.516] [DEBUG] debug-file - current process  memoryUsage: {
+  rss: 1256730624,
+  heapTotal: 52903936,
+  heapUsed: 48490432,
+  external: 3958577,
+  arrayBuffers: 18671
+} os memoryUsage :24.12847137451172
+[2026-12-29T10:43:33.095] [DEBUG] debug-file - worker[18] has one work done.
+[2026-12-29T10:43:33.095] [DEBUG] debug-file - default@PackageHap work[2] done.
+[2026-12-29T10:43:33.095] [DEBUG] debug-file - A work dispatched to worker[18] failed because unable to get work from ready queue.
+[2026-12-29T10:43:33.096] [INFO] debug-file - Finished :entry:default@PackageHap... after 3 s 592 ms 
+[2026-12-29T10:43:33.097] [DEBUG] debug-file - Executing task :entry:default@PackingCheck
+[2026-12-29T10:43:33.102] [DEBUG] debug-file - entry : default@PackingCheck cost memory 1.3415451049804688
+[2026-12-29T10:43:33.102] [DEBUG] debug-file - runTaskFromQueue task cost before running: 43 s 303 ms 
+[2026-12-29T10:43:33.102] [INFO] debug-file - Finished :entry:default@PackingCheck... after 6 ms 
+[2026-12-29T10:43:33.103] [DEBUG] debug-file - Executing task :entry:default@SignHap
+[2026-12-29T10:43:33.104] [DEBUG] debug-file - entry:default@SignHap is not up-to-date, since the input file 'E:/github/chengrui1120.github.io/keyDoc/Citeora.cer' has been changed.
+[2026-12-29T10:43:33.104] [DEBUG] debug-file - Incremental task entry:default@SignHap pre-execution cost: 1 ms .
+[2026-12-29T10:43:33.539] [DEBUG] debug-file - java daemon socket received message:{"code":0,"message":"verify profile success"}
+[2026-12-29T10:43:33.544] [DEBUG] debug-file - java daemon socket close code:1000 reason:close by user
+[2026-12-29T10:43:33.940] [DEBUG] debug-file - java daemon socket received message:{"code":0,"message":"sign app success"}
+[2026-12-29T10:43:33.941] [DEBUG] debug-file - entry : default@SignHap cost memory 0.889190673828125
+[2026-12-29T10:43:33.941] [DEBUG] debug-file - runTaskFromQueue task cost before running: 44 s 142 ms 
+[2026-12-29T10:43:33.942] [INFO] debug-file - Finished :entry:default@SignHap... after 839 ms 
+[2026-12-29T10:43:33.943] [DEBUG] debug-file - Executing task :entry:default@CollectDebugSymbol
+[2026-12-29T10:43:33.944] [DEBUG] debug-file - entry:default@CollectDebugSymbol is not up-to-date, since the input file 'E:\github\chengrui1120.github.io\Citeora\entry\build\default\cache\default\default@CompileArkTS\esmodule\release\sourceMaps.map' has been changed.
+[2026-12-29T10:43:33.944] [DEBUG] debug-file - Incremental task entry:default@CollectDebugSymbol pre-execution cost: 1 ms .
+[2026-12-29T10:43:33.948] [DEBUG] debug-file - nameCache.json for module entry does not exists
+[2026-12-29T10:43:33.948] [DEBUG] debug-file - There are no cpp libraries for module entry
+[2026-12-29T10:43:33.948] [DEBUG] debug-file - entry : default@CollectDebugSymbol cost memory 0.18599700927734375
+[2026-12-29T10:43:33.948] [DEBUG] debug-file - runTaskFromQueue task cost before running: 44 s 149 ms 
+[2026-12-29T10:43:33.948] [INFO] debug-file - Finished :entry:default@CollectDebugSymbol... after 6 ms 
+[2026-12-29T10:43:33.949] [DEBUG] debug-file - Executing task :entry:assembleHap
+[2026-12-29T10:43:33.949] [DEBUG] debug-file - entry : assembleHap cost memory 0.0131378173828125
+[2026-12-29T10:43:33.949] [DEBUG] debug-file - runTaskFromQueue task cost before running: 44 s 150 ms 
+[2026-12-29T10:43:33.949] [INFO] debug-file - Finished :entry:assembleHap... after 1 ms 
+[2026-12-29T10:43:33.949] [DEBUG] debug-file - Executing task ::MakeProjectPackInfo
+[2026-12-29T10:43:33.950] [DEBUG] debug-file - Task ':MakeProjectPackInfo' cost while wrapping incremental declarations: 1 ms 
+[2026-12-29T10:43:33.950] [DEBUG] debug-file - :MakeProjectPackInfo is not up-to-date, since the input file 'E:\github\chengrui1120.github.io\Citeora\entry\build\default\outputs\default\pack.info' has been changed.
+[2026-12-29T10:43:33.950] [DEBUG] debug-file - Incremental task :MakeProjectPackInfo pre-execution cost: 1 ms .
+[2026-12-29T10:43:33.951] [DEBUG] debug-file - Project Pack Info: {
+  summary: {
+    app: { bundleName: 'c***i', bundleType: 'app', version: [Object] },
+    modules: [ [Object] ]
+  },
+  packages: [
+    {
+      deviceType: [Array],
+      moduleType: 'entry',
+      deliveryWithInstall: true,
+      name: 'entry-default'
+    }
+  ]
+}
+[2026-12-29T10:43:33.952] [DEBUG] debug-file - Citeora : MakeProjectPackInfo cost memory 0.2201690673828125
+[2026-12-29T10:43:33.952] [DEBUG] debug-file - runTaskFromQueue task cost before running: 44 s 153 ms 
+[2026-12-29T10:43:33.952] [INFO] debug-file - Finished ::MakeProjectPackInfo... after 4 ms 
+[2026-12-29T10:43:33.952] [DEBUG] debug-file - Executing task ::ProcessProjectPrivacyProfile
+[2026-12-29T10:43:33.953] [DEBUG] debug-file - :ProcessProjectPrivacyProfile is not up-to-date, since the output file 'E:\github\chengrui1120.github.io\Citeora\build\outputs\default\pac.json' does not exist.
+[2026-12-29T10:43:33.953] [DEBUG] debug-file - Incremental task :ProcessProjectPrivacyProfile pre-execution cost: 1 ms .
+[2026-12-29T10:43:33.955] [DEBUG] debug-file - Citeora : ProcessProjectPrivacyProfile cost memory 0.19065093994140625
+[2026-12-29T10:43:33.955] [DEBUG] debug-file - runTaskFromQueue task cost before running: 44 s 156 ms 
+[2026-12-29T10:43:33.956] [INFO] debug-file - Finished ::ProcessProjectPrivacyProfile... after 4 ms 
+[2026-12-29T10:43:33.956] [DEBUG] debug-file - Executing task ::GeneratePackRes
+[2026-12-29T10:43:33.957] [DEBUG] debug-file - :GeneratePackRes is not up-to-date, since the input file 'E:\github\chengrui1120.github.io\Citeora\build\outputs\default\pack.info' has been changed.
+[2026-12-29T10:43:33.957] [DEBUG] debug-file - Incremental task :GeneratePackRes pre-execution cost: 1 ms .
+[2026-12-29T10:43:33.957] [DEBUG] debug-file - Citeora : GeneratePackRes cost memory 0.04512786865234375
+[2026-12-29T10:43:33.957] [DEBUG] debug-file - runTaskFromQueue task cost before running: 44 s 158 ms 
+[2026-12-29T10:43:33.957] [INFO] debug-file - Finished ::GeneratePackRes... after 1 ms 
+[2026-12-29T10:43:33.957] [DEBUG] debug-file - Executing task ::PackageApp
+[2026-12-29T10:43:33.958] [DEBUG] debug-file - Task ':PackageApp' cost while wrapping incremental declarations: 1 ms 
+[2026-12-29T10:43:33.959] [DEBUG] debug-file - :PackageApp is not up-to-date, since the input file 'E:\github\chengrui1120.github.io\Citeora\build\outputs\default\pack.info' has been changed.
+[2026-12-29T10:43:33.959] [DEBUG] debug-file - Incremental task :PackageApp pre-execution cost: 1 ms .
+[2026-12-29T10:43:33.960] [DEBUG] debug-file - java daemon socket close code:1000 reason:close by user
+[2026-12-29T10:43:33.972] [DEBUG] debug-file - Use tool [PackageApp]
+ [
+  'java',
+  '-Dfile.encoding=GBK',
+  '-jar',
+  'D:\\Program Files\\Huawei\\DevEco Studio\\sdk\\default\\openharmony\\toolchains\\lib\\app_packing_tool.jar',
+  '--mode',
+  'app',
+  '--pack-info-path',
+  'E:\\github\\chengrui1120.github.io\\Citeora\\build\\outputs\\default\\pack.info',
+  '--hap-path',
+  'E:\\github\\chengrui1120.github.io\\Citeora\\entry\\build\\default\\outputs\\default\\app\\entry-default.hap',
+  '--hsp-path',
+  '',
+  '--force',
+  'true',
+  '--out-path',
+  'E:\\github\\chengrui1120.github.io\\Citeora\\build\\outputs\\default\\Citeora-default-unsigned.app',
+  '--main-module-limit',
+  '2',
+  '--normal-module-limit',
+  '2',
+  '--pac-json-path',
+  'E:\\github\\chengrui1120.github.io\\Citeora\\build\\outputs\\default\\pac.json'
+]
+[2026-12-29T10:43:33.972] [DEBUG] debug-file - current process  memoryUsage: {
+  rss: 883798016,
+  heapTotal: 142594048,
+  heapUsed: 139119816,
+  external: 3977341,
+  arrayBuffers: 41757
+} os memoryUsage :23.92501449584961
+[2026-12-29T10:43:34.623] [DEBUG] debug-file - Remove the invalid app-symbol.zip file successfully.
+[2026-12-29T10:43:34.742] [DEBUG] debug-file - Citeora : PackageApp cost memory -24.55162811279297
+[2026-12-29T10:43:34.742] [DEBUG] debug-file - runTaskFromQueue task cost before running: 44 s 943 ms 
+[2026-12-29T10:43:34.743] [INFO] debug-file - Finished ::PackageApp... after 786 ms 
+[2026-12-29T10:43:34.743] [DEBUG] debug-file - Executing task ::SignPackagesFromApp
+[2026-12-29T10:43:34.743] [DEBUG] debug-file - :SignPackagesFromApp is not up-to-date, since the input file 'E:/github/chengrui1120.github.io/keyDoc/Citeora.cer' has been changed.
+[2026-12-29T10:43:34.744] [DEBUG] debug-file - Incremental task :SignPackagesFromApp pre-execution cost: 1 ms .
+[2026-12-29T10:43:34.744] [DEBUG] debug-file - Citeora : SignPackagesFromApp cost memory 0.05876922607421875
+[2026-12-29T10:43:34.744] [DEBUG] debug-file - runTaskFromQueue task cost before running: 44 s 945 ms 
+[2026-12-29T10:43:34.744] [INFO] debug-file - Finished ::SignPackagesFromApp... after 2 ms 
+[2026-12-29T10:43:34.744] [DEBUG] debug-file - Executing task ::SignApp
+[2026-12-29T10:43:34.744] [DEBUG] debug-file - signingConfigName of signApp is :  release
+[2026-12-29T10:43:34.745] [DEBUG] debug-file - :SignApp is not up-to-date, since the input file 'E:/github/chengrui1120.github.io/keyDoc/Citeora.cer' has been changed.
+[2026-12-29T10:43:34.745] [DEBUG] debug-file - Incremental task :SignApp pre-execution cost: 1 ms .
+[2026-12-29T10:43:34.765] [DEBUG] debug-file - java daemon socket received message:{"code":0,"message":"verify profile success"}
+[2026-12-29T10:43:34.768] [DEBUG] debug-file - java daemon socket close code:1000 reason:close by user
+[2026-12-29T10:43:34.858] [DEBUG] debug-file - java daemon socket received message:{"code":0,"message":"sign app success"}
+[2026-12-29T10:43:34.859] [DEBUG] debug-file - Citeora : SignApp cost memory 0.5439376831054688
+[2026-12-29T10:43:34.859] [DEBUG] debug-file - runTaskFromQueue task cost before running: 45 s 60 ms 
+[2026-12-29T10:43:34.860] [INFO] debug-file - Finished ::SignApp... after 116 ms 
+[2026-12-29T10:43:34.860] [DEBUG] debug-file - Executing task ::assembleApp
+[2026-12-29T10:43:34.860] [DEBUG] debug-file - Citeora : assembleApp cost memory 0.01302337646484375
+[2026-12-29T10:43:34.860] [DEBUG] debug-file - runTaskFromQueue task cost before running: 45 s 61 ms 
+[2026-12-29T10:43:34.860] [INFO] debug-file - Finished ::assembleApp... after 1 ms 
+[2026-12-29T10:43:34.861] [INFO] debug-file - BUILD SUCCESSFUL in 45 s 61 ms 
+[2026-12-29T10:43:34.861] [DEBUG] debug-file - Update task entry:default@PreBuild input file:E:\github\chengrui1120.github.io\Citeora\AppScope\app.json5 cache from map.
+[2026-12-29T10:43:34.861] [DEBUG] debug-file - Update task entry:default@PreBuild input file:E:\github\chengrui1120.github.io\Citeora\entry\src\main\module.json5 cache by regenerate.
+[2026-12-29T10:43:34.861] [DEBUG] debug-file - Update task entry:default@PreBuild input file:E:\github\chengrui1120.github.io\Citeora\build-profile.json5 cache by regenerate.
+[2026-12-29T10:43:34.861] [DEBUG] debug-file - Update task entry:default@PreBuild input file:E:\github\chengrui1120.github.io\Citeora\entry\build-profile.json5 cache by regenerate.
+[2026-12-29T10:43:34.862] [DEBUG] debug-file - Update task entry:default@PreBuild input file:E:\github\chengrui1120.github.io\Citeora\entry\src\main\resources\base\profile\main_pages.json cache by regenerate.
+[2026-12-29T10:43:34.862] [DEBUG] debug-file - Update task entry:default@PreBuild input file:E:\github\chengrui1120.github.io\Citeora\hvigor\hvigor-config.json5 cache by regenerate.
+[2026-12-29T10:43:34.862] [DEBUG] debug-file - Update task entry:default@PreBuild input file:E:\github\chengrui1120.github.io\Citeora\entry\src\mock\mock-config.json5 cache by regenerate.
+[2026-12-29T10:43:34.862] [DEBUG] debug-file - Update task entry:default@PreBuild input file:E:\github\chengrui1120.github.io\Citeora\entry\oh-package.json5 cache by regenerate.
+[2026-12-29T10:43:34.862] [DEBUG] debug-file - Update task entry:default@PreBuild input file:E:\github\chengrui1120.github.io\Citeora\oh-package.json5 cache by regenerate.
+[2026-12-29T10:43:34.862] [DEBUG] debug-file - Incremental task entry:default@PreBuild post-execution cost:2 ms .
+[2026-12-29T10:43:34.862] [DEBUG] debug-file - Update task entry:default@CreateModuleInfo output file:E:\github\chengrui1120.github.io\Citeora\entry\build\default\generated\profile\default\ModuleInfo.ts cache.
+[2026-12-29T10:43:34.862] [DEBUG] debug-file - Incremental task entry:default@CreateModuleInfo post-execution cost:1 ms .
+[2026-12-29T10:43:34.862] [DEBUG] debug-file - Update task entry:default@GenerateMetadata input file:E:\github\chengrui1120.github.io\Citeora\entry\src\main\module.json5 cache by regenerate.
+[2026-12-29T10:43:34.862] [DEBUG] debug-file - Update task entry:default@GenerateMetadata output file:E:\github\chengrui1120.github.io\Citeora\entry\build\default\intermediates\hap_metadata\default\output_metadata.json cache.
+[2026-12-29T10:43:34.862] [DEBUG] debug-file - Incremental task entry:default@GenerateMetadata post-execution cost:1 ms .
+[2026-12-29T10:43:34.862] [DEBUG] debug-file - Update task entry:default@MergeProfile input file:E:\github\chengrui1120.github.io\Citeora\AppScope\app.json5 cache from map.
+[2026-12-29T10:43:34.862] [DEBUG] debug-file - Update task entry:default@MergeProfile input file:E:\github\chengrui1120.github.io\Citeora\build-profile.json5 cache by regenerate.
+[2026-12-29T10:43:34.862] [DEBUG] debug-file - Update task entry:default@MergeProfile input file:E:\github\chengrui1120.github.io\Citeora\entry\src\main\module.json5 cache by regenerate.
+[2026-12-29T10:43:34.862] [DEBUG] debug-file - Update task entry:default@MergeProfile output file:E:\github\chengrui1120.github.io\Citeora\entry\build\default\intermediates\merge_profile\default\module.json cache.
+[2026-12-29T10:43:34.862] [DEBUG] debug-file - Incremental task entry:default@MergeProfile post-execution cost:1 ms .
+[2026-12-29T10:43:34.863] [DEBUG] debug-file - Update task entry:default@CreateBuildProfile input file:E:\github\chengrui1120.github.io\Citeora\AppScope\app.json5 cache from map.
+[2026-12-29T10:43:34.863] [DEBUG] debug-file - Update task entry:default@CreateBuildProfile input file:E:\github\chengrui1120.github.io\Citeora\build-profile.json5 cache by regenerate.
+[2026-12-29T10:43:34.863] [DEBUG] debug-file - Update task entry:default@CreateBuildProfile output file:E:\github\chengrui1120.github.io\Citeora\entry\build\default\generated\profile\default\BuildProfile.ets cache.
+[2026-12-29T10:43:34.863] [DEBUG] debug-file - Incremental task entry:default@CreateBuildProfile post-execution cost:1 ms .
+[2026-12-29T10:43:34.863] [DEBUG] debug-file - Update task entry:default@GeneratePkgContextInfo output file:E:\github\chengrui1120.github.io\Citeora\entry\build\default\intermediates\loader\default\pkgContextInfo.json cache.
+[2026-12-29T10:43:34.863] [DEBUG] debug-file - Incremental task entry:default@GeneratePkgContextInfo post-execution cost:1 ms .
+[2026-12-29T10:43:34.863] [DEBUG] debug-file - Update task entry:default@GeneratePkgSdkInfo output file:E:\github\chengrui1120.github.io\Citeora\entry\build\default\intermediates\loader\default\pkgSdkInfo.json cache.
+[2026-12-29T10:43:34.863] [DEBUG] debug-file - Incremental task entry:default@GeneratePkgSdkInfo post-execution cost:1 ms .
+[2026-12-29T10:43:34.863] [DEBUG] debug-file - Update task entry:default@ProcessIntegratedHsp output file:E:\github\chengrui1120.github.io\Citeora\build\cache\default\integrated_hsp\integratedHspCache.json cache.
+[2026-12-29T10:43:34.863] [DEBUG] debug-file - Incremental task entry:default@ProcessIntegratedHsp post-execution cost:1 ms .
+[2026-12-29T10:43:34.863] [DEBUG] debug-file - Update task entry:default@MakePackInfo input file:E:\github\chengrui1120.github.io\Citeora\AppScope\app.json5 cache from map.
+[2026-12-29T10:43:34.864] [DEBUG] debug-file - Update task entry:default@MakePackInfo input file:E:\github\chengrui1120.github.io\Citeora\entry\src\main\module.json5 cache by regenerate.
+[2026-12-29T10:43:34.864] [DEBUG] debug-file - Update task entry:default@MakePackInfo input file:E:\github\chengrui1120.github.io\Citeora\build-profile.json5 cache by regenerate.
+[2026-12-29T10:43:34.864] [DEBUG] debug-file - Update task entry:default@MakePackInfo input file:E:\github\chengrui1120.github.io\Citeora\entry\src\main\resources\base\profile\backup_config.json cache by regenerate.
+[2026-12-29T10:43:34.864] [DEBUG] debug-file - Update task entry:default@MakePackInfo output file:E:\github\chengrui1120.github.io\Citeora\entry\build\default\outputs\default\pack.info cache.
+[2026-12-29T10:43:34.864] [DEBUG] debug-file - Incremental task entry:default@MakePackInfo post-execution cost:1 ms .
+[2026-12-29T10:43:34.864] [DEBUG] debug-file - Update task entry:default@SyscapTransform input file:D:\Program Files\Huawei\DevEco Studio\sdk\default\openharmony\toolchains\syscap_tool.exe cache by regenerate.
+[2026-12-29T10:43:34.864] [DEBUG] debug-file - Update task entry:default@SyscapTransform input file:D:\Program Files\Huawei\DevEco Studio\sdk\default\openharmony\ets\api\device-define cache by regenerate.
+[2026-12-29T10:43:34.864] [DEBUG] debug-file - Update task entry:default@SyscapTransform output file:E:\github\chengrui1120.github.io\Citeora\entry\build\default\intermediates\syscap\default\rpcid.sc cache.
+[2026-12-29T10:43:34.864] [DEBUG] debug-file - Incremental task entry:default@SyscapTransform post-execution cost:1 ms .
+[2026-12-29T10:43:34.864] [DEBUG] debug-file - Update task entry:default@ProcessProfile input file:E:\github\chengrui1120.github.io\Citeora\entry\build\default\intermediates\merge_profile\default\module.json cache from map.
+[2026-12-29T10:43:34.865] [DEBUG] debug-file - Update task entry:default@ProcessProfile output file:E:\github\chengrui1120.github.io\Citeora\entry\build\default\intermediates\process_profile\default\module.json cache.
+[2026-12-29T10:43:34.865] [DEBUG] debug-file - Incremental task entry:default@ProcessProfile post-execution cost:1 ms .
+[2026-12-29T10:43:34.865] [DEBUG] debug-file - Update task entry:default@ProcessRouterMap input file:E:\github\chengrui1120.github.io\Citeora\entry\oh-package.json5 cache by regenerate.
+[2026-12-29T10:43:34.865] [DEBUG] debug-file - Update task entry:default@ProcessRouterMap input file:E:\github\chengrui1120.github.io\Citeora\oh-package.json5 cache by regenerate.
+[2026-12-29T10:43:34.865] [DEBUG] debug-file - Update task entry:default@ProcessRouterMap input file:E:\github\chengrui1120.github.io\Citeora\entry\src\main\module.json5 cache by regenerate.
+[2026-12-29T10:43:34.865] [DEBUG] debug-file - Update task entry:default@ProcessRouterMap input file:E:\github\chengrui1120.github.io\Citeora\entry\build\default\intermediates\loader\default\pkgContextInfo.json cache from map.
+[2026-12-29T10:43:34.865] [DEBUG] debug-file - Update task entry:default@ProcessRouterMap output file:E:\github\chengrui1120.github.io\Citeora\entry\build\default\intermediates\router_map\default\temp-router-map.json cache.
+[2026-12-29T10:43:34.865] [DEBUG] debug-file - Update task entry:default@ProcessRouterMap output file:E:\github\chengrui1120.github.io\Citeora\entry\build\default\intermediates\router_map\default\loader-router-map.json cache.
+[2026-12-29T10:43:34.865] [DEBUG] debug-file - Incremental task entry:default@ProcessRouterMap post-execution cost:1 ms .
+[2026-12-29T10:43:34.865] [DEBUG] debug-file - Update task entry:default@ProcessShareConfig input file:E:\github\chengrui1120.github.io\Citeora\entry\oh-package.json5 cache by regenerate.
+[2026-12-29T10:43:34.865] [DEBUG] debug-file - Update task entry:default@ProcessShareConfig input file:E:\github\chengrui1120.github.io\Citeora\oh-package.json5 cache by regenerate.
+[2026-12-29T10:43:34.865] [DEBUG] debug-file - Update task entry:default@ProcessShareConfig input file:E:\github\chengrui1120.github.io\Citeora\entry\src\main\module.json5 cache by regenerate.
+[2026-12-29T10:43:34.865] [DEBUG] debug-file - Update task entry:default@ProcessShareConfig input file:E:\github\chengrui1120.github.io\Citeora\entry\build\default\intermediates\loader\default\pkgContextInfo.json cache from map.
+[2026-12-29T10:43:34.865] [DEBUG] debug-file - Update task entry:default@ProcessShareConfig output file:E:\github\chengrui1120.github.io\Citeora\entry\build\default\intermediates\share_config\default\temp-share-config.json cache.
+[2026-12-29T10:43:34.865] [DEBUG] debug-file - Incremental task entry:default@ProcessShareConfig post-execution cost:1 ms .
+[2026-12-29T10:43:34.865] [DEBUG] debug-file - Update task entry:default@ProcessStartupConfig input file:E:\github\chengrui1120.github.io\Citeora\entry\build\default\intermediates\loader\default\pkgContextInfo.json cache from map.
+[2026-12-29T10:43:34.865] [DEBUG] debug-file - Update task entry:default@ProcessStartupConfig output file:E:\github\chengrui1120.github.io\Citeora\entry\build\default\intermediates\startup\default\startup_config.json cache.
+[2026-12-29T10:43:34.866] [DEBUG] debug-file - Incremental task entry:default@ProcessStartupConfig post-execution cost:1 ms .
+[2026-12-29T10:43:34.866] [DEBUG] debug-file - Update task entry:default@ProcessResource output file:E:\github\chengrui1120.github.io\Citeora\entry\build\default\intermediates\res\default\resConfig.json cache.
+[2026-12-29T10:43:34.866] [DEBUG] debug-file - Update task entry:default@ProcessResource output file:E:\github\chengrui1120.github.io\Citeora\entry\build\default\intermediates\res\default\opt-compression.json cache.
+[2026-12-29T10:43:34.866] [DEBUG] debug-file - Incremental task entry:default@ProcessResource post-execution cost:1 ms .
+[2026-12-29T10:43:34.867] [DEBUG] debug-file - Update task entry:default@GenerateLoaderJson input file:E:\github\chengrui1120.github.io\Citeora\entry\src\mock\mock-config.json5 cache by regenerate.
+[2026-12-29T10:43:34.867] [DEBUG] debug-file - Update task entry:default@GenerateLoaderJson input file:E:\github\chengrui1120.github.io\Citeora\entry\build\default\intermediates\loader\default\pkgContextInfo.json cache from map.
+[2026-12-29T10:43:34.867] [DEBUG] debug-file - Update task entry:default@GenerateLoaderJson input file:E:\github\chengrui1120.github.io\Citeora\entry\build\default\intermediates\router_map\default\temp-router-map.json cache by regenerate.
+[2026-12-29T10:43:34.867] [DEBUG] debug-file - Update task entry:default@GenerateLoaderJson output file:E:\github\chengrui1120.github.io\Citeora\entry\build\default\intermediates\loader\default\loader.json cache.
+[2026-12-29T10:43:34.867] [DEBUG] debug-file - Incremental task entry:default@GenerateLoaderJson post-execution cost:2 ms .
+[2026-12-29T10:43:34.867] [DEBUG] debug-file - Update task entry:default@ProcessLibs input file:E:\github\chengrui1120.github.io\Citeora\build-profile.json5 cache from map.
+[2026-12-29T10:43:34.867] [DEBUG] debug-file - Update task entry:default@ProcessLibs input file:E:\github\chengrui1120.github.io\Citeora\entry\build-profile.json5 cache by regenerate.
+[2026-12-29T10:43:34.867] [DEBUG] debug-file - Update task entry:default@ProcessLibs output file:E:\github\chengrui1120.github.io\Citeora\entry\build\default\intermediates\libs\default cache.
+[2026-12-29T10:43:34.867] [DEBUG] debug-file - Incremental task entry:default@ProcessLibs post-execution cost:1 ms .
+[2026-12-29T10:43:34.868] [DEBUG] debug-file - Update task entry:default@CompileResource input file:E:\github\chengrui1120.github.io\Citeora\entry\src\main\resources cache by regenerate.
+[2026-12-29T10:43:34.874] [DEBUG] debug-file - Update task entry:default@CompileResource input file:E:\github\chengrui1120.github.io\Citeora\AppScope\resources cache by regenerate.
+[2026-12-29T10:43:34.874] [DEBUG] debug-file - Update task entry:default@CompileResource input file:E:\github\chengrui1120.github.io\Citeora\entry\build\default\intermediates\process_profile\default\module.json cache from map.
+[2026-12-29T10:43:34.875] [DEBUG] debug-file - Update task entry:default@CompileResource input file:E:\github\chengrui1120.github.io\Citeora\entry\build\default\intermediates\res\default\resConfig.json cache by regenerate.
+[2026-12-29T10:43:34.875] [DEBUG] debug-file - Update task entry:default@CompileResource output file:E:\github\chengrui1120.github.io\Citeora\entry\build\default\intermediates\res\default cache.
+[2026-12-29T10:43:34.880] [DEBUG] debug-file - Update task entry:default@CompileResource output file:E:\github\chengrui1120.github.io\Citeora\entry\build\default\generated\r\default\ResourceTable.h cache.
+[2026-12-29T10:43:34.880] [DEBUG] debug-file - Update task entry:default@CompileResource output file:E:\github\chengrui1120.github.io\Citeora\entry\build\default\generated\r\default\ResourceTable.ts cache.
+[2026-12-29T10:43:34.881] [DEBUG] debug-file - Update task entry:default@CompileResource output file:E:\github\chengrui1120.github.io\Citeora\entry\build\default\generated\r\default cache.
+[2026-12-29T10:43:34.881] [DEBUG] debug-file - Incremental task entry:default@CompileResource post-execution cost:14 ms .
+[2026-12-29T10:43:34.881] [DEBUG] debug-file - Update task entry:default@DoNativeStrip input file:E:\github\chengrui1120.github.io\Citeora\entry\build\default\intermediates\libs\default cache by regenerate.
+[2026-12-29T10:43:34.881] [DEBUG] debug-file - Update task entry:default@DoNativeStrip output file:E:\github\chengrui1120.github.io\Citeora\entry\build\default\intermediates\stripped_native_libs\default cache.
+[2026-12-29T10:43:34.881] [DEBUG] debug-file - Incremental task entry:default@DoNativeStrip post-execution cost:1 ms .
+[2026-12-29T10:43:34.881] [DEBUG] debug-file - Update task entry:default@CompileArkTS input file:E:\github\chengrui1120.github.io\Citeora\entry\build\default\intermediates\loader\default cache from map.
+[2026-12-29T10:43:34.881] [DEBUG] debug-file - Update task entry:default@CompileArkTS input file:E:\github\chengrui1120.github.io\Citeora\entry\build\default\intermediates\res\default\resources\rawfile cache by regenerate.
+[2026-12-29T10:43:34.885] [DEBUG] debug-file - Update task entry:default@CompileArkTS input file:E:\github\chengrui1120.github.io\Citeora\entry\build\default\intermediates\res\default\ResourceTable.txt cache by regenerate.
+[2026-12-29T10:43:34.885] [DEBUG] debug-file - Update task entry:default@CompileArkTS input file:E:\github\chengrui1120.github.io\Citeora\entry\build\default\intermediates\res\default\ark_module.json cache by regenerate.
+[2026-12-29T10:43:34.885] [DEBUG] debug-file - Update task entry:default@CompileArkTS input file:E:\github\chengrui1120.github.io\Citeora\entry\build\default\intermediates\res\default\resources\base\profile cache by regenerate.
+[2026-12-29T10:43:34.886] [DEBUG] debug-file - Update task entry:default@CompileArkTS input file:E:\github\chengrui1120.github.io\Citeora\entry\src\main\ets cache by regenerate.
+[2026-12-29T10:43:34.889] [DEBUG] debug-file - Update task entry:default@CompileArkTS input file:E:\github\chengrui1120.github.io\Citeora\entry\build\default\intermediates\loader\default\pkgContextInfo.json cache by regenerate.
+[2026-12-29T10:43:34.889] [DEBUG] debug-file - Update task entry:default@CompileArkTS input file:E:\github\chengrui1120.github.io\Citeora\entry\build\default\generated\profile\default\BuildProfile.ets cache by regenerate.
+[2026-12-29T10:43:34.889] [DEBUG] debug-file - Update task entry:default@CompileArkTS input file:E:\github\chengrui1120.github.io\Citeora\entry\src\mock\mock-config.json5 cache by regenerate.
+[2026-12-29T10:43:34.890] [DEBUG] debug-file - Update task entry:default@CompileArkTS output file:E:\github\chengrui1120.github.io\Citeora\entry\build\default\intermediates\loader_out\default\ets cache.
+[2026-12-29T10:43:34.890] [DEBUG] debug-file - Incremental task entry:default@CompileArkTS post-execution cost:9 ms .
+[2026-12-29T10:43:34.890] [DEBUG] debug-file - Update task entry:default@BuildJS input file:E:\github\chengrui1120.github.io\Citeora\entry\build\default\intermediates\loader\default cache by regenerate.
+[2026-12-29T10:43:34.890] [DEBUG] debug-file - Update task entry:default@BuildJS input file:E:\github\chengrui1120.github.io\Citeora\entry\build\default\intermediates\res\default\resources\rawfile cache by regenerate.
+[2026-12-29T10:43:34.894] [DEBUG] debug-file - Update task entry:default@BuildJS input file:E:\github\chengrui1120.github.io\Citeora\entry\build\default\intermediates\res\default\ResourceTable.txt cache by regenerate.
+[2026-12-29T10:43:34.895] [DEBUG] debug-file - Update task entry:default@BuildJS input file:E:\github\chengrui1120.github.io\Citeora\entry\build\default\intermediates\res\default\ark_module.json cache by regenerate.
+[2026-12-29T10:43:34.895] [DEBUG] debug-file - Update task entry:default@BuildJS input file:E:\github\chengrui1120.github.io\Citeora\entry\build\default\intermediates\res\default\resources\base\profile cache by regenerate.
+[2026-12-29T10:43:34.895] [DEBUG] debug-file - Update task entry:default@BuildJS input file:E:\github\chengrui1120.github.io\Citeora\entry\build\default\intermediates\loader\default\pkgContextInfo.json cache by regenerate.
+[2026-12-29T10:43:34.895] [DEBUG] debug-file - Update task entry:default@BuildJS output file:E:\github\chengrui1120.github.io\Citeora\entry\build\default\intermediates\loader_out\default\js cache.
+[2026-12-29T10:43:34.895] [DEBUG] debug-file - Incremental task entry:default@BuildJS post-execution cost:6 ms .
+[2026-12-29T10:43:34.895] [DEBUG] debug-file - Update task entry:default@CacheNativeLibs input file:E:\github\chengrui1120.github.io\Citeora\entry\build\default\intermediates\stripped_native_libs\default cache by regenerate.
+[2026-12-29T10:43:34.895] [DEBUG] debug-file - Update task entry:default@CacheNativeLibs input file:E:\github\chengrui1120.github.io\Citeora\entry\build\default\intermediates\libs\default cache by regenerate.
+[2026-12-29T10:43:34.895] [DEBUG] debug-file - Update task entry:default@CacheNativeLibs output file:E:\github\chengrui1120.github.io\Citeora\entry\build\default\intermediates\patch\default\base_native_libs.json cache.
+[2026-12-29T10:43:34.895] [DEBUG] debug-file - Update task entry:default@CacheNativeLibs output file:E:\github\chengrui1120.github.io\Citeora\entry\build\default\intermediates\patch\default\binxo_native_libs.json cache.
+[2026-12-29T10:43:34.896] [DEBUG] debug-file - Incremental task entry:default@CacheNativeLibs post-execution cost:1 ms .
+[2026-12-29T10:43:34.896] [DEBUG] debug-file - Update task entry:default@GeneratePkgModuleJson input file:E:\github\chengrui1120.github.io\Citeora\entry\build\default\intermediates\res\default\module.json cache from map.
+[2026-12-29T10:43:34.896] [DEBUG] debug-file - Update task entry:default@GeneratePkgModuleJson output file:E:\github\chengrui1120.github.io\Citeora\entry\build\default\intermediates\package\default\module.json cache.
+[2026-12-29T10:43:34.896] [DEBUG] debug-file - Incremental task entry:default@GeneratePkgModuleJson post-execution cost:1 ms .
+[2026-12-29T10:43:34.896] [DEBUG] debug-file - Incremental task entry:default@ProcessCompiledResources post-execution cost:1 ms .
+[2026-12-29T10:43:34.896] [DEBUG] debug-file - Update task entry:default@PackageHap input file:E:\github\chengrui1120.github.io\Citeora\entry\build\default\outputs\default\pack.info cache from map.
+[2026-12-29T10:43:34.896] [DEBUG] debug-file - Update task entry:default@PackageHap input file:E:\github\chengrui1120.github.io\Citeora\entry\build\default\intermediates\stripped_native_libs\default cache by regenerate.
+[2026-12-29T10:43:34.896] [DEBUG] debug-file - Update task entry:default@PackageHap input file:E:\github\chengrui1120.github.io\Citeora\entry\build\default\intermediates\res\default\module.json cache by regenerate.
+[2026-12-29T10:43:34.896] [DEBUG] debug-file - Update task entry:default@PackageHap input file:E:\github\chengrui1120.github.io\Citeora\entry\build\default\intermediates\res\default\resources cache by regenerate.
+[2026-12-29T10:43:34.900] [DEBUG] debug-file - Update task entry:default@PackageHap input file:E:\github\chengrui1120.github.io\Citeora\entry\build\default\intermediates\res\default\resources.index cache by regenerate.
+[2026-12-29T10:43:34.900] [DEBUG] debug-file - Update task entry:default@PackageHap input file:E:\github\chengrui1120.github.io\Citeora\entry\build\default\intermediates\loader_out\default\ets cache by regenerate.
+[2026-12-29T10:43:34.901] [DEBUG] debug-file - Update task entry:default@PackageHap input file:E:\github\chengrui1120.github.io\Citeora\entry\build\default\intermediates\loader\default\pkgContextInfo.json cache by regenerate.
+[2026-12-29T10:43:34.901] [DEBUG] debug-file - Update task entry:default@PackageHap input file:E:\github\chengrui1120.github.io\Citeora\entry\build\default\intermediates\package\default\module.json cache by regenerate.
+[2026-12-29T10:43:34.901] [DEBUG] debug-file - Update task entry:default@PackageHap input file:E:\github\chengrui1120.github.io\Citeora\entry\build\default\cache\default\default@CompileArkTS\esmodule\release\sourceMaps.map cache by regenerate.
+[2026-12-29T10:43:34.901] [DEBUG] debug-file - Update task entry:default@PackageHap input file:E:\github\chengrui1120.github.io\Citeora\entry\build\default\generated\profile\default\BuildProfile.ets cache by regenerate.
+[2026-12-29T10:43:34.901] [DEBUG] debug-file - Update task entry:default@PackageHap output file:E:\github\chengrui1120.github.io\Citeora\entry\build\default\outputs\default\entry-default-unsigned.hap cache.
+[2026-12-29T10:43:34.901] [DEBUG] debug-file - Update task entry:default@PackageHap output file:E:\github\chengrui1120.github.io\Citeora\entry\build\default\intermediates\source_map\default\sourceMaps.map cache.
+[2026-12-29T10:43:34.901] [DEBUG] debug-file - Update task entry:default@PackageHap output file:E:\github\chengrui1120.github.io\Citeora\entry\build\default\outputs\default\mapping\sourceMaps.map cache.
+[2026-12-29T10:43:34.901] [DEBUG] debug-file - Incremental task entry:default@PackageHap post-execution cost:6 ms .
+[2026-12-29T10:43:34.901] [DEBUG] debug-file - Update task entry:default@SignHap input file:E:/github/chengrui1120.github.io/keyDoc/Citeora.cer cache from map.
+[2026-12-29T10:43:34.901] [DEBUG] debug-file - Update task entry:default@SignHap input file:E:/github/chengrui1120.github.io/keyDoc/CiteoraRelease.p7b cache by regenerate.
+[2026-12-29T10:43:34.901] [DEBUG] debug-file - Update task entry:default@SignHap input file:E:/github/chengrui1120.github.io/keyDoc/Citeora.p12 cache by regenerate.
+[2026-12-29T10:43:34.901] [DEBUG] debug-file - Update task entry:default@SignHap input file:E:\github\chengrui1120.github.io\Citeora\entry\build\default\outputs\default\entry-default-unsigned.hap cache by regenerate.
+[2026-12-29T10:43:34.901] [DEBUG] debug-file - Update task entry:default@SignHap output file:E:\github\chengrui1120.github.io\Citeora\entry\build\default\outputs\default\entry-default-signed.hap cache.
+[2026-12-29T10:43:34.901] [DEBUG] debug-file - Incremental task entry:default@SignHap post-execution cost:1 ms .
+[2026-12-29T10:43:34.901] [DEBUG] debug-file - Update task entry:default@CollectDebugSymbol input file:E:\github\chengrui1120.github.io\Citeora\entry\build\default\cache\default\default@CompileArkTS\esmodule\release\sourceMaps.map cache from map.
+[2026-12-29T10:43:34.902] [DEBUG] debug-file - Update task entry:default@CollectDebugSymbol input file:E:\github\chengrui1120.github.io\Citeora\entry\build\default\intermediates\libs\default cache by regenerate.
+[2026-12-29T10:43:34.902] [DEBUG] debug-file - Update task entry:default@CollectDebugSymbol output file:E:\github\chengrui1120.github.io\Citeora\entry\build\default\outputs\default\symbol cache.
+[2026-12-29T10:43:34.902] [DEBUG] debug-file - Incremental task entry:default@CollectDebugSymbol post-execution cost:1 ms .
+[2026-12-29T10:43:34.902] [DEBUG] debug-file - Update task :MakeProjectPackInfo input file:E:\github\chengrui1120.github.io\Citeora\entry\build\default\outputs\default\pack.info cache from map.
+[2026-12-29T10:43:34.902] [DEBUG] debug-file - Update task :MakeProjectPackInfo output file:E:\github\chengrui1120.github.io\Citeora\build\outputs\default\pack.info cache.
+[2026-12-29T10:43:34.902] [DEBUG] debug-file - Incremental task :MakeProjectPackInfo post-execution cost:1 ms .
+[2026-12-29T10:43:34.902] [DEBUG] debug-file - Update task :ProcessProjectPrivacyProfile output file:E:\github\chengrui1120.github.io\Citeora\build\outputs\default\pac.json cache.
+[2026-12-29T10:43:34.902] [DEBUG] debug-file - Incremental task :ProcessProjectPrivacyProfile post-execution cost:1 ms .
+[2026-12-29T10:43:34.902] [DEBUG] debug-file - Update task :GeneratePackRes input file:E:\github\chengrui1120.github.io\Citeora\build\outputs\default\pack.info cache from map.
+[2026-12-29T10:43:34.902] [DEBUG] debug-file - Incremental task :GeneratePackRes post-execution cost:1 ms .
+[2026-12-29T10:43:34.902] [DEBUG] debug-file - Update task :PackageApp input file:E:\github\chengrui1120.github.io\Citeora\build\outputs\default\pack.info cache from map.
+[2026-12-29T10:43:34.902] [DEBUG] debug-file - Update task :PackageApp input file:E:\github\chengrui1120.github.io\Citeora\entry\build\default\outputs\default\entry-default-unsigned.hap cache by regenerate.
+[2026-12-29T10:43:34.902] [DEBUG] debug-file - Update task :PackageApp input file:E:\github\chengrui1120.github.io\Citeora\build\outputs\default\pac.json cache by regenerate.
+[2026-12-29T10:43:34.902] [DEBUG] debug-file - Update task :PackageApp output file:E:\github\chengrui1120.github.io\Citeora\build\outputs\default\Citeora-default-unsigned.app cache.
+[2026-12-29T10:43:34.902] [DEBUG] debug-file - Update task :PackageApp output file:E:\github\chengrui1120.github.io\Citeora\entry\build\default\outputs\default\app\entry-default.hap cache.
+[2026-12-29T10:43:34.902] [DEBUG] debug-file - Update task :PackageApp output file:E:\github\chengrui1120.github.io\Citeora\build\outputs\default\symbol\release cache.
+[2026-12-29T10:43:34.903] [DEBUG] debug-file - Incremental task :PackageApp post-execution cost:1 ms .
+[2026-12-29T10:43:34.903] [DEBUG] debug-file - Update task :SignPackagesFromApp input file:E:/github/chengrui1120.github.io/keyDoc/Citeora.cer cache from map.
+[2026-12-29T10:43:34.903] [DEBUG] debug-file - Update task :SignPackagesFromApp input file:E:/github/chengrui1120.github.io/keyDoc/CiteoraRelease.p7b cache by regenerate.
+[2026-12-29T10:43:34.903] [DEBUG] debug-file - Update task :SignPackagesFromApp input file:E:/github/chengrui1120.github.io/keyDoc/Citeora.p12 cache by regenerate.
+[2026-12-29T10:43:34.903] [DEBUG] debug-file - Update task :SignPackagesFromApp input file:E:\github\chengrui1120.github.io\Citeora\build\outputs\default\Citeora-default-unsigned.app cache by regenerate.
+[2026-12-29T10:43:34.903] [DEBUG] debug-file - Incremental task :SignPackagesFromApp post-execution cost:1 ms .
+[2026-12-29T10:43:34.903] [DEBUG] debug-file - Update task :SignApp input file:E:/github/chengrui1120.github.io/keyDoc/Citeora.cer cache from map.
+[2026-12-29T10:43:34.903] [DEBUG] debug-file - Update task :SignApp input file:E:/github/chengrui1120.github.io/keyDoc/CiteoraRelease.p7b cache by regenerate.
+[2026-12-29T10:43:34.903] [DEBUG] debug-file - Update task :SignApp input file:E:/github/chengrui1120.github.io/keyDoc/Citeora.p12 cache by regenerate.
+[2026-12-29T10:43:34.903] [DEBUG] debug-file - Update task :SignApp input file:E:\github\chengrui1120.github.io\Citeora\build\outputs\default\Citeora-default-unsigned.app cache by regenerate.
+[2026-12-29T10:43:34.903] [DEBUG] debug-file - Update task :SignApp output file:E:\github\chengrui1120.github.io\Citeora\build\outputs\default\Citeora-default-signed.app cache.
+[2026-12-29T10:43:34.903] [DEBUG] debug-file - Incremental task :SignApp post-execution cost:1 ms .
+[2026-12-29T10:43:34.913] [DEBUG] debug-file - Cleanup worker 18.
+[2026-12-29T10:43:34.913] [DEBUG] debug-file - hvigor build process will be closed.
+[2026-12-29T10:43:34.913] [DEBUG] debug-file - java daemon socket close code:1000 reason:close by user
+[2026-12-29T10:43:34.916] [DEBUG] debug-file - worker[18] exits with exit code 1.
+[2026-12-29T10:43:34.916] [DEBUG] debug-file - Worker 18 has been cleaned up.
+[2026-12-29T10:43:34.916] [DEBUG] debug-file - Current idle worker size: 1.
+[2026-12-29T10:43:34.916] [DEBUG] debug-file - Current resident worker size: 1.
+[2026-12-29T10:43:34.935] [DEBUG] debug-file - session manager: send message to worker process. WorkerThreadId: 0, data: {"type":"hvigor_failed","reason":"Server has disconnected."}
+[2026-12-29T10:43:34.935] [DEBUG] debug-file - session manager: send message to worker process. WorkerThreadId: 0, data: {"type":"CloseWatch","reason":"Server has disconnected."}
+[2026-12-29T10:43:34.936] [DEBUG] debug-file - watch worker: worker id should be larger than 0. Nothing will be sent to any worker thread.
+[2026-12-29T10:43:34.936] [DEBUG] debug-file - ABORT_WORK sent to workers.
+[2026-12-29T10:43:34.936] [DEBUG] debug-file - watch worker: worker id should be larger than 0. Nothing will be sent to any worker thread.

@@ -520,7 +520,7 @@ export struct PdfReaderView {
   @State annotationLoadFailed: boolean = false
   @State pdfUnavailable: boolean = false
   @State annotationsReadOnly: boolean = false
-  @State @Watch('applyReaderFocus') viewerReady: boolean = false
+  @State @Watch('onViewerReadyChanged') viewerReady: boolean = false
   @State loadedArticleId: number = 0
   @State zoomScale: number = 1.0
   @State viewMode: string = 'continuous'
@@ -659,6 +659,7 @@ export struct PdfReaderView {
   private selectionPollToken: number = -1
   private selectionPollPending: boolean = false
   private lastSavedPage: number = -1
+  private retryReadingAt: number = 0
   private savedZoomScale: number = -1
   private savedFitMode: string = ''
   private savedViewMode: string = ''
@@ -1584,6 +1585,7 @@ export struct PdfReaderView {
               'pages: window.documentHandle ? window.documentHandle.numPages : 0, page: window.currentPage, ' +
               'hasFinish: (typeof window.finishPdfTransfer !== "undefined"), ' +
               'url: String(location.href).substring(String(location.href).length - 40)})', 3000)
+          if (token !== this.loadToken || session !== this.annotationBridge.session) return
           const normalizedFlags: string = this.normalizeJavaScriptResult(flagJson)
           const flags: Record<string, Object> = JSON.parse(normalizedFlags) as Record<string, Object>
           if (attempt % 8 === 0) {
@@ -1784,6 +1786,7 @@ export struct PdfReaderView {
     const session = this.annotationBridge.session
     const command: number = this.toolCommand
     const revision: number = this.translationRevision
+    const pageAtRequest = this.currentPage
     try {
       const raw: string = await this.runJs('window.getSelectionText()', 3000)
       if (token !== this.loadToken || session !== this.annotationBridge.session) return
@@ -1797,10 +1800,17 @@ export struct PdfReaderView {
         })
       }
       const page: number = info.page
-      if (page > 0 && page !== this.lastSavedPage && this.loadedArticleId > 0) {
-        this.lastSavedPage = page
-        PreferencesUtil.setPdfReadPage(this.loadedArticleId, page, this.annotationBridge?.session?.attachmentId)
-        this.persistReadingState(page)
+      // A selection reply can observe a turn before the slower viewer poll.
+      // Keep the close fallback current, without undoing a later explicit jump.
+      if (this.currentPage === pageAtRequest && Number.isSafeInteger(page) && page > 0 &&
+        page <= this.totalPages && this.loadedArticleId > 0) {
+        if (page !== this.currentPage) {
+          this.currentPage = page
+          if (!this.isEditingPage) this.pageInput = page.toString()
+        }
+        if (page !== this.lastSavedPage || (this.retryReadingAt > 0 && Date.now() >= this.retryReadingAt)) {
+          this.persistReadingState(page)
+        }
       }
       if (command !== this.toolCommand || revision !== this.translationRevision) {
         info.blocked = true
@@ -2278,6 +2288,7 @@ export struct PdfReaderView {
     const current = (): boolean => this.isActive && this.viewerReady &&
       this.annotationBridge.session === session && this.loadToken === token
     const toolCommand = this.toolCommand
+    const pageAtRequest = this.currentPage
     try {
       const value: string = await this.runJs('window.getViewerState()', 3000)
       if (!current()) return
@@ -2296,7 +2307,7 @@ export struct PdfReaderView {
         this.dismissReaderPopup()
       }
       const viewerColor: string = (state['annotationColor'] ?? this.highlightColor) as string
-      this.currentPage = page
+      if (this.currentPage === pageAtRequest) this.currentPage = page
       this.totalPages = pageCount
       if (this.pageRequest && this.pageRequest !== this.appliedPageRequest) this.onPageRequest()
       this.zoomScale = scale
@@ -2451,11 +2462,31 @@ export struct PdfReaderView {
     return record
   }
 
+  private onViewerReadyChanged(): void {
+    this.lastSavedPage = -1
+    this.retryReadingAt = 0
+    // Count the first rendered page even if the reader closes before the
+    // first selection poll. Do not count a tab that is still loading.
+    if (this.viewerReady && this.isActive && this.layerRegistered && this.totalPages > 0 &&
+      this.currentPage <= this.totalPages) {
+      this.persistReadingState(this.currentPage)
+    }
+    this.applyReaderFocus()
+  }
+
   private async persistReadingState(page: number): Promise<void> {
-    if (this.loadedArticleId <= 0 || page <= 0) return
+    const session = this.annotationBridge.session
+    if (!session || session.articleId !== this.loadedArticleId || this.loadedArticleId <= 0 ||
+      !Number.isSafeInteger(page) || page <= 0) return
+    const token = this.loadToken
+    this.lastSavedPage = page
+    this.retryReadingAt = 0
     try {
-      await DBHelper.savePdfReadingState(this.readingRecord(page), this.annotationBridge.session?.attachmentId)
+      await this.writeReaderPosition(this.readingRecord(page), session)
     } catch (e) {
+      if (token === this.loadToken && this.annotationBridge.session === session && this.lastSavedPage === page) {
+        this.retryReadingAt = Date.now() + 2000
+      }
       hilog.warn(DOMAIN, TAG, 'persistReadingState failed: ' + (e as Error).message)
     }
   }
@@ -2496,8 +2527,7 @@ export struct PdfReaderView {
         if (session.attachmentId !== undefined && typeof state['sidebarMode'] === 'string') {
           PreferencesUtil.setPdfSidebar(record.articleId, session.attachmentId, String(state['sidebarMode']))
         }
-        PreferencesUtil.setPdfReadPage(record.articleId, page, session.attachmentId)
-        await DBHelper.savePdfReadingState(record, session.attachmentId)
+        await this.writeReaderPosition(record, session, true)
         recorded = true
       }
     } catch (e) {
@@ -2506,7 +2536,7 @@ export struct PdfReaderView {
     } finally {
       if (!recorded && ready && record.currentPage > 0 && record.totalPages > 0) {
         try {
-          await DBHelper.savePdfReadingState(record, session.attachmentId)
+          await this.writeReaderPosition(record, session, true)
         } catch (_) {
           hilog.warn(DOMAIN, TAG, 'Could not save the last reading position')
         }
@@ -2525,6 +2555,15 @@ export struct PdfReaderView {
         }
       }
       session.updateStatus(true)
+    }
+  }
+
+  private async writeReaderPosition(record: PdfReadingState, session: ReaderAnnotationSession,
+    closing: boolean = false): Promise<void> {
+    // Only a committed position for the current attachment can move the
+    // article-wide tab indicator or the per-version fallback.
+    if (await DBHelper.savePdfReadingState(record, session.attachmentId, closing)) {
+      PreferencesUtil.setPdfReadPage(record.articleId, record.currentPage, session.attachmentId)
     }
   }
 

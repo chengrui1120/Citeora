@@ -2,9 +2,9 @@
   "app": {
     "bundleName": "com.citeora.huawei",
     "vendor": "周成瑞",
-    "versionCode": 2050001,
-    "versionName": "2.5.1",
-    "buildVersion": "27",
+    "versionCode": 2050002,
+    "versionName": "2.5.2",
+    "buildVersion": "28",
     "cloudFileSyncEnabled": true,
     "configuration": "$profile:configuration",
     "icon": "$media:layered_image",

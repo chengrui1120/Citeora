@@ -4,17 +4,88 @@
       {
         "MODULE_NAME": "923fe53966c6cd9343e11af776cd4b05be315ea4b200b02e4d5dfb0f929b73bf",
         "API_TYPE": "stageMode",
-        "INCLUDE_IN_BUILD": false,
+        "INCLUDE_IN_BUILD": true,
         "IS_COMMAND_LINE_ENTRY_MODULE": false,
-        "BUILD_OPTION": [],
+        "BUILD_OPTION": [
+          {
+            "path": "debuggable",
+            "traceValue": true,
+            "value": false
+          },
+          {
+            "path": "copyFrom",
+            "traceValue": false,
+            "value": ""
+          },
+          {
+            "path": "strictMode",
+            "traceValue": false,
+            "value": ""
+          },
+          {
+            "path": "strictMode.caseSensitiveCheck",
+            "traceValue": true,
+            "value": true
+          },
+          {
+            "path": "strictMode.useNormalizedOHMUrl",
+            "traceValue": true,
+            "value": true
+          },
+          {
+            "path": "resOptions",
+            "traceValue": false,
+            "value": ""
+          },
+          {
+            "path": "resOptions.copyCodeResource",
+            "traceValue": false,
+            "value": ""
+          },
+          {
+            "path": "resOptions.copyCodeResource.enable",
+            "traceValue": true,
+            "value": false
+          },
+          {
+            "path": "arkOptions",
+            "traceValue": false,
+            "value": ""
+          },
+          {
+            "path": "arkOptions.obfuscation",
+            "traceValue": false,
+            "value": ""
+          },
+          {
+            "path": "arkOptions.obfuscation.ruleOptions",
+            "traceValue": false,
+            "value": ""
+          },
+          {
+            "path": "arkOptions.obfuscation.ruleOptions.enable",
+            "traceValue": true,
+            "value": false
+          },
+          {
+            "path": "arkOptions.obfuscation.ruleOptions.files",
+            "traceValue": false,
+            "value": ""
+          }
+        ],
         "PACKAGE_JSON": [],
+        "MODULE_TYPE": "entry",
+        "INCREMENTAL_TASKS": {
+          "COMPILE_ARKTS": false
+        },
         "IS_INCREMENTAL_MODULE": false
       }
     ],
     "NATIVE_COMPILER": "Default",
     "IS_FULL_BUILD": true,
     "PACKAGE_JSON": [],
-    "BUILD_MODE": "debug"
+    "BUILD_MODE": "release",
+    "USE_NORMALIZED_OHMURL": true
   },
   "HVIGOR": {
     "IS_INCREMENTAL": true,
@@ -27,22 +98,66 @@
     "OPTIMIZATION_STRATEGY": "memory",
     "TASK_TIME": {
       "923fe53966c6cd9343e11af776cd4b05be315ea4b200b02e4d5dfb0f929b73bf": {
-        "clean": 222274300
+        "init": 236600,
+        "PreBuild": 146923600,
+        "CreateModuleInfo": 648200,
+        "GenerateMetadata": 2136500,
+        "ConfigureCmake": 255800,
+        "MergeProfile": 18787300,
+        "CreateBuildProfile": 1481100,
+        "PreCheckSyscap": 308300,
+        "GeneratePkgContextInfo": 3861000,
+        "GeneratePkgSdkInfo": 1694500,
+        "ProcessIntegratedHsp": 658600,
+        "BuildNativeWithCmake": 229400,
+        "MakePackInfo": 2665700,
+        "SyscapTransform": 9075000,
+        "ProcessProfile": 82460600,
+        "ProcessRouterMap": 2426700,
+        "ProcessShareConfig": 1673500,
+        "ProcessStartupConfig": 1760300,
+        "BuildNativeWithNinja": 685800,
+        "ProcessResource": 3889200,
+        "GenerateLoaderJson": 9301800,
+        "ProcessLibs": 3655900,
+        "CompileResource": 320015600,
+        "DoNativeStrip": 2380600,
+        "BuildJS": 1627700,
+        "CacheNativeLibs": 698641600,
+        "CompileArkTS": 38906183100,
+        "GeneratePkgModuleJson": 2042400,
+        "ProcessCompiledResources": 540200,
+        "PackageHap": 3668134000,
+        "PackingCheck": 5360400,
+        "SignHap": 838634500,
+        "CollectDebugSymbol": 5507200,
+        "assembleHap": 189800
       },
       "APP": {
-        "clean": 259300
+        "init": 199000,
+        "PreBuildApp": 765300,
+        "DuplicateDependencyCheck": 306200,
+        "MakeProjectPackInfo": 3138900,
+        "ProcessProjectPrivacyProfile": 3751500,
+        "GeneratePackRes": 654300,
+        "PackageApp": 785584500,
+        "SignPackagesFromApp": 1411800,
+        "SignApp": 115328000,
+        "assembleApp": 165500
       }
     },
     "CUSTOM_TASK_TIME": {},
     "CUSTOM_PLUGIN_TIME": {},
-    "APIS": [],
+    "APIS": [
+      "getProperty"
+    ],
     "CONFIG_EXPERIMENT": {
       "ENABLE_MODULE_SKIP": false,
       "ENABLE_CPP_FUNCTION_LEVEL_INCREMENTAL": false
     },
     "CONFIG_PROPERTIES": {},
-    "BUILD_ID": "202612280932245070",
-    "PID": 17864,
-    "TOTAL_TIME": 4029928700
+    "PID": 39740,
+    "TOTAL_TIME": 45060849300,
+    "BUILD_ID": "202612291042497990"
   }
 }

@@ -7334,6 +7334,8 @@ export class DBHelper {
       await DBHelper.executeSqlUnlocked('DELETE FROM citeora_app_metadata WHERE metadataKey=?', ['sparseAddress:' + id])
       await DBHelper.executeSqlUnlocked('DELETE FROM citeora_app_metadata WHERE metadataKey=?', ['legacyCopy:' + id])
       await DBHelper.executeSqlUnlocked('DELETE FROM citeora_app_metadata WHERE metadataKey=?', ['legacyRow:' + id])
+      await DBHelper.executeSqlUnlocked('DELETE FROM citeora_app_metadata WHERE metadataKey=?',
+        [DBHelper.ARTICLE_VISIT_PREFIX + id])
       await DBHelper.executeSqlUnlocked('DELETE FROM citeora_app_metadata WHERE metadataKey=?', ['undatedOrigin:' + id])
       await DBHelper.executeSqlUnlocked('DELETE FROM citeora_app_metadata WHERE metadataKey=?', ['syntheticRevision:' + id])
       await DBHelper.executeSqlUnlocked('DELETE FROM citeora_app_metadata WHERE metadataKey=?', ['restoreBase:' + id])
@@ -10055,18 +10057,52 @@ export class DBHelper {
     }
   }
 
-  static async savePdfReadingState(state: PdfReadingState, attachmentId?: string): Promise<void> {
-    if (!DBHelper.store || state.articleId <= 0) return
-    if (attachmentId !== undefined) {
-      await DBHelper.runTransaction<void>(async (): Promise<void> => {
-        if (((await DBHelper.queryPrimaryAttachment(state.articleId))?.id ?? '') !== attachmentId ||
-          !await DBHelper.queryActiveLiteratureItemById(state.articleId)) return
-        await DBHelper.insertUnlocked('pdf_reading_states', DBHelper.readingStateValues(state), true)
-      })
-      return
+  private static readonly ARTICLE_VISIT_PREFIX: string = 'articleVisit:'
+
+  private static notifyRecentReadingChanged(): void {
+    try {
+      const version = AppStorage.get<number>('recentReadingVersion') ?? 0
+      AppStorage.setOrCreate<number>('recentReadingVersion', version + 1)
+    } catch (e) {
+      // The write has committed even if the observing page is gone.
+      hilog.warn(DOMAIN, TAG, 'Recent reading notification failed: ' + (e as Error).message)
     }
-    // articleId carries a UNIQUE constraint — REPLACE keeps one row per item.
-    await DBHelper.safeInsert('pdf_reading_states', DBHelper.readingStateValues(state))
+  }
+
+  /** Detail and web visits are local. Never create or replace a PDF position for them. */
+  static async recordArticleVisit(articleId: number, refresh: boolean = true): Promise<void> {
+    if (!DBHelper.store || articleId <= 0) return
+    await DBHelper.safeExecuteSql(
+      'INSERT OR REPLACE INTO citeora_app_metadata(metadataKey, metadataValue) ' +
+      'SELECT ?, ? FROM local_articles WHERE id=? AND deletedAt=0',
+      [DBHelper.ARTICLE_VISIT_PREFIX + articleId, String(Date.now()), articleId])
+    if (refresh) DBHelper.notifyRecentReadingChanged()
+  }
+
+  static async savePdfReadingState(state: PdfReadingState, attachmentId?: string,
+    closing: boolean = false): Promise<boolean> {
+    if (!DBHelper.store || state.articleId <= 0) return false
+    let written: number
+    if (attachmentId !== undefined || closing) {
+      written = await DBHelper.runTransaction<number>(async (): Promise<number> => {
+        if (attachmentId !== undefined &&
+          ((await DBHelper.queryPrimaryAttachment(state.articleId))?.id ?? '') !== attachmentId) return 0
+        if (!await DBHelper.queryActiveLiteratureItemById(state.articleId)) return 0
+        // The closing WebView reply may arrive after a newer local or
+        // imported position. Check under the writer lock only on close.
+        if (closing && state.lastReadTime > 0) {
+          const current = await DBHelper.queryPdfReadingState(state.articleId)
+          if (current && current.lastReadTime > state.lastReadTime) return 0
+        }
+        return DBHelper.insertUnlocked('pdf_reading_states', DBHelper.readingStateValues(state), true)
+      })
+    } else {
+      written = await DBHelper.safeInsert('pdf_reading_states', DBHelper.readingStateValues(state))
+    }
+    if (written < 0) throw new Error('写入阅读进度失败')
+    if (written === 0) return false
+    DBHelper.notifyRecentReadingChanged()
+    return true
   }
 
   /** Items read within the window (default 30 days), most recent first. */
@@ -10075,13 +10111,18 @@ export class DBHelper {
     if (!DBHelper.store) return []
     const cutoff: number = Date.now() - windowMs
     const cols: string = DBHelper.ITEM_COLUMNS.join(', ')
-    const sql: string = `SELECT ${cols} FROM local_articles ` +
-      'WHERE deletedAt = 0 AND id IN ' +
-      '(SELECT articleId FROM pdf_reading_states WHERE lastReadTime > ?) ' +
-      'ORDER BY (SELECT lastReadTime FROM pdf_reading_states ' +
-      'WHERE articleId = local_articles.id) DESC, id DESC ' +
+    // Merge real PDF progress (including older and synced records) and local
+    // visits by article, before applying the limit. A metadata edit is not a read.
+    const prefix = DBHelper.ARTICLE_VISIT_PREFIX
+    const sql: string = `SELECT ${cols} FROM local_articles JOIN (` +
+      'SELECT articleId, MAX(lastReadTime) AS readAt FROM (' +
+      'SELECT articleId, lastReadTime FROM pdf_reading_states UNION ALL ' +
+      'SELECT CAST(substr(metadataKey, ?) AS INTEGER), CAST(metadataValue AS INTEGER) ' +
+      'FROM citeora_app_metadata WHERE metadataKey GLOB ?) ' +
+      'WHERE lastReadTime > ? GROUP BY articleId) recent ON recent.articleId = local_articles.id ' +
+      'WHERE deletedAt = 0 ORDER BY recent.readAt DESC, id DESC ' +
       `LIMIT ${Math.max(1, Math.min(500, Math.floor(limit)))}`
-    const resultSet: relationalStore.ResultSet = await DBHelper.safeQuerySql(sql, [cutoff])
+    const resultSet: relationalStore.ResultSet = await DBHelper.safeQuerySql(sql, [prefix.length + 1, prefix + '*', cutoff])
     try {
       const results: Array<LiteratureItem> = []
       while (DBHelper.safeGoToNextRow(resultSet)) {

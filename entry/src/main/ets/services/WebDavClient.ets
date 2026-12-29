@@ -7,7 +7,7 @@ const TAG: string = 'WebDavClient'
 const DOMAIN: number = 0xA000
 /** Identifies the app to WebDAV edges: Jianguoyun's CDN (Wangsu) rejects
  * anonymous-UA clients on large transfers. Keep in step with versionName. */
-const USER_AGENT: string = 'Citeora/2.5.1'
+const USER_AGENT: string = 'Citeora/2.5.2'
 
 export class WebDavResponse {
   status: number = 0
