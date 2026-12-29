@@ -637,20 +637,15 @@ export class EndnoteEnlReader {
     const zipPath: string = workDir + '/library.zip'
     const extractDir: string = workDir + '/extracted'
     try {
-      fs.mkdirSync(workDir, true)
-      fs.mkdirSync(extractDir, true)
-      // enlBytes always wraps the whole archive, so .buffer is exact here.
-      let staged: fs.File | undefined = undefined
+      await fs.mkdir(workDir, true)
+      await fs.mkdir(extractDir, true)
+      const staged: fs.File = await fs.open(zipPath, fs.OpenMode.READ_WRITE | fs.OpenMode.CREATE | fs.OpenMode.TRUNC)
       try {
-        staged = fs.openSync(zipPath, fs.OpenMode.READ_WRITE | fs.OpenMode.CREATE | fs.OpenMode.TRUNC)
-        fs.writeSync(staged.fd, enlBytes.buffer as ArrayBuffer)
+        const archive: ArrayBuffer = enlBytes.buffer as ArrayBuffer
+        const written: number = await fs.write(staged.fd, archive)
+        if (written !== archive.byteLength) throw new Error('Incomplete EndNote archive write')
       } finally {
-        if (staged !== undefined) {
-          try {
-            fs.closeSync(staged)
-          } catch (_e) {
-          }
-        }
+        await fs.close(staged)
       }
       await zlib.decompressFile(zipPath, extractDir)
       return EndnoteEnlReader.readFileBytes(extractDir + '/refs.MYD')
