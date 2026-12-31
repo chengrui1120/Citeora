@@ -9,6 +9,7 @@ import { SettingsChoiceRow } from './SettingsChoiceRow'
 import { AiConfigDialog } from './AiConfigDialog'
 import { TranslateConfigDialog } from './TranslateConfigDialog'
 import { AppearanceOptions } from './AppearanceOptions'
+import { DisplaySettings } from './DisplaySettings'
 import { UIContext } from '@kit.ArkUI'
 import { LibraryTransferTask, TransferSnapshot } from '../services/LibraryTransferTask'
 import { LibraryTransferProgress, LibraryTransferResult, LibraryTransferService } from '../services/LibraryTransferService'
@@ -181,6 +182,7 @@ export struct StorageSettingsDialog {
   }
 
   @Prop @Watch('retainSection') windowWidth: number = 0
+  @StorageProp('deviceLayout') @Watch('retainSection') deviceLayout: number = 0
   @Prop windowHeight: number = 0
   @StorageProp('foldInsets') fold: FoldInsets = new FoldInsets()
   @StorageProp('settingsBackRequest') @Watch('handleSettingsBack') backRequest: number = 0
@@ -204,7 +206,7 @@ export struct StorageSettingsDialog {
   }
 
   private dualPane(): boolean {
-    return this.windowWidth >= 680
+    return this.deviceLayout !== 1 && this.windowWidth >= 680
   }
 
   private currentSection(): number {
@@ -408,6 +410,7 @@ export struct StorageSettingsDialog {
           }.alignItems(HorizontalAlign.Start).layoutWeight(1)
         }.width('100%').padding({ left: 16, right: 16, top: this.ui.rowPadding + 7, bottom: this.ui.rowPadding + 7 })
         .backgroundColor(this.componentBackground).borderRadius(14).margin({ bottom: 14 })
+        DisplaySettings()
         this.AppearanceSection()
         AppearanceOptions()
         SidebarOrderSettings()

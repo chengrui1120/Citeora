@@ -638,8 +638,13 @@ export class LibraryTransferService {
           itemDigests.push(await Sha256Compat.hashString(JSON.stringify(retired)))
         }
       }
-      const feeds: Array<RssFeed> = await DBHelper.queryAllFeeds()
-      const feedHistory: ArchiveFeedRevision[] = await DBHelper.queryRetiredFeeds()
+      // Read the registrations and their revision history together. A manager
+      // transaction may be replacing URLs or rolling back a mixed save.
+      let feedHistory: ArchiveFeedRevision[] = []
+      const feeds = await DBHelper.readCommittedImport<RssFeed[]>(async (): Promise<RssFeed[]> => {
+        feedHistory = await DBHelper.queryRetiredFeeds()
+        return DBHelper.queryAllFeeds()
+      })
       // Manual restores need the generation of each included subscription,
       // but must never unsubscribe other feeds from the destination library.
       if (includeAttachments) {
@@ -1052,7 +1057,7 @@ export class LibraryTransferService {
         const readRecord: JsonlArchiveRecord = new JsonlArchiveRecord()
         readRecord.recordType = 'readstate'
         readRecord.feedUrl = feeds[i].url
-        await DBHelper.exportReadState(feeds[i].id, readRecord, sinceMs)
+        await DBHelper.readCommittedImport<void>(() => DBHelper.exportReadState(feeds[i].id, readRecord, sinceMs))
         if (readRecord.addedKeys.length === 0 && readRecord.removedKeys.length === 0) continue
         await LibraryTransferService.writeJsonlRecord(archiveFile.fd, readRecord, contentHasher)
       }

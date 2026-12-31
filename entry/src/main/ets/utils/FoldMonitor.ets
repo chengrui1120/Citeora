@@ -1,8 +1,37 @@
 import { display, window } from '@kit.ArkUI'
-import { FoldInsets } from './LayoutMetrics'
+import { FoldInsets, LayoutMetrics } from './LayoutMetrics'
 
 export class FoldMonitor {
   private static main: window.Window | undefined = undefined
+  private static measured: FoldInsets = new FoldInsets()
+  private static deviceLayout: number = 0
+  private static wide: boolean = false
+
+  // Keep the physical safety insets on every layout. A manual foldable
+  // layout uses adjacent panes without fabricating a hinge on a flat screen.
+  static useLayout(choice: number, width: number): void {
+    const wide = width >= 620
+    if (choice === FoldMonitor.deviceLayout && wide === FoldMonitor.wide) return
+    FoldMonitor.deviceLayout = choice
+    FoldMonitor.wide = wide
+    FoldMonitor.publish()
+  }
+
+  private static publish(): void {
+    const real = FoldMonitor.measured
+    if (FoldMonitor.deviceLayout === 0) {
+      AppStorage.setOrCreate('foldInsets', real)
+      return
+    }
+    const adjusted = new FoldInsets()
+    adjusted.top = real.top
+    adjusted.bottom = real.bottom
+    adjusted.left = real.left
+    adjusted.right = real.right
+    adjusted.expanded = FoldMonitor.deviceLayout === LayoutMetrics.foldable && FoldMonitor.wide &&
+      !real.top && !real.bottom && !real.left && !real.right
+    AppStorage.setOrCreate('foldInsets', adjusted)
+  }
   private static keyboard: number = 0
   private static readonly keyboardChanged = (height: number): void => {
     FoldMonitor.keyboard = Math.max(0, height)
@@ -52,7 +81,8 @@ export class FoldMonitor {
     } catch (_unsupported) {
       // External displays and older window managers can omit crease geometry.
     }
-    AppStorage.setOrCreate('foldInsets', inset)
+    FoldMonitor.measured = inset
+    FoldMonitor.publish()
   }
 
   static start(stage: window.WindowStage): void {
@@ -75,6 +105,7 @@ export class FoldMonitor {
     const win = FoldMonitor.main
     FoldMonitor.main = undefined
     FoldMonitor.keyboard = 0
+    FoldMonitor.measured = new FoldInsets()
     if (!win) return
     try {
       display.off('foldStatusChange', FoldMonitor.refresh)
@@ -85,6 +116,6 @@ export class FoldMonitor {
     try {
       win.off('keyboardHeightChange', FoldMonitor.keyboardChanged)
     } catch (_closed) {}
-    AppStorage.setOrCreate('foldInsets', new FoldInsets())
+    FoldMonitor.publish()
   }
 }

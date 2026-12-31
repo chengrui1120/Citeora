@@ -6,13 +6,12 @@ import { Website } from '../model/Website'
 import { WorkspaceTab } from '../model/WorkspaceTab'
 import { DBHelper, CollectionDeletionPreview } from '../model/DBHelper'
 import { CollectionDrag, TREE_ROW_HEIGHT, TREE_ROW_SPACE } from '../model/CollectionDrag'
-import { MoveCollectionDialog } from './MoveCollectionDialog'
-import { SmartImportDialog } from './SmartImportDialog'
+import lazy { MoveCollectionDialog } from './MoveCollectionDialog'
+import lazy { SmartImportDialog } from './SmartImportDialog'
 import { KeyCode } from '@kit.InputKit'
 import { FrameCallback } from '@kit.ArkUI'
-import { RssParser } from '../services/RssParser'
+import lazy { RssParser } from '../services/RssParser'
 import { WorkspaceSessionManager as TabManager } from '../services/WorkspaceSessionManager'
-import { EditFeedDialog } from './EditFeedDialog'
 import { PreferencesUtil } from '../utils/PreferencesUtil'
 import { applyThemeToAppStorage, DEFAULT_SCHEME_ID, resolveIsDark } from '../utils/ThemePalette'
 import { StorageService } from '../services/StorageService'
@@ -87,6 +86,9 @@ export struct CollectionTree {
   onEmptyTrash: () => void = () => {}
   onRefreshAllFeeds: () => Promise<void> = async (): Promise<void> => {}
   onFeedRefreshed: (feed: RssFeed) => void = (_feed: RssFeed): void => {}
+  onMarkFeedRead: (feedId: number) => void = () => {}
+  onManageFeeds: (editId: number) => void = () => {}
+  onFeedRemoved: (id: number) => void = () => {}
   onOpenSettings: () => void = () => {}
   @State collections: Array<Collection> = []
   @State feeds: Array<RssFeed> = []
@@ -146,38 +148,29 @@ export struct CollectionTree {
   @State menuWebsiteId: number = 0
   @StorageLink('selectedFeedId') selectedFeedId: number = 0
   @StorageLink('feedDataVersion') @Watch('onFeedDataVersionChanged') feedDataVersion: number = 0
+  @StorageProp('feedOrderVersion') @Watch('onFeedDataVersionChanged') feedOrderVersion: number = 0
   @StorageLink('newlyAddedFeedId') newlyAddedFeedId: number = 0
   @StorageLink('feedUnreadCounts') feedUnreadCounts: Record<string, number> = {}
+  @StorageProp('rssReadVersion') rssReadVersion: number = 0
+  @StorageProp('rssPendingReadCount') @Watch('onRssPendingReadCountChanged') rssPendingReadCount: number = 0
   @StorageLink('localDataVersion') @Watch('onLocalDataVersionChanged') localDataVersion: number = 0
   @StorageLink('websiteDataVersion') @Watch('onWebsiteDataVersionChanged') websiteDataVersion: number = 0
   @StorageLink('addFeedResultId') @Watch('onAddFeedResult') addFeedResultId: number = 0
   @StorageLink('addWebsiteResult') @Watch('onAddWebsiteResult') addWebsiteResult: string = ''
   @StorageProp('currentColorMode') currentColorMode: number = 1
 
-  private editingFeedId: number = 0
   private collectionById: Map<number, Collection> = new Map<number, Collection>()
   private collectionsByParent: Map<number, Array<Collection>> = new Map<number, Array<Collection>>()
   private expandedIdSet: Set<string> = new Set<string>()
-  private editFeedController: CustomDialogController = new CustomDialogController({
-    builder: EditFeedDialog({
-      getFeedId: (): number => this.editingFeedId,
-      onFeedUpdated: (id: number, title: string): void => {
-        TabManager.updateTabLabel('feed_' + id.toString(), title)
-        this.feedDataVersion++
-      }
-    }),
-    alignment: DialogAlignment.Center,
-    customStyle: true
-  })
-
 
   aboutToAppear(): void {
     this.disposed = false
     hilog.info(DOMAIN, TAG, 'aboutToAppear')
-    // Expanded/selected state is read in onPrefsReady once PreferencesUtil has initialized.
-    // Use default expanded state until prefs are ready.
     this.expandedIds = [ROOT_MY_LIBRARY, ROOT_SUBSCRIPTIONS, ROOT_WEBSITES]
     this.rebuildExpandedIdSet()
+    // @Watch does not replay values that were published before this tree mounted.
+    if (this.prefsReady > 0) this.onPrefsReady()
+    if (this.selectedNodeVersion > 0) this.onSelectedNodeVersionChanged()
     this.loadFeeds()
     this.loadCollections()
     this.loadWebsites()
@@ -186,7 +179,9 @@ export struct CollectionTree {
 
   aboutToDisappear(): void {
     this.disposed = true
+    this.feedLoadToken++
     this.collectionLoadToken++
+    this.websiteLoadToken++
     this.cancelDrag()
   }
 
@@ -264,21 +259,48 @@ export struct CollectionTree {
   }
 
   private feedLoadToken: number = 0
+  private rssBadgeReloadDue: boolean = false
 
   private async loadFeeds(): Promise<void> {
     const token: number = ++this.feedLoadToken
     try {
-      const feeds: RssFeed[] = await DBHelper.queryAllFeeds()
+      const feeds: RssFeed[] = await DBHelper.queryAllFeeds(true)
       if (token !== this.feedLoadToken) return
       this.feeds = feeds
       AppStorage.setOrCreate('feedCount', this.feeds.length)
-      const counts = await DBHelper.queryAllUnreadCounts()
-      if (token !== this.feedLoadToken) return
-      this.feedUnreadCounts = counts
       this.rebuildVisibleNodes()
+      // Keep the optimistic badge while writes are pending. Feed order and
+      // titles still update immediately, even on a slow database.
+      while (token === this.feedLoadToken) {
+        if (this.rssPendingReadCount > 0) {
+          this.rssBadgeReloadDue = true
+          return
+        }
+        const version = this.rssReadVersion
+        const counts = await DBHelper.queryAllUnreadCounts()
+        if (token !== this.feedLoadToken) return
+        if (this.rssPendingReadCount > 0) {
+          this.rssBadgeReloadDue = true
+          return
+        }
+        if (version !== this.rssReadVersion) continue
+        // SQL only groups unread rows. Distinguish a known zero from a pending load.
+        for (const feed of feeds) {
+          const key = 'feed_' + feed.id
+          counts[key] = counts[key] ?? 0
+        }
+        this.feedUnreadCounts = counts
+        break
+      }
     } catch (e) {
       hilog.error(DOMAIN, TAG, `loadFeeds failed: ${(e as Error).message}`)
     }
+  }
+
+  private onRssPendingReadCountChanged(): void {
+    if (this.rssPendingReadCount !== 0 || !this.rssBadgeReloadDue) return
+    this.rssBadgeReloadDue = false
+    this.loadFeeds()
   }
 
   private async loadCollections(): Promise<void> {
@@ -294,9 +316,14 @@ export struct CollectionTree {
     }
   }
 
+  private websiteLoadToken: number = 0
+
   private async loadWebsites(): Promise<void> {
+    const token: number = ++this.websiteLoadToken
     try {
-      this.websites = await DBHelper.queryAllWebsites()
+      const sites = await DBHelper.queryAllWebsites()
+      if (this.disposed || token !== this.websiteLoadToken) return
+      this.websites = sites
       this.rebuildVisibleNodes()
     } catch (e) {
       hilog.error(DOMAIN, TAG, `loadWebsites failed: ${(e as Error).message}`)
@@ -1114,6 +1141,11 @@ export struct CollectionTree {
     return this.feedUnreadCounts[nodeId] ?? 0
   }
 
+  private nodeTextColor(nodeId: string): string {
+    if (this.isFeedNode(nodeId) && this.feedUnreadCounts[nodeId] === 0) return this.fontSecondary
+    return this.selectedId === nodeId ? this.fontAccent : this.fontPrimary
+  }
+
   private parseFeedId(id: string): number {
     const parts: string[] = id.split('_')
     if (parts.length >= 2) {
@@ -1330,7 +1362,7 @@ export struct CollectionTree {
       } else {
         Text(this.getHeaderDisplayLabel(vn.node))
           .fontSize(this.ui.body)
-          .fontColor(this.selectedId === vn.node.id ? this.fontAccent : this.fontPrimary)
+          .fontColor(this.nodeTextColor(vn.node.id))
           .fontWeight(this.selectedId === vn.node.id ? FontWeight.Medium : FontWeight.Normal)
           .bindTips(this.fullPath(vn.node)).accessibilityText(this.fullPath(vn.node))
           .layoutWeight(1)
@@ -1518,6 +1550,10 @@ export struct CollectionTree {
   nodeContextMenuBuilder() {
     Menu() {
       if (this.contextMenuType === 'feed') {
+        MenuItem({ content: $r('app.string.rss_mark_feed_read') })
+          .onClick(() => {
+            if (this.menuFeedId > 0) this.onMarkFeedRead(this.menuFeedId)
+          })
         MenuItem({ content: $r('app.string.ctx_edit_subscription') })
           .onClick(() => {
             this.showEditFeed(this.menuFeedId)
@@ -1587,13 +1623,15 @@ export struct CollectionTree {
             this.onExportCollectionCitations(0)
           })
       } else if (this.contextMenuType === 'subscriptions') {
+        MenuItem({ content: $r('app.string.rss_manage') })
+          .onClick(() => this.onManageFeeds(0))
         MenuItem({ content: $r('app.string.ctx_add_subscription') })
           .onClick(() => {
             AppStorage.setOrCreate('openAddFeedDialog', Date.now())
           })
-        MenuItem({ content: $r('app.string.ctx_clear_unread') })
+        MenuItem({ content: $r('app.string.btn_mark_all_read') })
           .onClick(() => {
-            this.clearAllUnreadCount()
+            this.onMarkFeedRead(0)
           })
       } else if (this.contextMenuType === 'websites') {
         MenuItem({ content: $r('app.string.ctx_add_website') })
@@ -1804,37 +1842,6 @@ export struct CollectionTree {
     }
   }
 
-  /**
-   * Set a key in feedUnreadCounts and trigger @StorageLink re-render.
-   * Direct `this.feedUnreadCounts[key] = val` mutates in-place without
-   * replacing the Record reference, so @StorageLink does not detect the change.
-   */
-  private setFeedUnreadCount(key: string, val: number): void {
-    // Build a new Record so @StorageLink detects the reference change
-    const updated: Record<string, number> = {} as Record<string, number>
-    const keys: string[] = Object.keys(this.feedUnreadCounts)
-    for (let i = 0; i < keys.length; i++) {
-      updated[keys[i]] = this.feedUnreadCounts[keys[i]]
-    }
-    updated[key] = val
-    this.feedUnreadCounts = updated
-  }
-
-  /**
-   * Set multiple keys in feedUnreadCounts to 0 and trigger @StorageLink re-render.
-   */
-  private clearFeedUnreadCounts(keys: string[]): void {
-    const updated: Record<string, number> = {} as Record<string, number>
-    const allKeys: string[] = Object.keys(this.feedUnreadCounts)
-    for (let i = 0; i < allKeys.length; i++) {
-      updated[allKeys[i]] = this.feedUnreadCounts[allKeys[i]]
-    }
-    for (let i = 0; i < keys.length; i++) {
-      updated[keys[i]] = 0
-    }
-    this.feedUnreadCounts = updated
-  }
-
   private handleThemeModeChange(mode: number): void {
     // mode: 0=dark, 1=light, 2=auto
     this.currentColorMode = mode
@@ -1981,7 +1988,7 @@ export struct CollectionTree {
       // Force a full download on user-initiated refreshes (see RssParser.syncFeed).
       await parser.syncFeed(feed, true)
       this.onFeedRefreshed(feed)
-      await DBHelper.cleanupExpiredArticles(feed.id, feed.unreadRetentionDays, feed.readRetentionDays)
+      await DBHelper.cleanupExpiredArticles(feed.id, feed.unreadRetentionDays, feed.readRetentionDays, 'read')
       this.loadFeeds()
       this.feedDataVersion++
     } catch (e) {
@@ -2024,19 +2031,7 @@ export struct CollectionTree {
   }
 
   private showEditFeed(feedId: number): void {
-    this.editingFeedId = feedId
-    this.editFeedController.open()
-  }
-
-  private async markAllRead(feedId: number): Promise<void> {
-    try {
-      await DBHelper.markAllReadByFeedId(feedId)
-      const key: string = 'feed_' + feedId.toString()
-      this.setFeedUnreadCount(key, 0)
-      this.feedDataVersion++
-    } catch (e) {
-      hilog.error(DOMAIN, TAG, `markAllRead failed: ${e}`)
-    }
+    if (feedId > 0) this.onManageFeeds(feedId)
   }
 
   private confirmDeleteWebsite(siteId: number): void {
@@ -2080,8 +2075,8 @@ export struct CollectionTree {
 
   private confirmDeleteFeed(feedId: number): void {
     const feed: RssFeed | null = this.findFeedById(feedId)
-    const feedTitle: string = feed !== null ? feed.title : I18nUtil.getString(this.getUIContext().getHostContext() as Context, $r('app.string.this_subscription').id)
-    const nodeKey: string = 'feed_node_' + feedId.toString()
+    if (!feed) return
+    const feedTitle = feed.title || feed.url
     this.getUIContext().showAlertDialog({
       title: I18nUtil.getString(this.getUIContext().getHostContext() as Context, $r('app.string.dialog_unsubscribe_title').id),
       message: I18nUtil.format(this.getUIContext().getHostContext() as Context, $r('app.string.confirm_unsubscribe_msg').id, feedTitle),
@@ -2094,43 +2089,22 @@ export struct CollectionTree {
         fontColor: this.fontError,
         backgroundColor: this.errorBackground,
         action: () => {
-          this.deleteFeed(feedId)
+          this.deleteFeed(feed)
         }
       }
     })
   }
 
-  private async deleteFeed(feedId: number): Promise<void> {
+  private async deleteFeed(feed: RssFeed): Promise<void> {
     try {
-      // Captured before the delete resets shared state: if the user was
-      // viewing THIS feed, the closed tab must not leave them on a dead
-      // feed list — fall back to the aggregate subscriptions view (FR-006).
-      const wasViewingFeed: boolean = this.selectedFeedId === feedId
-      await DBHelper.deleteFeed(feedId)
-      TabManager.closeTab('feed_' + feedId.toString())
-      if (this.selectedId === 'feed_' + feedId.toString()) {
-        this.selectedId = ''
-        PreferencesUtil.setSelectedNodeId('')
-        this.selectedFeedId = 0
-      }
-      await this.loadFeeds()
-      this.feedDataVersion++
-      if (wasViewingFeed) {
-        TabManager.openTab(WorkspaceTab.subscription())
-      }
+      await DBHelper.deleteFeed(feed.id, feed)
+      this.onFeedRemoved(feed.id)
     } catch (e) {
-      hilog.error(DOMAIN, TAG, `deleteFeed failed: ${e}`)
+      if (this.disposed) return
+      this.loadFeeds()
+      this.showToast(PreferencesUtil.isAppLanguageZh() ? '未能取消订阅，请检查订阅信息后重试。' :
+        'Could not unsubscribe. Check the feed and retry.')
     }
   }
 
-  private clearAllUnreadCount(): void {
-    // Clear unread count for all feeds
-    const keys: string[] = []
-    for (let i = 0; i < this.feeds.length; i++) {
-      keys.push('feed_' + this.feeds[i].id.toString())
-    }
-    this.clearFeedUnreadCounts(keys)
-    this.feedDataVersion++
-    hilog.info(DOMAIN, TAG, 'Cleared all unread counts')
-  }
 }

@@ -5,6 +5,7 @@ import { LiteratureItem } from '../model/LiteratureItem'
 import { ReadStatus } from '../model/ReadStatus'
 import { AddToCollectionsDialog } from './AddToCollectionsDialog'
 import { DBHelper } from '../model/DBHelper'
+import { PdfExportResult, PdfExportService } from '../services/PdfExportService'
 import { StorageService } from '../services/StorageService'
 import { Attachment } from '../model/Attachment'
 import common from '@ohos.app.ability.common'
@@ -359,6 +360,9 @@ export struct LocalArticleTable {
   @Prop currentCollectionId: number = 0
   @Prop @Watch('onFocusSearchChanged') focusSearchTrigger: number = 0
   @State compact: boolean = true
+  @StorageProp('deviceLayout') @Watch('onListDeviceChanged') deviceLayout: number = 0
+  private listWidth: number = 0
+  private listHeight: number = 0
   @State narrowTable: boolean = false
   @State searchOpen: boolean = false
   @State shortPanel: boolean = false
@@ -382,6 +386,7 @@ export struct LocalArticleTable {
 
   private listScroller: Scroller = new Scroller()
   @State contextMenuArticleId: number = 0
+  @State private exportingPdf: boolean = false
   // @SuppressWarnings syscap
   private searchInputController: TextInputController = new TextInputController()
 
@@ -732,13 +737,19 @@ export struct LocalArticleTable {
 
   private setListWidth(width: number): void {
     if (width <= 0) return
-    this.compact = width < 410
+    this.listWidth = width
+    this.compact = this.deviceLayout === 1 || width < 410
     this.narrowTable = width < 480
+  }
+
+  private onListDeviceChanged(): void {
+    this.measureList(this.listWidth, this.listHeight)
   }
 
   private measureList(width: number, height: number): void {
     this.setListWidth(width)
     if (height <= 0) return
+    this.listHeight = height
     const short = height < (this.compact ? 272 : 220)
     if (this.shortPanel !== short) {
       this.shortPanel = short
@@ -864,6 +875,9 @@ export struct LocalArticleTable {
           .onClick(() => {
             this.onArticleDoubleClick(this.contextMenuArticleId)
           })
+         MenuItem({ content: this.exportingPdf ? $r('app.string.msg_pdf_exporting') : $r('app.string.ctx_export_pdf') })
+          .enabled(!this.exportingPdf)
+          .onClick(() => { this.exportPdf(this.contextMenuArticleId) })
          MenuItem({ content: $r('app.string.ctx_attach_pdf_to_article') })
           .onClick(() => {
             this.onAttachPdfToArticle(this.contextMenuArticleId)
@@ -917,6 +931,42 @@ export struct LocalArticleTable {
           }
         })
     }
+  }
+
+  private pdfExportMessage(message: Resource): void {
+    if (this.disposed) return
+    try {
+      this.getUIContext().getPromptAction().showToast({ message })
+    } catch (_closed) {}
+  }
+
+  private async exportPdf(id: number): Promise<void> {
+    if (this.disposed || this.exportingPdf || this.isTrashView) return
+    const article = this.findArticle(id)
+    if (!article) {
+      this.pdfExportMessage($r('app.string.msg_pdf_export_changed'))
+      return
+    }
+    this.exportingPdf = true
+    let result: PdfExportResult = 'failed'
+    let timer: number = -1
+    try {
+      const context = this.getUIContext().getHostContext() as common.UIAbilityContext
+      result = await PdfExportService.save(id, article.dateAdded, context, (): boolean => !this.disposed, () => {
+        timer = setTimeout(() => this.pdfExportMessage($r('app.string.msg_pdf_exporting')), 500)
+      })
+    } catch (_unavailable) {
+      result = 'failed'
+    } finally {
+      if (timer !== -1) clearTimeout(timer)
+      this.exportingPdf = false
+    }
+    if (result === 'cancelled') return
+    this.pdfExportMessage(result === 'saved' ? $r('app.string.msg_pdf_exported') :
+      result === 'missing' ? $r('app.string.msg_pdf_export_missing') :
+      result === 'invalid' ? $r('app.string.msg_pdf_export_invalid') :
+      result === 'changed' ? $r('app.string.msg_pdf_export_changed') :
+      result === 'exists' ? $r('app.string.msg_pdf_export_exists') : $r('app.string.msg_pdf_export_failed'))
   }
 
   private openCollectionDialog(id: number): void {

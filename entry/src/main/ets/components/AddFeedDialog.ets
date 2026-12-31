@@ -16,7 +16,7 @@ struct AddFeedDialog {
   @StorageLink('themeFontSecondary') fontSecondary: string = ''
   @StorageLink('themeDividerColor') dividerColor: string = ''
   @StorageLink('themeButtonSecondaryBg') buttonSecondaryBg: string = ''
-  @StorageLink('themeBrandPrimary') brandPrimary: string = ''
+  @StorageLink('themeBrandFill') brandFill: string = ''
   @StorageLink('themeFontOnBrand') fontOnBrand: string = ''
   @StorageLink('themeDialogBackground') dialogBackground: string = ''
   @State urlInput: string = ''
@@ -258,7 +258,7 @@ struct AddFeedDialog {
         Button($r('app.string.btn_add'))
           .fontSize(this.ui.body)
           .layoutWeight(1)
-          .backgroundColor(this.brandPrimary)
+          .backgroundColor(this.brandFill)
           .fontColor(this.fontOnBrand)
           .enabled(!this.isLoading)
           .margin({ left: 12 })
@@ -319,19 +319,16 @@ struct AddFeedDialog {
 
     try {
       const parser: RssParser = new RssParser()
-      const result = await parser.fetchFeed(url)
+      const result = await parser.fetchSubscription(url)
       if (cancelled()) return
 
       feed.title = name.length > 0 ? name : (result.feedTitle.length > 0 ? result.feedTitle : url)
       feed.description = result.feedDescription
       feed.link = result.feedLink
       feed.lastSyncTime = Date.now()
-
-      for (let i = 0; i < result.articles.length; i++) {
-        const article = result.articles[i]
-        article.contentFingerprint = RssParser.generateFingerprint(article.title, article.author, article.publishDate)
-      }
-      const feedId: number = await DBHelper.insertFeed(feed, result.articles, cancelled)
+      feed.etag = result.etag ?? ''
+      feed.lastModified = result.lastModified ?? ''
+      const feedId: number = await DBHelper.insertFeed(feed, RssParser.articlesForInsert(result.articles), cancelled)
       if (cancelled()) return
       if (feedId > 0) {
         this.isLoading = false

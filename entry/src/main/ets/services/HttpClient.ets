@@ -47,7 +47,7 @@ export class HttpClient {
 
   private static readonly DEFAULT_RETRY_DELAY_MS: number = 800
   private static readonly MAX_RETRIES: number = 2
-  private static readonly DEFAULT_USER_AGENT: string = 'Citeora/2.5.2 (+https://citeora.cn)'
+  private static readonly DEFAULT_USER_AGENT: string = 'Citeora/2.5.3 (+https://citeora.cn)'
 
   private static activeRequests: Set<http.HttpRequest> = new Set<http.HttpRequest>()
 
@@ -74,9 +74,10 @@ export class HttpClient {
     const connectTimeout: number = spec.connectTimeout ?? HttpClient.CONNECT_TIMEOUT_MS
     const readTimeout: number = spec.readTimeout ?? HttpClient.READ_TIMEOUT_MS
     const logTag: string = spec.tag ?? TAG
+    const retries: number = spec.maxRetries ?? 1
 
     let lastError: HttpError = new HttpError(0, spec.url, 'request not attempted')
-    for (let attempt: number = 0; attempt <= 1; attempt++) {
+    for (let attempt: number = 0; attempt <= retries; attempt++) {
       const req: http.HttpRequest = http.createHttp()
       HttpClient.activeRequests.add(req)
       let retryable: boolean = false
@@ -84,6 +85,8 @@ export class HttpClient {
         const reqOptions: http.HttpRequestOptions = {
           method: http.RequestMethod.GET,
           expectDataType: http.HttpDataType.STRING,
+          // The caller owns the validators and the corresponding body.
+          usingCache: false,
           connectTimeout: connectTimeout,
           readTimeout: readTimeout,
           header: HttpClient.buildHeaders(spec.headers),
@@ -120,9 +123,10 @@ export class HttpClient {
         } catch (_e) {
         }
       }
-      if (retryable && attempt < 1) {
+      if (!retryable) break
+      if (attempt < retries) {
         await new Promise<void>((resolve: () => void): void => {
-          setTimeout((): void => { resolve() }, HttpClient.DEFAULT_RETRY_DELAY_MS)
+          setTimeout((): void => { resolve() }, spec.retryDelayMs ?? HttpClient.DEFAULT_RETRY_DELAY_MS)
         })
       }
     }

@@ -3,22 +3,26 @@ import { FrameCallback } from '@kit.ArkUI'
 import { applyThemeToAppStorage, DEFAULT_SCHEME_ID, resolveIsDark } from '../utils/ThemePalette'
 import { deviceInfo } from '@kit.BasicServicesKit'
 import { FoldInsets, LayoutMetrics } from '../utils/LayoutMetrics'
-import { TransferTaskOverlay } from '../components/TransferTaskOverlay'
-import { CollectionTree } from '../components/CollectionTree'
-import { ArticleTable } from '../components/ArticleTable'
-import { ArticleDetail } from '../components/ArticleDetail'
-import { LocalArticleTable } from '../components/LocalArticleTable'
-import { LocalArticleDetail } from '../components/LocalArticleDetail'
-import { WorkspaceHeader } from '../components/WorkspaceHeader'
+import lazy { DisplayPolicy } from '../utils/DisplayPolicy'
+import lazy { FoldMonitor } from '../utils/FoldMonitor'
+import lazy { TransferTaskOverlay } from '../components/TransferTaskOverlay'
+import lazy { CollectionTree } from '../components/CollectionTree'
+import lazy { ArticleTable, FeedManagementLink } from '../components/ArticleTable'
+import lazy { FeedManagerDialog } from '../components/FeedManagerDialog'
+import { FeedManagementPlan } from '../model/FeedManagement'
+import lazy { ArticleDetail } from '../components/ArticleDetail'
+import lazy { LocalArticleTable } from '../components/LocalArticleTable'
+import lazy { LocalArticleDetail } from '../components/LocalArticleDetail'
+import lazy { WorkspaceHeader } from '../components/WorkspaceHeader'
 import { LaunchSignature } from '../components/LaunchSignature'
-import { NotesSidePanel } from '../components/NotesSidePanel'
-import { PdfReaderView, readerReadyForReplacement } from '../components/PdfReaderView'
-import { PdfVersionDialog } from '../components/PdfVersionDialog'
-import { PdfVersionPreview, PdfVersionService } from '../services/PdfVersionService'
-import { EmptyState } from '../components/EmptyState'
-import { BrowserView } from '../components/BrowserView'
-import { FtsSearchDialog } from '../components/FtsSearchDialog'
-import { DeleteParticleAnimation } from '../components/DeleteParticleAnimation'
+import lazy { NotesSidePanel } from '../components/NotesSidePanel'
+import lazy { PdfReaderView, readerReadyForReplacement } from '../components/PdfReaderView'
+import lazy { PdfVersionDialog } from '../components/PdfVersionDialog'
+import lazy { PdfVersionPreview, PdfVersionService } from '../services/PdfVersionService'
+import lazy { EmptyState } from '../components/EmptyState'
+import lazy { BrowserView } from '../components/BrowserView'
+import lazy { FtsSearchDialog } from '../components/FtsSearchDialog'
+import lazy { DeleteParticleAnimation } from '../components/DeleteParticleAnimation'
 import { RssFeed } from '../model/RssFeed'
 import { RssArticle } from '../model/RssArticle'
 import { LocalArticle } from '../model/LocalArticle'
@@ -29,34 +33,35 @@ import { ReadStatus } from '../model/ReadStatus'
 import { Collection } from '../model/Collection'
 import { WorkspaceTab } from '../model/WorkspaceTab'
 import { Note } from '../model/Note'
-import { MindmapDialog } from '../components/MindmapDialog'
-import { AiAssistantPanel, AiStreamDialog } from '../components/AiStreamDialog'
-import { AiTaskQueueDialog, AiTaskRec } from '../components/AiTaskQueueDialog'
-import { LlmMessage, LlmService, LlmUsage, RoundPrompt } from '../services/llm/LlmService'
-import { AiReviewResultDialog } from '../components/AiReviewResultDialog'
+import lazy { MindmapDialog } from '../components/MindmapDialog'
+import lazy { AiAssistantPanel, AiStreamDialog } from '../components/AiStreamDialog'
+import lazy { AiTaskQueueDialog, AiTaskRec } from '../components/AiTaskQueueDialog'
+import lazy { LlmMessage, LlmService, LlmUsage, RoundPrompt } from '../services/llm/LlmService'
+import lazy { AiReviewResultDialog } from '../components/AiReviewResultDialog'
 import { DBHelper, PdfVersionSwitch } from '../model/DBHelper'
-import { DoiService } from '../services/DoiService'
-import { RssParser } from '../services/RssParser'
-import { WorkspaceSessionManager as TabManager } from '../services/WorkspaceSessionManager'
-import { BrowserTabManager } from '../services/BrowserTabManager'
-import { SmartImportDialog } from '../components/SmartImportDialog'
-import { AddFeedDialog } from '../components/AddFeedDialog'
-import { AddWebsiteDialog } from '../components/AddWebsiteDialog'
+import lazy { DoiService } from '../services/DoiService'
+import lazy { RssParser } from '../services/RssParser'
+import lazy { WorkspaceSessionManager as TabManager } from '../services/WorkspaceSessionManager'
+import lazy { BrowserTabManager } from '../services/BrowserTabManager'
+import lazy { SmartImportDialog } from '../components/SmartImportDialog'
+import lazy { AddFeedDialog } from '../components/AddFeedDialog'
+import lazy { AddWebsiteDialog } from '../components/AddWebsiteDialog'
 import { PreferencesUtil } from '../utils/PreferencesUtil'
 import { PdfTextCache } from '../utils/PdfTextCache'
-import { CookieManager } from '../services/CookieManager'
-import { BrowserImportRequest, SmartImportResult, SmartImportService } from '../services/SmartImportService'
-import { IeeeService } from '../services/IeeeService'
-import { StorageService } from '../services/StorageService'
-import { CloudSyncResult, CloudSyncService } from '../services/CloudSyncService'
-import { ManualPdfImportResult, ManualPdfImportService } from '../services/ManualPdfImportService'
-import { TrashCleanupResult, TrashService } from '../services/TrashService'
-import { MigrationService } from '../services/MigrationService'
-import { StorageSettingsDialog, WelcomeStorageDialog } from '../components/StorageSettingsDialog'
-import { CloudSyncOverlay } from '../components/CloudSyncOverlay'
-import { HelpGuideDialog } from '../components/HelpGuideDialog'
-import { CitationExportDialog } from '../components/CitationExportDialog'
-import { BibKeyRules } from '../components/BibKeyRules'
+import lazy { CookieManager } from '../services/CookieManager'
+import lazy { BrowserImportRequest, SmartImportResult, SmartImportService } from '../services/SmartImportService'
+import lazy { IeeeService } from '../services/IeeeService'
+import lazy { StorageService } from '../services/StorageService'
+import lazy { CloudSyncResult, CloudSyncService } from '../services/CloudSyncService'
+import lazy { ManualPdfImportResult, ManualPdfImportService } from '../services/ManualPdfImportService'
+import lazy { TrashCleanupResult, TrashService } from '../services/TrashService'
+import lazy { MigrationService } from '../services/MigrationService'
+import lazy { StorageSettingsDialog, WelcomeStorageDialog } from '../components/StorageSettingsDialog'
+import lazy { CloudSyncOverlay } from '../components/CloudSyncOverlay'
+import lazy { HelpGuideDialog } from '../components/HelpGuideDialog'
+import lazy { CitationExportDialog } from '../components/CitationExportDialog'
+import lazy { BibKeyRules } from '../components/BibKeyRules'
+import lazy { StartupFailure } from '../components/StartupFailure'
 import { common } from '@kit.AbilityKit'
 import { ConfigurationConstant } from '@kit.AbilityKit'
 import { hilog } from '@kit.PerformanceAnalysisKit'
@@ -84,6 +89,31 @@ class AfterReaderClose extends FrameCallback {
   }
 }
 
+// onIdle may be deferred indefinitely on a busy renderer. Either the first idle
+// frame or the fallback can release startup work, never both.
+class AfterWorkspaceFrame extends FrameCallback {
+  private timer: number
+  private done?: () => void
+
+  constructor(done: () => void) {
+    super()
+    this.done = done
+    this.timer = setTimeout((): void => this.onIdle(0), 500)
+  }
+
+  cancel(): void {
+    if (!this.done) return
+    clearTimeout(this.timer)
+    this.done = undefined
+  }
+
+  onIdle(_time: number): void {
+    const task = this.done
+    this.cancel()
+    task?.()
+  }
+}
+
 @Entry
 @Component
 struct Index {
@@ -103,13 +133,16 @@ struct Index {
   @StorageProp('foldInsets') fold: FoldInsets = new FoldInsets()
   @StorageLink('uiDensity') @Watch('publishMetrics') density: number = 0
   @StorageLink('uiText') @Watch('publishMetrics') textSize: number = 0
+  @StorageLink('deviceLayout') @Watch('onDeviceLayoutChanged') deviceLayout: number = 0
+  @StorageLink('screenDirection') screenDirection: number = 0
   @StorageLink('layoutMetrics') ui: LayoutMetrics = new LayoutMetrics()
   private desktop: boolean = deviceInfo.deviceType === '2in1' || deviceInfo.deviceType === 'pc'
   private resizeStart: number = 0
   @State resizingPane: boolean = false
   @StorageLink('prefsReady') @Watch('onPrefsReady') prefsReady: number = 0
   @StorageLink('dbReady') @Watch('onDbReady') dbReady: number = 0
-  @StorageLink('playLaunchSignature') playLaunchSignature: boolean = false
+  @StorageProp('workspaceRestoring') @Watch('connectWorkspaceWhenReady') workspaceRestoring: boolean = true
+  @StorageLink('playLaunchSignature') @Watch('onStartupVisibilityChanged') playLaunchSignature: boolean = false
   @StorageLink('dbInitError') @Watch('onDbInitError') dbInitError: string = ''
   @StorageLink('storageInitError') @Watch('onStorageInitError') storageInitError: string = ''
   @StorageLink('externalPermissionLost') @Watch('onExternalPermissionLost') externalPermissionLost: boolean = false
@@ -121,19 +154,25 @@ struct Index {
   @StorageLink('feedCount') feedCount: number = 0
   @StorageLink('newlyAddedFeedId') @Watch('onNewlyAddedFeedIdChanged') newlyAddedFeedId: number = 0
   @StorageLink('feedUnreadCounts') feedUnreadCounts: Record<string, number> = {}
+  @StorageLink('rssReadVersion') rssReadVersion: number = 0
+  @StorageLink('rssPendingReadCount') rssPendingReadCount: number = 0
   @State selectedFeedTitle: string = ''
   @State articles: Array<RssArticle> = []
   @State selectedArticleId: number = 0
+  @State readingArticleId: number = 0
   @State selectedArticle: RssArticle = new RssArticle()
   @State isRefreshing: boolean = false
   @State isLoadingArticles: boolean = false
   @State rssHasMore: boolean = false
   @State rssFilter: number = 0
-  @StorageProp('rssInBackground') @Watch('rssVisibilityChanged') rssInBackground: boolean = false
+  @StorageProp('rssInBackground') @Watch('onStartupVisibilityChanged') rssInBackground: boolean = false
   @StorageProp('cloudTaskOpen') @Watch('rssVisibilityChanged') rssCloudBlock: boolean = false
   @StorageProp('transferTaskOpen') @Watch('rssVisibilityChanged') rssTransferBlock: boolean = false
   // Pause the reading timer while the RSS detail owns an import or classification dialog.
   @State @Watch('rssVisibilityChanged') rssReadPanel: boolean = false
+  @State @Watch('rssVisibilityChanged') feedManagerOpen: boolean = false
+  private feedManagerBack: (() => void) | null = null
+  private feedManagerEditId: number = 0
   @State @Watch('rssVisibilityChanged') rssDrawer: boolean = false
   private rssManualUnread: number = 0
   private rssOffsets: Map<string, number> = new Map<string, number>()
@@ -155,6 +194,11 @@ struct Index {
   @State activeTabType: string = 'library'
   @State activeTabId: string = 'library'
   @State tabRestored: boolean = false
+  private detachTabs?: () => void
+  private workspaceMounted: boolean = false
+  private startupWorkStarted: boolean = false
+  private startupFrame?: AfterWorkspaceFrame
+  private pageDisposed: boolean = false
   @State activePdfArticleId: number = 0
   @State mountedPdfTabs: Array<WorkspaceTab> = []
   @State browserCurrentUrl: string = ''
@@ -256,6 +300,25 @@ struct Index {
     customStyle: true,
     autoCancel: false
   })
+  feedManagerController: CustomDialogController = new CustomDialogController({
+    builder: FeedManagerDialog({
+      initialId: (): number => this.selectedFeedId,
+      editId: (): number => this.feedManagerEditId,
+      registerBack: (fn: (() => void) | null): void => { this.feedManagerBack = fn },
+      onSaved: (plan: FeedManagementPlan, added: number): void => this.feedsSaved(plan, added)
+    }),
+    alignment: DialogAlignment.Center,
+    customStyle: true,
+    autoCancel: false,
+    onWillDismiss: (action: DismissDialogAction): void => {
+      if (this.feedManagerBack) this.feedManagerBack()
+      else action.dismiss()
+    },
+    onDidDisappear: (): void => {
+      this.feedManagerBack = null
+      this.feedManagerOpen = false
+    }
+  })
   addFeedController: CustomDialogController = new CustomDialogController({
     builder: AddFeedDialog({
       onFeedAdded: (feedId: number): void => {
@@ -279,6 +342,12 @@ struct Index {
   @State rightWidth: number = 320
   private refreshTimerId: number = -1
   private autoRefreshRunning: boolean = false
+  private rssRefreshQueued: boolean = false
+  private rssMergePending: boolean = false
+  private rssFocusedChecks: number = 0
+  private rssNextFocus: number = 0
+  private rssActiveDownloads: Map<number, string> | undefined = undefined
+  private rssPassClaims: Set<Map<number, string>> | undefined = undefined
   private autoCloudSyncTimerId: number = -1
   private autoCloudSyncRunning: boolean = false
   private autoCloudSyncAppOpen: boolean = false
@@ -359,7 +428,6 @@ struct Index {
   })
   private batchAuthorFillRunning: boolean = false
   private libraryMaintenanceStarted: boolean = false
-  private initialStorageTimerId: number = -1
   private helpRequestTimerId: number = -1
 
   private completeInitialStorageSetup(): void {
@@ -391,14 +459,8 @@ struct Index {
       PreferencesUtil.getStorageUri().length > 0) {
       return
     }
-    if (this.initialStorageTimerId !== -1) clearTimeout(this.initialStorageTimerId)
-    this.initialStorageTimerId = setTimeout(() => {
-      this.initialStorageTimerId = -1
-      if (this.isFirstLaunch && !PreferencesUtil.isStorageSetupDone() &&
-        PreferencesUtil.getStorageUri().length === 0) {
-        this.showInitialStorage = true
-      }
-    }, 250)
+    // Mounted inline with the restored workspace, under the cold-start signature.
+    this.showInitialStorage = true
   }
 
   private syncMountedPdfTabs(): void {
@@ -437,15 +499,18 @@ struct Index {
   }
 
   aboutToAppear(): void {
+    this.pageDisposed = false
     AppStorage.setOrCreate('helpGuideFirstRun', false)
     hilog.info(DOMAIN, TAG, 'aboutToAppear')
-    // First-launch/storage prompts are evaluated in onPrefsReady, after
-    // PreferencesUtil has asynchronously loaded its backing store.
-    const savedFeedId: number = PreferencesUtil.getSelectedFeedId()
-    if (savedFeedId > 0 && this.selectedFeedId === 0) {
-      this.selectedFeedId = savedFeedId
-    }
-    TabManager.setCallbacks(
+    // Storage links may already contain the final values on a slow first render
+    // or on a replacement window. @Watch only observes subsequent changes.
+    this.onPrefsReady()
+    if (this.externalPermissionLost) this.onExternalPermissionLost()
+  }
+
+  private connectWorkspaceWhenReady(): void {
+    if (this.pageDisposed || this.workspaceRestoring || this.detachTabs || this.prefsReady <= 0 || this.dbReady <= 0) return
+    this.detachTabs = TabManager.setCallbacks(
       (): void => {
         this.closedCount = 0
         this.syncMountedPdfTabs()
@@ -463,26 +528,46 @@ struct Index {
         this.tabBarVersion++
       }
     )
-    // Do NOT read TabManager state here. TabManager.init() runs asynchronously
-    // after PreferencesUtil.init(), and its notifyActiveChanged callback will
-    // set the correct activeTabType and trigger content loading. Reading the
-    // default 'library' tab here would cause a mismatch: the sidebar shows
-    // the previously selected node (restored from prefs), but the middle area
-    // shows "我的文库" content.
-    this.tabBarVersion++
-    // Database-dependent migration, sync and integrity checks start only after
-    // both preferences and RDB initialization have completed.
-    this.startLibraryMaintenanceWhenReady()
-    // RSS auto-refresh registers only after prefs+DB are ready — an early
-    // registration would query an empty feed list and silently skip the
-    // on-open fetch (see startRssRefreshWhenReady).
-    // Auto sync is event-driven only: local add/remove (the DBHelper bumps
-    // 'cloudSyncDataVersion') and app start. No idle cloud polling — remote
-    // changes are pulled the next time the app opens.
-    this.scheduleAutoCloudSync(1000, true)
+  }
+
+  private onStartupVisibilityChanged(): void {
+    this.rssVisibilityChanged()
+    if (this.rssInBackground) {
+      this.startupFrame?.cancel()
+      this.startupFrame = undefined
+      return
+    }
+    this.scheduleVisibleWork()
+    if (this.prefsInitialized && this.screenDirection > 0 && !this.playLaunchSignature) {
+      DisplayPolicy.apply(this.getUIContext())
+    }
+    if (this.rssRefreshStarted && !this.playLaunchSignature) this.autoRefresh(true)
+  }
+
+  private scheduleVisibleWork(): void {
+    if (this.pageDisposed || !this.workspaceMounted || this.rssInBackground || this.playLaunchSignature ||
+      this.startupFrame || (this.startupWorkStarted && !this.pendingSmartImport)) return
+    this.startupFrame = new AfterWorkspaceFrame((): void => {
+      this.startupFrame = undefined
+      if (this.pageDisposed || !this.workspaceMounted || this.rssInBackground || this.playLaunchSignature) return
+      if (this.pendingSmartImport) this.onPendingSmartImport()
+      if (this.startupWorkStarted) return
+      this.startupWorkStarted = true
+      this.getUIContext().getHostContext()?.eventHub.emit('citeora.workspaceVisible')
+      this.startLibraryMaintenanceWhenReady()
+      this.startRssRefreshWhenReady()
+      this.scheduleAutoCloudSync(1000, true)
+    })
+    try {
+      this.getUIContext().postFrameCallback(this.startupFrame)
+    } catch (_) {}
   }
 
   aboutToDisappear(): void {
+    this.pageDisposed = true
+    this.workspaceMounted = false
+    this.detachTabs?.()
+    this.detachTabs = undefined
     this.aiJumpToken++
     this.expireClosed()
     this.openingPaper++
@@ -495,10 +580,10 @@ struct Index {
       this.refreshTimerId = -1
     }
     this.clearArticleReadTimer()
-    if (this.initialStorageTimerId !== -1) clearTimeout(this.initialStorageTimerId)
+    this.startupFrame?.cancel()
     if (this.helpRequestTimerId !== -1) clearTimeout(this.helpRequestTimerId)
     if (this.autoCloudSyncTimerId !== -1) clearTimeout(this.autoCloudSyncTimerId)
-    this.initialStorageTimerId = -1
+    this.startupFrame = undefined
     this.helpRequestTimerId = -1
     this.autoCloudSyncTimerId = -1
   }
@@ -556,21 +641,19 @@ struct Index {
     } else if (tab.type === 'feed') {
       const feedId: number = parseInt(tab.id.replace('feed_', ''))
       if (feedId > 0) {
-        // Tab activation is the authoritative load point (mirrors the
-        // collection branch): load unconditionally — repeat clicks, cold
-        // start restore and returns from other views must all show the list.
-        // Duplicate loads triggered by the selectedFeedId watcher are
-        // de-duplicated by the rssLoadToken guard in loadArticles.
+        // The selectedFeedId watcher can start the load synchronously.
+        // Repeated clicks and cold restores must still start their own load.
         this.selectedFeedId = feedId
         PreferencesUtil.setSelectedNodeId(tab.id)
         this.bumpSelectedNodeVersion()
-        this.loadFeedData(feedId)
+        if (!this.isLoadingArticles) this.loadFeedData(feedId)
       }
     } else if (tab.type === 'subscription') {
       this.selectedFeedId = 0
       PreferencesUtil.setSelectedNodeId('root_subscriptions')
       this.bumpSelectedNodeVersion()
-      if (this.feedCount > 0) {
+      // On a cold restore the sidebar has not published its feed count yet.
+      if ((!this.tabRestored || this.feedCount > 0) && !this.isLoadingArticles) {
         this.loadAggregateFeedData()
       }
     } else if (tab.type === 'websites') {
@@ -589,7 +672,8 @@ struct Index {
       }
       this.loadPdfInspector(tab.articleId)
       const contextTab: WorkspaceTab = TabManager.getCurrentContext()
-      const contextNodeId: string = contextTab.id === 'library' ? 'root_library' : contextTab.id
+      const contextNodeId: string = contextTab.id === 'library' ? 'root_library' :
+        contextTab.type === 'subscription' ? 'root_subscriptions' : contextTab.id
       if (contextNodeId.length > 0) {
         PreferencesUtil.setSelectedNodeId(contextNodeId)
         this.bumpSelectedNodeVersion()
@@ -712,10 +796,25 @@ struct Index {
   }
 
   private publishMetrics(): void {
-    const next = new LayoutMetrics(this.contentAreaWidth, this.windowHeight, this.density, this.textSize, this.desktop)
-    if (next.desktop !== this.ui.desktop || next.compactWindow !== this.ui.compactWindow || next.gutter !== this.ui.gutter ||
+    const next = new LayoutMetrics(this.contentAreaWidth, this.windowHeight, this.density, this.textSize,
+      this.desktop, this.deviceLayout)
+    if (next.deviceLayout || this.ui.deviceLayout) FoldMonitor.useLayout(next.deviceLayout, this.contentAreaWidth)
+    if (next.deviceLayout !== this.ui.deviceLayout || next.desktop !== this.ui.desktop ||
+      next.compactWindow !== this.ui.compactWindow || next.gutter !== this.ui.gutter ||
       next.control !== this.ui.control || next.toolbar !== this.ui.toolbar ||
       next.body !== this.ui.body || next.rowPadding !== this.ui.rowPadding) this.ui = next
+  }
+
+  private onDeviceLayoutChanged(): void {
+    this.publishMetrics()
+    if (!this.prefsInitialized || this.contentAreaWidth <= 0) return
+    const narrow = this.deviceLayout === LayoutMetrics.phone ||
+      this.contentAreaWidth < this.leftWidth + LayoutMetrics.minCenter(false)
+    if (narrow !== this.isNarrowLayout) {
+      this.isNarrowLayout = narrow
+      this.isLeftOpen = !narrow && PreferencesUtil.getIsLeftOpen()
+    }
+    if (this.rssDrawer && !this.rssNeedsDrawer()) this.rssDrawer = false
   }
 
   // In a two-pane window temporarily yield the navigation pane to the inspector.
@@ -758,6 +857,7 @@ struct Index {
   }
 
   private detailFloats(): boolean {
+    if (this.deviceLayout === 1) return true
     if (this.activeTabType === 'feed' || this.activeTabType === 'subscription') return this.contentAreaWidth < 640
     return (this.notesExpanded && this.rightPaneMode === 'notes') || this.isNarrowLayout || this.contentAreaWidth -
       (this.navigationVisible() ? this.leftWidth : 0) - this.rightWidth < LayoutMetrics.minCenter(this.activeTabType === 'pdf')
@@ -774,7 +874,7 @@ struct Index {
     this.contentAreaWidth = width
     this.windowHeight = height
     if (this.rssDrawer && !this.rssNeedsDrawer()) this.rssDrawer = false
-    const compact = width < this.leftWidth + LayoutMetrics.minCenter(false)
+    const compact = this.deviceLayout === LayoutMetrics.phone || width < this.leftWidth + LayoutMetrics.minCenter(false)
     if (compact !== this.isNarrowLayout) {
       this.isNarrowLayout = compact
       this.isLeftOpen = !compact && this.prefsInitialized && PreferencesUtil.getIsLeftOpen()
@@ -891,7 +991,7 @@ struct Index {
           onSource: () => { this.openArticleFeed() },
           onClassification: (open: boolean) => { this.rssReadPanel = open },
           onOpenLink: (url: string, title: string): void => {
-            this.openUrl(url, title)
+            this.openRssLink(this.selectedArticle, url, title)
           },
           onImported: (): void => {
             this.localDataVersion++
@@ -967,6 +1067,12 @@ struct Index {
       viewportWidth: this.contentAreaWidth,
       onRefreshAllFeeds: (): Promise<void> => this.refreshCurrentFeed(true),
       onFeedRefreshed: (feed: RssFeed): void => this.clearManualRssRetry(feed),
+      onMarkFeedRead: (feedId: number): void => { this.requestMarkFeedRead(feedId) },
+      onManageFeeds: (editId: number): void => this.manageFeeds(editId),
+      onFeedRemoved: (id: number): void => {
+        this.feedCount = Math.max(0, this.feedCount - 1)
+        this.finishFeedChanges([id])
+      },
       onExportCollectionCitations: (collectionId: number): void => {
         this.exportCollectionCitations(collectionId)
       },
@@ -1008,7 +1114,18 @@ struct Index {
 
   build() {
     Stack({ alignContent: Alignment.Bottom }) {
-      this.workspace()
+      if (this.tabRestored) {
+        this.workspace()
+      } else if (!this.playLaunchSignature) {
+        if (this.dbInitError) {
+          StartupFailure({ title: this.dbReady > 0 ? $r('app.string.startup_session_failed') :
+            $r('app.string.startup_library_failed') })
+        } else {
+          Stack() {
+            LoadingProgress().width(40).height(40).color($r('app.color.brand_primary'))
+          }.width('100%').height('100%')
+        }
+      }
       if (this.closedCount > 0) {
         Row({ space: 12 }) {
           Text(PreferencesUtil.isAppLanguageZh() ? '已关闭 ' + this.closedCount + ' 篇 PDF' :
@@ -1020,7 +1137,7 @@ struct Index {
         }.padding({ left: 16, right: 4, top: 3, bottom: 3 }).borderRadius(14).margin({ bottom: 18 })
           .backgroundColor(this.componentBackground).shadow({ radius: 12, color: this.hoverOverlay })
       }
-      // Keep the workspace mounted: tabs and the library start immediately under the animation.
+      // Restore in parallel. Do not build a default workspace and then replace it.
       if (this.playLaunchSignature) {
         LaunchSignature({ inBackground: this.rssInBackground, onDone: (): void => this.finishLaunchSignature() })
       }
@@ -1118,14 +1235,7 @@ struct Index {
 
         Stack() {
           Column() {
-            if (!this.tabRestored) {
-            // Waiting for TabManager.init() to restore the saved tab.
-            // Avoids rendering "我的文库" when the user last had a different view open.
-            LoadingProgress()
-              .width(40)
-              .height(40)
-              .color(this.brandPrimary)
-          } else if (this.activeTabType === 'feed') {
+          if (this.activeTabType === 'feed') {
             ArticleTable({
               articles: $articles,
               firstVisible: this.rssAnchor,
@@ -1134,6 +1244,9 @@ struct Index {
                 this.rssOffsets.set(this.activeTabId + ':' + this.rssFilter, first)
               },
               selectedArticleId: this.selectedArticleId,
+              readingArticleId: this.readingArticleId,
+              onMarkFeedRead: (feedId: number): void => { this.requestMarkFeedRead(feedId) },
+              onManageFeeds: (): void => this.manageFeeds(),
               isRefreshing: this.isRefreshing,
               isLoading: this.isLoadingArticles,
               hasMore: this.rssHasMore,
@@ -1232,18 +1345,27 @@ struct Index {
             })
           } else if (this.activeTabType === 'subscription') {
             if (this.feedCount === 0) {
-              EmptyState({
-                icon: $r('sys.symbol.paperplane'),
-                title: $r('app.string.empty_no_subs_welcome'),
-                subtitle: $r('app.string.empty_no_subs_desc'),
-                actionLabel: $r('app.string.empty_subs_action'),
-                showAction: true,
-                sceneType: 'empty',
-                animateIcon: true,
-                onAction: (): void => {
-                  AppStorage.setOrCreate('openAddFeedDialog', Date.now())
-                }
-              })
+              Column() {
+                Row() {
+                  Text($r('app.string.nav_all_subscriptions')).fontSize(this.ui.title).fontColor(this.fontPrimary)
+                    .fontWeight(FontWeight.Bold).layoutWeight(1).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
+                  FeedManagementLink({ open: (): void => this.manageFeeds() })
+                }.height(this.ui.toolbar).width('100%').padding({ left: this.ui.gutter, right: this.ui.gutter })
+                Column() {
+                  EmptyState({
+                    icon: $r('sys.symbol.paperplane'),
+                    title: $r('app.string.empty_no_subs_welcome'),
+                    subtitle: $r('app.string.empty_no_subs_desc'),
+                    actionLabel: $r('app.string.empty_subs_action'),
+                    showAction: true,
+                    sceneType: 'empty',
+                    animateIcon: true,
+                    onAction: (): void => {
+                      AppStorage.setOrCreate('openAddFeedDialog', Date.now())
+                    }
+                  })
+                }.layoutWeight(1).width('100%')
+              }.width('100%').height('100%')
             } else {
               // Aggregate view (Zotero's "Feeds" row): every subscription's
               // articles in one globally time-ordered list. Reuses the exact
@@ -1257,6 +1379,9 @@ struct Index {
                   this.rssOffsets.set(this.activeTabId + ':' + this.rssFilter, first)
                 },
                 selectedArticleId: this.selectedArticleId,
+                readingArticleId: this.readingArticleId,
+                onMarkFeedRead: (feedId: number): void => { this.requestMarkFeedRead(feedId) },
+                onManageFeeds: (): void => this.manageFeeds(),
                 isRefreshing: this.isRefreshing,
                 isLoading: this.isLoadingArticles,
                 hasMore: this.rssHasMore,
@@ -1538,12 +1663,14 @@ struct Index {
           onConfigured: (): void => {
             this.completeInitialStorageSetup()
             this.showInitialStorage = false
+            this.scheduleVisibleWork()
           },
           onSkip: (): void => {
             // "Later" is a one-time choice too — the user can change the
             // storage mode in Settings, so don't re-prompt on every launch.
             this.completeInitialStorageSetup()
             this.showInitialStorage = false
+            this.scheduleVisibleWork()
           }
         })
       }
@@ -1613,6 +1740,10 @@ struct Index {
     .height('100%')
     .enabled(!this.playLaunchSignature)
     .accessibilityLevel(this.playLaunchSignature ? 'no-hide-descendants' : 'auto')
+    .onAppear((): void => {
+      this.workspaceMounted = true
+      this.scheduleVisibleWork()
+    })
     .onAreaChange((_old: Area, area: Area) => this.measureWorkspace(area))
   }
 
@@ -2215,7 +2346,7 @@ struct Index {
 
   private modalOpen(): boolean {
     return (this.isRightOpen && this.rightPaneMode === 'detail' && !!AppStorage.get<boolean>('detailEditorOpen')) || this.showSettings || this.showInitialStorage || this.showCloudSync || this.showCitationDialog ||
-      this.rssReadPanel || this.showBibRules || !!AppStorage.get<boolean>('cloudTaskOpen') || !!AppStorage.get<boolean>('transferTaskOpen')
+      this.rssReadPanel || this.feedManagerOpen || this.showBibRules || !!AppStorage.get<boolean>('cloudTaskOpen') || !!AppStorage.get<boolean>('transferTaskOpen')
   }
 
   private workspaceKey(event: KeyEvent): boolean {
@@ -2248,6 +2379,7 @@ struct Index {
     if (this.playLaunchSignature) return true
     if (AppStorage.get<boolean>('cloudTaskOpen')) this.requestUi('cloudTaskBack')
     else if (AppStorage.get<boolean>('transferTaskOpen')) this.requestUi('transferTaskBack')
+    else if (this.feedManagerOpen) this.feedManagerBack?.()
     else if (this.showCitationDialog || this.showBibRules) this.dismissCitation()
     else if (this.showCloudSync) this.requestUi('cloudBackRequest')
     else if (this.showSettings) this.requestUi('settingsBackRequest')
@@ -2386,6 +2518,8 @@ struct Index {
     hilog.info(DOMAIN, TAG, `onSelectedFeedIdChanged: feedId=${feedId}`)
     PreferencesUtil.setSelectedFeedId(feedId)
     if (feedId === 0) {
+      // Removing a background subscription must not close the PDF inspector.
+      if (this.activeTabType === 'pdf') return
       if (this.tabRestored && this.isAggregateFeedView()) {
         // Entering the aggregate view: load it instead of clearing the list
         // (which would flash an empty pane). Detail selection and the right
@@ -2493,11 +2627,19 @@ struct Index {
   private onPrefsReady(): void {
     if (this.prefsReady > 0 && !this.prefsInitialized) {
       this.prefsInitialized = true
+      const savedFeedId = PreferencesUtil.getSelectedFeedId()
+      if (savedFeedId > 0 && this.selectedFeedId === 0) this.selectedFeedId = savedFeedId
       this.leftWidth = LayoutMetrics.sidebar(PreferencesUtil.getLayoutNumber('leftWidth', 260), true)
       this.rightWidth = LayoutMetrics.sidebar(PreferencesUtil.getLayoutNumber('rightWidth', 350), false)
       this.density = Math.max(0, Math.min(3, Math.round(PreferencesUtil.getLayoutNumber('density', 0))))
       this.textSize = Math.max(0, Math.min(2, Math.round(PreferencesUtil.getLayoutNumber('text', 0))))
-      this.isNarrowLayout = this.contentAreaWidth > 0 && this.contentAreaWidth < this.leftWidth + LayoutMetrics.minCenter(false)
+      const layout = PreferencesUtil.getLayoutNumber('deviceLayout', 0)
+      this.deviceLayout = layout > 0 ? LayoutMetrics.layoutChoice(layout) : 0
+      const direction = PreferencesUtil.getLayoutNumber('screenDirection', 0)
+      this.screenDirection = direction > 0 ? DisplayPolicy.normalize(direction) : 0
+      if (this.screenDirection > 0 && !this.rssInBackground) DisplayPolicy.apply(this.getUIContext())
+      this.isNarrowLayout = this.deviceLayout === 1 ||
+        (this.contentAreaWidth > 0 && this.contentAreaWidth < this.leftWidth + LayoutMetrics.minCenter(false))
       this.isLeftOpen = !this.isNarrowLayout && PreferencesUtil.getIsLeftOpen()
       // First-launch state must be read here, after PreferencesUtil has
       // actually loaded — reading it in aboutToAppear races the async init
@@ -2506,15 +2648,11 @@ struct Index {
       this.rightPaneMode = PreferencesUtil.getRightPaneMode()
       this.requestInitialStorageLocation()
     }
-    this.startLibraryMaintenanceWhenReady()
-    this.startRssRefreshWhenReady()
-    this.scheduleAutoCloudSync(1000, true)
+    this.connectWorkspaceWhenReady()
   }
 
   private onDbReady(): void {
-    this.startLibraryMaintenanceWhenReady()
-    this.startRssRefreshWhenReady()
-    this.scheduleAutoCloudSync(1000, true)
+    this.connectWorkspaceWhenReady()
   }
 
   private onCloudSyncDataVersionChanged(): void {
@@ -2533,7 +2671,7 @@ struct Index {
   }
 
   private scheduleAutoCloudSync(delayMs: number, appOpened: boolean = false): void {
-    if (this.prefsReady <= 0 || this.dbReady <= 0 ||
+    if (this.pageDisposed || this.prefsReady <= 0 || this.dbReady <= 0 ||
       !PreferencesUtil.isCloudSyncConfigured(true)) {
       return
     }
@@ -2559,7 +2697,7 @@ struct Index {
   }
 
   private async runAutoCloudSync(appOpened: boolean = false): Promise<void> {
-    if (this.autoCloudSyncRunning || !PreferencesUtil.isCloudSyncConfigured(true)) return
+    if (this.pageDisposed || this.autoCloudSyncRunning || !PreferencesUtil.isCloudSyncConfigured(true)) return
     // An earlier timer may fire after another sync has extended the provider cooldown.
     if (PreferencesUtil.getCloudPushBlockedUntil() > Date.now()) {
       this.scheduleAutoCloudSync(0, appOpened)
@@ -2576,6 +2714,7 @@ struct Index {
     } catch (_unavailable) {
       // A failed shortcut must fall through to the guarded queue read.
     }
+    if (this.pageDisposed) return
     if (appOpened && !hasPending && !this.autoCatalogDirty && typeof CloudSyncService.hasAutoCloudWork === 'function') {
       try {
         hasPending = await CloudSyncService.hasAutoCloudWork(probeTarget)
@@ -2584,7 +2723,7 @@ struct Index {
         hasPending = true
       }
     }
-    if (!PreferencesUtil.isCloudSyncConfigured(true) || probeTarget !== PreferencesUtil.cloudTargetPrefix()) return
+    if (this.pageDisposed || !PreferencesUtil.isCloudSyncConfigured(true) || probeTarget !== PreferencesUtil.cloudTargetPrefix()) return
     if (AppStorage.get<boolean>('cloudEditing') === true) {
       this.scheduleAutoCloudSync(10000, appOpened)
       return
@@ -2611,7 +2750,7 @@ struct Index {
     }
     const context: common.UIAbilityContext | undefined =
       AppStorage.get<common.UIAbilityContext>('abilityContext') ?? undefined
-    if (!context) return
+    if (this.pageDisposed || !context) return
     if (!PreferencesUtil.isCloudSyncConfigured(true) || probeTarget !== PreferencesUtil.cloudTargetPrefix()) return
     // A manual transfer can acquire the same lock during either of the awaits above.
     // Leave the deferred-pull ladder intact if this attempt has to wait.
@@ -2680,24 +2819,22 @@ struct Index {
   }
 
   private onDbInitError(): void {
-    if (this.dbInitError.length > 0) {
-      this.loadErrorMessage = this.dbInitError
-      if (!this.playLaunchSignature) this.showToast(this.dbInitError)
-    }
+    // Startup failures have a persistent recovery view. Avoid leaking a store
+    // path or platform error into the restored RSS list.
+    if (this.dbInitError && this.tabRestored) this.tabRestored = false
   }
 
   private onStorageInitError(): void {
     if (this.storageInitError.length > 0) {
       this.loadErrorMessage = this.storageInitError
-      if (!this.playLaunchSignature) this.showToast(this.storageInitError)
+      if (!this.playLaunchSignature && !this.rssInBackground) this.showToast(this.storageInitError)
     }
   }
 
   private finishLaunchSignature(): void {
     if (!this.playLaunchSignature) return
     this.playLaunchSignature = false
-    const error = this.dbInitError || this.storageInitError
-    if (error) this.showToast(error)
+    if (this.storageInitError && !this.dbInitError && !this.rssInBackground) this.showToast(this.storageInitError)
     if (this.pendingSmartImport) this.onPendingSmartImport()
   }
 
@@ -2756,8 +2893,10 @@ struct Index {
     }
     try {
       const needsMigration: boolean = await MigrationService.needsMigration()
+      if (this.pageDisposed) return
       if (needsMigration) {
         const migratedCount: number = await MigrationService.runMigration(context)
+        if (this.pageDisposed) return
         hilog.info(DOMAIN, TAG, `V2 migration completed: ${migratedCount} items migrated`)
       }
       const lastMaintenance: number = PreferencesUtil.getLastLibraryMaintenance()
@@ -2768,10 +2907,12 @@ struct Index {
         return
       }
       const synced: boolean = await StorageService.syncLibraryStructure(context)
+      if (this.pageDisposed) return
       if (synced) {
         this.localDataVersion++
       }
       const missing: Array<Attachment> = await MigrationService.integrityCheck(context)
+      if (this.pageDisposed) return
       AppStorage.setOrCreate<number>('missingAttachmentCount', missing.length)
       if (missing.length > 0) {
         hilog.warn(DOMAIN, TAG, `Integrity check: ${missing.length} attachment files missing`)
@@ -2862,7 +3003,14 @@ struct Index {
       hilog.info(DOMAIN, TAG, `loadFeedData done: title="${this.selectedFeedTitle}", articles=${this.articles.length}`)
 
       const covered: boolean = downloads?.get(feedId) === downloadKey
-      if (this.articles.length === 0 && refresh === this.feedRefreshToken) {
+      // Render cached rows first. Returning to a populated feed should
+      // still check for new items without resetting the reading position.
+      if (this.articles.length > 0 && this.rssRefreshStarted && !covered &&
+        (!this.isRefreshing || (this.refreshingFeedId > 0 && this.refreshingFeedId !== feedId))) {
+        this.autoRefresh(true, feedId)
+      }
+      if (!this.pageDisposed && !this.rssInBackground && !this.loadErrorMessage &&
+        this.articles.length === 0 && refresh === this.feedRefreshToken) {
         if (this.isRefreshing && this.refreshingFeedId !== feedId) {
           this.pendingEmptyFeedView = view
         } else if (!covered) {
@@ -2905,6 +3053,10 @@ struct Index {
       this.selectedArticleId = 0
       this.selectedArticle = new RssArticle()
       await this.loadAggregateArticles()
+      if (this.rssRefreshStarted && (!this.isRefreshing || this.refreshingFeedId > 0) &&
+        view === this.feedViewToken && this.isAggregateFeedView()) {
+        this.autoRefresh(true)
+      }
       hilog.info(DOMAIN, TAG, `loadAggregateFeedData done: articles=${this.articles.length}`)
     } catch (e) {
       const errMsg: string = (e as Error).message
@@ -2922,6 +3074,7 @@ struct Index {
   // An off-page selection is still valid until the database row is gone.
   private async checkRssSelection(token: number): Promise<void> {
     const id: number = this.selectedArticleId
+    this.verifiedRssDetailToken = -1
     if (!(id > 0)) return
     const listed = this.articles.find((row: RssArticle) => row.id === id)
     if (listed) {
@@ -2929,10 +3082,20 @@ struct Index {
       return
     }
     try {
+      const readVersion = this.rssReadVersion
       const selected: RssArticle | null = await DBHelper.queryArticleById(id)
       if (token !== this.rssLoadToken || id !== this.selectedArticleId) return
+      if (readVersion !== this.rssReadVersion) return this.checkRssSelection(token)
       if (selected !== null) {
-        this.selectedArticle = selected
+        const sameArticle = selected.id === id && selected.feedId === this.selectedArticle.feedId &&
+          selected.dateAdded === this.selectedArticle.dateAdded
+        this.selectedArticle = this.withRssReadPreview(selected, true)
+        if (sameArticle) {
+          this.verifiedRssDetailToken = token
+          // The timer may have fired while the off-page row was being verified.
+          if (!this.selectedArticle.isRead && this.isRightOpen && this.articleReadTimerId === -1 &&
+            !this.rssRowWrites.has(this.rssRowKey(selected))) this.rssVisibilityChanged()
+        }
         return
       }
       this.isRightOpen = false
@@ -2966,6 +3129,7 @@ struct Index {
   private async loadAggregateArticles(): Promise<void> {
     if (!this.isAggregateFeedView()) return
     const token: number = ++this.rssLoadToken
+    const readVersion = this.rssReadVersion
     this.rssLoadingMore = false
     try {
       const loaded: Array<RssArticle> = await DBHelper.queryAllFeedsArticlesPage(
@@ -2973,14 +3137,16 @@ struct Index {
       if (this.isAggregateFeedView() && this.rssLoadToken === token) {
         const visible = await this.restoredRssWindow(loaded, token, 0)
         if (this.rssLoadToken !== token) return
-        this.articles = visible
+        if (readVersion !== this.rssReadVersion) return this.loadAggregateArticles()
+        this.articles = this.withRssReadPreviews(visible)
+        if (visible.length > 0) this.loadErrorMessage = ''
         await this.checkRssSelection(token)
       }
       hilog.info(DOMAIN, TAG, `loadAggregateArticles: count=${loaded.length}`)
     } catch (e) {
       hilog.error(DOMAIN, TAG, `loadAggregateArticles failed: ${(e as Error).message}`)
-      if (this.isAggregateFeedView() && this.rssLoadToken === token) {
-        this.articles = []
+      if (this.isAggregateFeedView() && this.rssLoadToken === token && !this.articles.length) {
+        this.loadErrorMessage = (e as Error).message
         this.rssHasMore = false
       }
     }
@@ -2989,6 +3155,7 @@ struct Index {
   private async loadArticles(feedId: number): Promise<void> {
     if (this.activeTabType !== 'feed' || this.selectedFeedId !== feedId || feedId <= 0) return
     const token: number = ++this.rssLoadToken
+    const readVersion = this.rssReadVersion
     this.rssLoadingMore = false
     try {
       const loaded: Array<RssArticle> = await DBHelper.queryArticlesByFeedIdPage(
@@ -2996,13 +3163,19 @@ struct Index {
       if (this.selectedFeedId === feedId && this.rssLoadToken === token) {
         const visible = await this.restoredRssWindow(loaded, token, feedId)
         if (this.rssLoadToken !== token) return
-        this.articles = visible
+        if (readVersion !== this.rssReadVersion) return this.loadArticles(feedId)
+        this.articles = this.withRssReadPreviews(visible)
+        if (visible.length > 0) this.loadErrorMessage = ''
         await this.checkRssSelection(token)
       }
       hilog.info(DOMAIN, TAG, `loadArticles: feedId=${feedId}, count=${loaded.length}`)
     } catch (e) {
       hilog.error(DOMAIN, TAG, `loadArticles failed: ${(e as Error).message}`)
-      if (this.selectedFeedId === feedId && this.rssLoadToken === token) {
+      // A transient local read error must not replace an already displayed
+      // page with an empty state. Never reuse rows of a different feed.
+      if (this.selectedFeedId === feedId && this.rssLoadToken === token &&
+        (!this.articles.length || this.articles.some((row: RssArticle) => row.feedId !== feedId))) {
+        this.loadErrorMessage = (e as Error).message
         this.articles = []
         this.rssHasMore = false
       }
@@ -3010,54 +3183,33 @@ struct Index {
   }
 
   private async loadMoreRssArticles(): Promise<void> {
-    if (this.rssLoadingMore || !this.rssHasMore || this.articles.length === 0) {
-      return
-    }
-    const last: RssArticle = this.articles[this.articles.length - 1]
-    if (this.isAggregateFeedView()) {
-      const token: number = this.rssLoadToken
-      this.rssLoadingMore = true
-      try {
-        const loaded: Array<RssArticle> = await DBHelper.queryAllFeedsArticlesPage(
-          last.dateAdded, last.id, RSS_ARTICLE_PAGE_SIZE + 1, this.rssFilter)
-        if (!this.isAggregateFeedView() || this.rssLoadToken !== token) {
-          return
-        }
-        const hasMore: boolean = loaded.length > RSS_ARTICLE_PAGE_SIZE
-        const page: Array<RssArticle> = hasMore ? loaded.slice(0, RSS_ARTICLE_PAGE_SIZE) : loaded
-        this.articles = this.articles.concat(page)
-        this.rssHasMore = hasMore
-      } catch (e) {
-        hilog.error(DOMAIN, TAG, `loadMoreRssArticles (aggregate) failed: ${(e as Error).message}`)
-      } finally {
-        if (this.isAggregateFeedView() && this.rssLoadToken === token) {
-          this.rssLoadingMore = false
-        }
-      }
-      return
-    }
-    if (this.selectedFeedId <= 0) {
-      return
-    }
-    const feedId: number = this.selectedFeedId
-    const token: number = this.rssLoadToken
+    if (this.rssLoadingMore || !this.rssHasMore || this.articles.length === 0) return
+    const aggregate = this.isAggregateFeedView()
+    const feedId = this.selectedFeedId
+    if (!aggregate && feedId <= 0) return
+    const token = this.rssLoadToken
     this.rssLoadingMore = true
     try {
-      const loaded: Array<RssArticle> = await DBHelper.queryArticlesByFeedIdPage(
-        feedId, last.dateAdded, last.id, RSS_ARTICLE_PAGE_SIZE + 1, this.rssFilter)
-      if (this.selectedFeedId !== feedId || this.rssLoadToken !== token) {
+      // A refresh may replace the first page during a load-more query.
+      // Keep the lock and retry from the current tail if the cursor moved.
+      while (token === this.rssLoadToken && this.rssHasMore && this.articles.length > 0) {
+        const last = this.articles[this.articles.length - 1]
+        const version = this.rssReadVersion
+        const rows = aggregate ?
+          await DBHelper.queryAllFeedsArticlesPage(last.dateAdded, last.id, RSS_ARTICLE_PAGE_SIZE + 1, this.rssFilter) :
+          await DBHelper.queryArticlesByFeedIdPage(feedId, last.dateAdded, last.id, RSS_ARTICLE_PAGE_SIZE + 1, this.rssFilter)
+        if (token !== this.rssLoadToken || (aggregate ? !this.isAggregateFeedView() : this.selectedFeedId !== feedId)) return
+        const tail = this.articles[this.articles.length - 1]
+        if (!tail || tail.id !== last.id || tail.dateAdded !== last.dateAdded || version !== this.rssReadVersion) continue
+        this.rssHasMore = rows.length > RSS_ARTICLE_PAGE_SIZE
+        const page = this.rssHasMore ? rows.slice(0, RSS_ARTICLE_PAGE_SIZE) : rows
+        this.articles = this.articles.concat(this.withRssReadPreviews(page))
         return
       }
-      const hasMore: boolean = loaded.length > RSS_ARTICLE_PAGE_SIZE
-      const page: Array<RssArticle> = hasMore ? loaded.slice(0, RSS_ARTICLE_PAGE_SIZE) : loaded
-      this.articles = this.articles.concat(page)
-      this.rssHasMore = hasMore
     } catch (e) {
       hilog.error(DOMAIN, TAG, `loadMoreRssArticles failed: ${(e as Error).message}`)
     } finally {
-      if (this.selectedFeedId === feedId && this.rssLoadToken === token) {
-        this.rssLoadingMore = false
-      }
+      if (this.rssLoadToken === token) this.rssLoadingMore = false
     }
   }
 
@@ -3070,15 +3222,27 @@ struct Index {
   private articleReadTimerId: number = -1
 
   private clearArticleReadTimer(): void {
+    this.readingArticleId = 0
     if (this.articleReadTimerId !== -1) {
       clearTimeout(this.articleReadTimerId)
       this.articleReadTimerId = -1
     }
   }
 
+  private verifiedRssDetailToken: number = -1
+
+  private rssReadingTarget(id: number): RssArticle | undefined {
+    const listed = this.articles.find((item: RssArticle) => item.id === id)
+    if (listed) return listed
+    // A disappearing row alone is not sufficient proof of a valid detail.
+    if (this.verifiedRssDetailToken >= 0 && this.verifiedRssDetailToken === this.rssLoadToken &&
+      this.selectedArticle.id === id) return this.selectedArticle
+    return undefined
+  }
+
   private rssObscured(): boolean {
     return this.rssInBackground || this.rssDrawer || (this.isNarrowLayout && this.isLeftOpen) ||
-      this.rssReadPanel || this.showSettings || this.showCloudSync || this.showInitialStorage ||
+      this.rssReadPanel || this.feedManagerOpen || this.showSettings || this.showCloudSync || this.showInitialStorage ||
       this.showCitationDialog || this.showBibRules || this.rssCloudBlock || this.rssTransferBlock || this.assistantOpen
   }
 
@@ -3087,20 +3251,27 @@ struct Index {
     if (this.rssObscured() || !this.isRightOpen || this.rightPaneMode !== 'detail' ||
       (this.activeTabType !== 'feed' && this.activeTabType !== 'subscription') ||
       this.rssManualUnread === this.selectedArticleId) return
-    const target = this.articles.find((row: RssArticle) => row.id === this.selectedArticleId)
+    const target = this.rssReadingTarget(this.selectedArticleId)
     if (!target || target.isRead) return
     const view = this.feedViewToken
     const id = target.id
-    this.articleReadTimerId = setTimeout((): void => {
+    // Give immediate visual feedback without committing a quick scan as a read.
+    this.readingArticleId = id
+    const timer = setTimeout((): void => {
+      if (this.articleReadTimerId !== timer) return
       this.articleReadTimerId = -1
       if (this.selectedArticleId !== id || view !== this.feedViewToken || this.rssObscured() ||
         !this.isRightOpen || this.rightPaneMode !== 'detail' || this.rssManualUnread === id ||
-        (this.activeTabType !== 'feed' && this.activeTabType !== 'subscription')) return
-      const row = this.articles.find((item: RssArticle) => item.id === id)
+        (this.activeTabType !== 'feed' && this.activeTabType !== 'subscription')) {
+        this.readingArticleId = 0
+        return
+      }
+      const row = this.rssReadingTarget(id)
       if (row && !row.isRead && row.feedId === target.feedId && row.dateAdded === target.dateAdded) {
         this.persistRssRead(row, true)
-      }
+      } else this.readingArticleId = 0
     }, 1500)
+    this.articleReadTimerId = timer
   }
 
   private async openArticleFeed(): Promise<void> {
@@ -3124,6 +3295,7 @@ struct Index {
 
   private handleArticleClick(id: number): void {
     this.clearArticleReadTimer()
+    this.verifiedRssDetailToken = -1
     const target = this.articles.find((row: RssArticle) => row.id === id)
     if (!target) return
     this.selectedArticleId = id
@@ -3139,130 +3311,243 @@ struct Index {
 
   private async persistRssRead(target: RssArticle, value: boolean): Promise<void> {
     const id = target.id
+    const version = this.feedDataVersion
+    // A delayed link action may repeat an automatic read. Deduplicate only
+    // the latest intent so a quick read → unread → read keeps the last tap.
+    if (this.rssRowWrites.has(this.rssRowKey(target)) && this.withRssReadPreview(target, false).isRead === value) return
+    const operation = this.beginRssRead(target.feedId, target, value)
+    if (this.readingArticleId === id && this.articleReadTimerId === -1) this.readingArticleId = 0
+    let committed = false
     try {
       await DBHelper.updateArticleReadStatus(id, value)
-      const listed = this.articles.find((row: RssArticle) => row.id === id)
-      const current = listed ?? (this.selectedArticleId === id ? this.selectedArticle : target)
-      if (current.feedId !== target.feedId || current.dateAdded !== target.dateAdded) return
-      if (current.isRead !== value) {
-        const key = 'feed_' + target.feedId
-        if (value) this.decrementUnreadCount(target.feedId)
-        else this.setFeedUnreadCount(key, (this.feedUnreadCounts[key] ?? 0) + 1)
-      }
-      current.isRead = value
-      if (this.selectedArticleId === id) this.selectedArticle.isRead = value
-      if (this.rssFilter === 1) this.reloadRssPage()
+      committed = true
+      this.rssReadVersion++
     } catch (e) {
       this.showToast($r('app.string.msg_status_update_failed'))
-      this.feedDataVersion++
+    } finally {
+      this.finishRssRead(operation, committed)
     }
+    // Ordinary commits already have their final appearance. Reconcile only
+    // when the underlying feed changed or the current filter excludes reads.
+    if (version !== this.feedDataVersion) this.feedDataVersion++
+    else if (committed && this.rssFilter === 1) this.reloadRssPage()
   }
 
-  /**
-   * Set a key in feedUnreadCounts and trigger @StorageLink re-render.
-   * Direct `this.feedUnreadCounts[key] = val` mutates in-place without
-   * replacing the Record reference, so @StorageLink does not detect the change.
-   */
-  private setFeedUnreadCount(key: string, val: number): void {
-    const updated: Record<string, number> = {} as Record<string, number>
-    const keys: string[] = Object.keys(this.feedUnreadCounts)
-    for (let i = 0; i < keys.length; i++) {
-      updated[keys[i]] = this.feedUnreadCounts[keys[i]]
-    }
-    updated[key] = val
+  // Publish one new @StorageLink record even when an entire folder is read.
+  private setFeedUnreadCount(changes: Map<string, number>): void {
+    if (changes.size === 0) return
+    const updated: Record<string, number> = {}
+    for (const key of Object.keys(this.feedUnreadCounts)) updated[key] = this.feedUnreadCounts[key]
+    changes.forEach((count: number, key: string) => { updated[key] = count })
     this.feedUnreadCounts = updated
   }
 
-  /** Decrement a feed's unread badge. In the aggregate view (no selected
-   *  feed) the caller passes the article's own feedId so the correct row's
-   *  badge still decrements (spec US3 acceptance scenario 2). */
-  private decrementUnreadCount(feedId: number = 0): void {
-    let key: string = ''
-    if (feedId > 0) {
-      key = 'feed_' + feedId.toString()
-    } else if (this.selectedFeedId > 0) {
-      key = 'feed_' + this.selectedFeedId.toString()
+  // Each row/badge keeps its confirmed value at key 0, followed by pending
+  // operations in click order. A failed write drops only its own contribution.
+  private rssReadSequence: number = 0
+  private readonly rssRowWrites: Map<string, Map<number, boolean>> = new Map<string, Map<number, boolean>>()
+  private readonly rssBadgeWrites: Map<string, Map<number, number>> = new Map<string, Map<number, number>>()
+  private readonly rssSingleKeys: Map<number, string> = new Map<number, string>()
+
+  private rssRowKey(row: RssArticle): string {
+    return row.feedId + ':' + row.id + ':' + row.dateAdded
+  }
+
+  private withRssReadPreview(row: RssArticle, fromStore: boolean): RssArticle {
+    const writes = this.rssRowWrites.get(this.rssRowKey(row))
+    if (!writes) return row
+    if (fromStore) writes.set(0, row.isRead)
+    let read = row.isRead
+    writes.forEach((value: boolean) => { read = value })
+    if (read === row.isRead) return row
+    const updated = row.clone()
+    updated.isRead = read
+    return updated
+  }
+
+  private withRssReadPreviews(rows: RssArticle[], fromStore: boolean = true): RssArticle[] {
+    if (!this.rssRowWrites.size) return rows
+    let result = rows
+    for (let i = 0; i < rows.length; i++) {
+      const next = this.withRssReadPreview(rows[i], fromStore)
+      if (next === rows[i]) continue
+      if (result === rows) result = rows.slice()
+      result[i] = next
+    }
+    return result
+  }
+
+  private publishRssReads(): void {
+    if (!this.rssRowWrites.size) return
+    const rows = this.withRssReadPreviews(this.articles, false)
+    if (rows !== this.articles) this.articles = rows
+    if (this.selectedArticleId > 0) {
+      const detail = this.withRssReadPreview(this.selectedArticle, false)
+      if (detail !== this.selectedArticle) this.selectedArticle = detail
+    }
+  }
+
+  private queueRssBadge(key: string, operation: number, delta: number): void {
+    const changes = this.rssBadgeWrites.get(key) ?? new Map<number, number>()
+    if (!changes.size) changes.set(0, this.feedUnreadCounts[key] ?? 0)
+    changes.set(operation, delta)
+    this.rssBadgeWrites.set(key, changes)
+  }
+
+  private nextRssBadge(count: number, operation: number, delta: number, omit: number = -1): number {
+    if (delta === 0) return 0
+    // A read followed by an explicit unread changes the count only once
+    // if the first write fails. Replay from that row's confirmed state.
+    const key = this.rssSingleKeys.get(operation)
+    const writes = key ? this.rssRowWrites.get(key) : undefined
+    if (writes) {
+      let previous = writes.get(0)
+      writes.forEach((read: boolean, id: number) => {
+        if (id < operation && id !== omit) previous = read
+      })
+      if (previous === writes.get(operation)) return count
+    }
+    return Math.max(0, count + delta)
+  }
+
+  private rssBadgeValue(changes: Map<number, number>, omit: number = -1): number {
+    let count = changes.get(0) ?? 0
+    changes.forEach((delta: number, id: number) => {
+      if (id !== 0 && id !== omit) count = this.nextRssBadge(count, id, delta, omit)
+    })
+    return count
+  }
+
+  private beginRssRead(feedId: number, target: RssArticle | null, value: boolean): number {
+    const operation = ++this.rssReadSequence
+    this.rssPendingReadCount = (this.rssPendingReadCount ?? 0) + 1
+    const include = (row: RssArticle): void => {
+      if (feedId > 0 && row.feedId !== feedId) return
+      const key = this.rssRowKey(row)
+      const writes = this.rssRowWrites.get(key) ?? new Map<number, boolean>()
+      if (!writes.size && row.isRead === value) return
+      if (!writes.size) writes.set(0, row.isRead)
+      writes.set(operation, value)
+      this.rssRowWrites.set(key, writes)
+    }
+    if (target) {
+      include(target)
+      this.rssSingleKeys.set(operation, this.rssRowKey(target))
+      if (target.isRead !== value) {
+        if (value) this.decrementUnreadCount(target.feedId, operation)
+        else this.queueRssBadge('feed_' + target.feedId, operation, 1)
+      }
     } else {
-      return
+      // Snapshot visible identities, never an entire feed predicate. Articles
+      // received after this click must stay unread on a concurrent reload.
+      for (const row of this.articles ?? []) include(row)
+      if (this.selectedArticleId > 0) include(this.selectedArticle)
+      const keys = feedId > 0 ? ['feed_' + feedId] : Object.keys(this.feedUnreadCounts)
+      for (const key of keys) this.queueRssBadge(key, operation, 0)
     }
-    const current: number = this.feedUnreadCounts[key] ?? 0
-    if (current > 0) {
-      this.setFeedUnreadCount(key, current - 1)
-    }
+    this.publishRssReads()
+    const counts = new Map<string, number>()
+    this.rssBadgeWrites.forEach((changes: Map<number, number>, key: string) => {
+      if (changes.has(operation)) counts.set(key, this.rssBadgeValue(changes))
+    })
+    this.setFeedUnreadCount(counts)
+    return operation
+  }
+
+  private finishRssRead(operation: number, committed: boolean): void {
+    const counts = new Map<string, number>()
+    this.rssBadgeWrites.forEach((changes: Map<number, number>, key: string) => {
+      const delta = changes.get(operation)
+      if (delta === undefined) return
+      if (committed) changes.set(0, this.nextRssBadge(changes.get(0) ?? 0, operation, delta))
+      else if (this.feedUnreadCounts[key] === this.rssBadgeValue(changes)) {
+        counts.set(key, this.rssBadgeValue(changes, operation))
+      }
+      changes.delete(operation)
+      if (changes.size === 1) this.rssBadgeWrites.delete(key)
+    })
+    this.rssSingleKeys.delete(operation)
+    this.rssRowWrites.forEach((writes: Map<number, boolean>) => {
+      const value = writes.get(operation)
+      if (value === undefined) return
+      if (committed) writes.set(0, value)
+      writes.delete(operation)
+    })
+    if (!committed) this.publishRssReads()
+    this.rssRowWrites.forEach((writes: Map<number, boolean>, key: string) => {
+      if (writes.size === 1) this.rssRowWrites.delete(key)
+    })
+    this.setFeedUnreadCount(counts)
+    this.rssPendingReadCount--
+  }
+
+  private decrementUnreadCount(feedId: number, operation: number): void {
+    const key = 'feed_' + feedId
+    // An unknown badge is still loading and must not be advertised as zero.
+    if (this.feedUnreadCounts[key] !== undefined) this.queueRssBadge(key, operation, -1)
   }
 
 
   private async handleArticleDoubleClick(id: number): Promise<void> {
-    let targetArticle: RssArticle | null = null
-    for (let i = 0; i < this.articles.length; i++) {
-      if (this.articles[i].id === id) {
-        targetArticle = this.articles[i]
-        break
-      }
-    }
-
-    if (targetArticle === null) {
+    const target = this.articles.find((row: RssArticle) => row.id === id)
+    if (!target) return
+    const url = target.pdfLink || target.link
+    if (!url) {
+      this.handleArticleClick(id)
       return
     }
-
-    const url: string = targetArticle.pdfLink.length > 0 ? targetArticle.pdfLink : targetArticle.link
-    if (url.length > 0) {
-      this.openUrl(url, targetArticle.title)
-    }
-
-    this.clearArticleReadTimer()
-    if (!targetArticle.isRead) await this.persistRssRead(targetArticle, true)
+    await this.openRssLink(target, url, target.title)
   }
 
-  private async markAllRead(): Promise<void> {
-    if (this.rssFilter === 2 || this.rssFilter === 1) return
-    const view: number = this.feedViewToken
-    const token: number = this.rssLoadToken
-    if (this.isAggregateFeedView()) {
-      // Aggregate mark-all-read: one global statement (existing helper, no
-      // new write path), then flip the visible rows, zero every feed badge
-      // and let feedDataVersion reload the sidebar + the aggregate list.
-      await DBHelper.markAllRssArticlesRead()
-      if (view !== this.feedViewToken || token !== this.rssLoadToken || !this.isAggregateFeedView()) {
-        this.feedDataVersion++
-        return
-      }
-      for (let i = 0; i < this.articles.length; i++) {
-        this.articles[i].isRead = true
-      }
-      if (this.selectedArticleId > 0) {
-        const updated: RssArticle = this.selectedArticle.clone()
-        updated.isRead = true
-        this.selectedArticle = updated
-      }
-      const cleared: Record<string, number> = {} as Record<string, number>
-      const keys: string[] = Object.keys(this.feedUnreadCounts)
-      for (let i = 0; i < keys.length; i++) {
-        cleared[keys[i]] = 0
-      }
-      this.feedUnreadCounts = cleared
-      this.feedDataVersion++
-      return
+  private async openRssLink(target: RssArticle, url: string, title: string): Promise<void> {
+    if (!url || !this.openUrl(url, title)) return
+    this.clearArticleReadTimer()
+    if (!target.isRead) await this.persistRssRead(target, true)
+  }
+
+  private readonly rssBulkRequests: Map<number, number> = new Map<number, number>()
+
+  private async requestMarkFeedRead(feedId: number): Promise<void> {
+    if (!Number.isSafeInteger(feedId) || feedId < 0) return
+    const version = this.feedDataVersion
+    if (this.rssBulkRequests.get(feedId) === version) return
+    this.rssBulkRequests.set(feedId, version)
+    try {
+      await this.markAllRead(feedId)
+      this.showToast(feedId === 0 ? $r('app.string.rss_all_read_done') : $r('app.string.rss_feed_read_done'))
+    } catch (e) {
+      this.showToast($r('app.string.msg_status_update_failed'))
+    } finally {
+      if (this.rssBulkRequests.get(feedId) === version) this.rssBulkRequests.delete(feedId)
     }
-    if (this.selectedFeedId === 0) {
-      return
+  }
+
+  // Only the subscriptions root targets all feeds (0). A menu on an unselected
+  // feed must never follow a later selection or the currently displayed tab.
+  private async markAllRead(feedId: number = this.isAggregateFeedView() ? 0 : (this.selectedFeedId || -1)): Promise<void> {
+    if (!Number.isSafeInteger(feedId) || feedId < 0) return
+    const version = this.feedDataVersion
+    const view = this.feedViewToken
+    const token = this.rssLoadToken
+    const size = this.articles?.length
+    const operation = this.beginRssRead(feedId, null, true)
+    if (this.selectedArticleId > 0 && (feedId === 0 || this.selectedArticle.feedId === feedId)) {
+      this.rssManualUnread = 0
+      if (this.readingArticleId > 0) this.clearArticleReadTimer()
     }
-    const feedId: number = this.selectedFeedId
-    await DBHelper.markAllReadByFeedId(feedId)
-    this.setFeedUnreadCount('feed_' + feedId.toString(), 0)
-    if (view !== this.feedViewToken || token !== this.rssLoadToken || this.selectedFeedId !== feedId) {
-      this.feedDataVersion++
-      return
+    let committed = false
+    try {
+      if (feedId === 0) await DBHelper.markAllRssArticlesRead()
+      else await DBHelper.markAllReadByFeedId(feedId)
+      committed = true
+      this.rssReadVersion++
+    } finally {
+      this.finishRssRead(operation, committed)
     }
-    for (let i = 0; i < this.articles.length; i++) {
-      if (this.articles[i].feedId === feedId) this.articles[i].isRead = true
-    }
-    if (this.selectedArticleId > 0 && this.selectedArticle.feedId === feedId) {
-      const updated: RssArticle = this.selectedArticle.clone()
-      updated.isRead = true
-      this.selectedArticle = updated
-    }
-    if (this.rssFilter === 1) this.reloadRssPage()
+    // Rows fetched on another page while the write was pending were not
+    // part of the UI snapshot. Ask the store rather than blanket-marking them.
+    if (version !== this.feedDataVersion || view !== this.feedViewToken) this.feedDataVersion++
+    else if (token !== this.rssLoadToken || size !== this.articles?.length || this.rssFilter === 1) this.reloadRssPage()
   }
 
   // ===== Other actions =====
@@ -3278,18 +3563,10 @@ struct Index {
   }
 
   private viewArticleOnline(id: number): void {
-    for (let i = 0; i < this.articles.length; i++) {
-      if (this.articles[i].id === id) {
-        const url: string = this.articles[i].pdfLink.length > 0 ? this.articles[i].pdfLink : this.articles[i].link
-        if (url.length > 0) {
-          this.openUrl(url, this.articles[i].title)
-        }
-        break
-      }
-    }
+    this.handleArticleDoubleClick(id)
   }
 
-  private openUrl(url: string, title: string, sourceArticleId: number = 0, expectedDoi?: string): void {
+  private openUrl(url: string, title: string, sourceArticleId: number = 0, expectedDoi?: string): boolean {
     // Route into the browser multi-tab session: ensure the websites workspace
     // context is open (switching into it when the browser is not active),
     // then open/activate a browser tab for the URL. Same-URL tabs are
@@ -3308,7 +3585,9 @@ struct Index {
           hilog.warn(DOMAIN, TAG, 'Cannot record online reading: ' + error.message)
         })
       }
+      return true
     }
+    return false
   }
 
   private handleThemeModeChange(mode: number): void {
@@ -3375,6 +3654,8 @@ struct Index {
   }
 
   private async runFeedRefresh(forceAll: boolean, completed?: Map<number, string>): Promise<void> {
+    const canStart = (): boolean => !this.pageDisposed && !this.rssInBackground
+    if (!canStart()) return
     this.feedRefreshToken++
     if (forceAll || this.isAggregateFeedView()) {
       // Aggregate refresh: sync every feed, then reload the mixed list.
@@ -3385,7 +3666,7 @@ struct Index {
         const parser: RssParser = new RssParser()
         this.feedDownloads = completed ?? new Map<number, string>()
         await parser.syncAllFeeds(this.feedDownloads, forceAll,
-          (feed: RssFeed): void => this.clearManualRssRetry(feed))
+          (feed: RssFeed): void => this.clearManualRssRetry(feed), canStart)
         this.feedDataVersion++
         if (this.isAggregateFeedView()) await this.loadAggregateArticles()
       } catch (e) {
@@ -3412,6 +3693,7 @@ struct Index {
     this.loadErrorMessage = ''
     try {
       const feeds: Array<RssFeed> = await DBHelper.queryAllFeeds()
+      if (!canStart()) return
       let targetFeed: RssFeed = new RssFeed()
       for (let i = 0; i < feeds.length; i++) {
         if (feeds[i].id === requestedFeedId) {
@@ -3425,12 +3707,15 @@ struct Index {
       // Manual refresh always downloads the full feed: conditional-request
       // validators can be answered 304 by a stale CDN edge even when the
       // origin has newer items, which would leave the list empty.
-      inserted = await parser.syncFeed(targetFeed, true)
-      this.clearManualRssRetry(targetFeed)
-      if (!targetFeed.notModifiedStreak) downloads.set(requestedFeedId, requestedKey)
-      await DBHelper.cleanupExpiredArticles(targetFeed.id, targetFeed.unreadRetentionDays, targetFeed.readRetentionDays)
-      if (inserted > 0) {
-        // New items arrived: refresh the sidebar unread badge immediately.
+      inserted = await parser.syncFeed(targetFeed, true, canStart)
+      if (canStart()) {
+        this.clearManualRssRetry(targetFeed)
+        if (!targetFeed.notModifiedStreak) downloads.set(requestedFeedId, requestedKey)
+      }
+      const expired = await DBHelper.cleanupExpiredArticles(targetFeed.id, targetFeed.unreadRetentionDays,
+        targetFeed.readRetentionDays, 'read')
+      if (inserted > 0 || expired) {
+        // Removing expired articles also changes the list and unread count.
         this.feedDataVersion++
       }
       if (this.activeTabType === 'feed' && this.selectedFeedId === requestedFeedId) {
@@ -3447,7 +3732,7 @@ struct Index {
       if (this.activeTabType === 'feed' && this.selectedFeedId === requestedFeedId) {
         // ArticleTable's error panel replaces the list. Keep usable cached
         // rows visible even on a later refresh where every good row is a duplicate.
-        if (committed !== undefined && this.articles.length > 0) this.showToast(errMsg)
+        if (this.articles.length > 0) this.showToast(errMsg)
         else this.loadErrorMessage = errMsg
       }
     } finally {
@@ -3483,7 +3768,8 @@ struct Index {
           return
         }
       }
-      if (pending === this.feedViewToken && this.activeTabType === 'feed' && this.selectedFeedId === feedId &&
+      if (!this.pageDisposed && !this.rssInBackground && pending === this.feedViewToken &&
+        this.activeTabType === 'feed' && this.selectedFeedId === feedId &&
         this.articles.length === 0 && !this.isRefreshing && refresh === this.feedRefreshToken) {
         await this.refreshCurrentFeed(false, downloads)
       }
@@ -3498,20 +3784,55 @@ struct Index {
     this.rssRetryGeneration?.delete(feed.id)
   }
 
-  private async autoRefresh(onOpen: boolean = false): Promise<void> {
-    if (this.autoRefreshRunning) {
+  private async autoRefresh(onOpen: boolean = false, onlyFeedId: number = 0, merged: boolean = false): Promise<void> {
+    if (merged) this.rssMergePending = true
+    if (this.pageDisposed || this.rssInBackground) return
+    const fullPass: boolean = onlyFeedId === 0 && !merged
+    if (fullPass && this.autoRefreshRunning) {
+      if (onOpen) this.rssRefreshQueued = true
       return
     }
-    this.autoRefreshRunning = true
-    let syncedAny: boolean = false
+    // A slow origin must not hold the next visible feed behind an entire
+    // timer pass. Bound rapid switching and retain only the latest focus.
+    if (onlyFeedId > 0) {
+      if (this.rssFocusedChecks >= 2) {
+        this.rssNextFocus = onlyFeedId
+        return
+      }
+      this.rssFocusedChecks = (this.rssFocusedChecks ?? 0) + 1
+    }
+    if (fullPass) this.autoRefreshRunning = true
+    // A focused fetch can finish while the same source is still queued
+    // behind a slow timer worker. Share claims only among overlapping passes.
+    const downloads: Map<number, string> = this.rssActiveDownloads ?? new Map<number, string>()
+    const passes: Set<Map<number, string>> = this.rssPassClaims ?? new Set<Map<number, string>>()
+    this.rssActiveDownloads = downloads
+    this.rssPassClaims = passes
+    const claimed: Map<number, string> = new Map<number, string>(downloads)
+    passes.add(claimed)
+    let publishTimer: number = -1
     try {
+      const version: number = this.feedDataVersion
       const feeds: Array<RssFeed> = await DBHelper.queryAllFeeds()
+      if (this.pageDisposed || this.rssInBackground) return
+      if (this.rssMergePending && version === this.feedDataVersion && this.tabRestored && onlyFeedId === 0) {
+        this.rssMergePending = false
+        this.feedCount = feeds.length
+        const context = TabManager.getCurrentContext()
+        if (context.type === 'feed') {
+          const id: number = Number(context.id.substring(5))
+          const current = feeds.find((feed: RssFeed): boolean => feed.id === id)
+          if (id > 0 && !current) this.finishFeedChanges([id], false)
+          else if (current?.title) TabManager.updateTabLabel(context.id, current.title)
+        }
+      }
       const now: number = Date.now()
       const parser: RssParser = new RssParser()
       // Due feeds synced by a small worker pool: one slow feed (server
       // timing out) must not delay the rest or hold the pass past the next
       // timer tick.
       const due: Array<RssFeed> = []
+      const retention: RssFeed[] = []
       const retries: Map<number, string> = this.rssRetryGeneration ?? new Map<number, string>()
       this.rssRetryGeneration = retries
       // Discard a failed request's delay when the ID now represents a
@@ -3527,6 +3848,7 @@ struct Index {
       })
       for (let i = 0; i < feeds.length; i++) {
         const feed: RssFeed = feeds[i]
+        if (onlyFeedId > 0 && onlyFeedId !== feed.id) continue
         // On-open passes use a short 10-minute minimum gap so a cold start
         // always fetches fresh content; the periodic timer honours each
         // feed's configured interval (default 60 min).
@@ -3534,24 +3856,71 @@ struct Index {
           Math.min(10 * 60000, feed.refreshIntervalMinutes * 60000) :
           feed.refreshIntervalMinutes * 60000
         const retryNotBefore: number = this.rssRetryNotBefore.get(feed.id) ?? 0
-        if (intervalMs > 0 && now - feed.lastSyncTime >= intervalMs && now >= retryNotBefore) {
-          due.push(feed)
+        // An archive merge delivers subscriptions and read state, not an
+        // instruction to download every already populated feed again.
+        const fetchDue = intervalMs > 0 && (!merged || feed.lastSyncTime <= 0) &&
+          (now - feed.lastSyncTime >= intervalMs || feed.lastSyncTime > now + 60000) && now >= retryNotBefore
+        if (fetchDue && feed.id === this.selectedFeedId) due.unshift(feed)
+        else if (fetchDue) due.push(feed)
+        if (fetchDue || feed.readRetentionDays > 0 || feed.unreadRetentionDays > 0) retention.push(feed)
+      }
+      // Publish the first committed result without waiting on slow feeds.
+      // Coalesce completions in the same burst and flush the final change.
+      let lastPublished: number = 0
+      let dirty: boolean = false
+      const publish = (): void => {
+        if (publishTimer !== -1) clearTimeout(publishTimer)
+        publishTimer = -1
+        if (this.pageDisposed) return
+        dirty = false
+        lastPublished = Date.now()
+        this.feedDataVersion++
+      }
+      const changed = (): void => {
+        dirty = true
+        const elapsed = Date.now() - lastPublished
+        if (!lastPublished || elapsed >= 250 || elapsed < 0) publish()
+        else if (publishTimer === -1) publishTimer = setTimeout(publish, 250 - elapsed)
+      }
+      const expire = async (feed: RssFeed): Promise<boolean> => {
+        try {
+          return await DBHelper.cleanupExpiredArticles(feed.id, feed.unreadRetentionDays, feed.readRetentionDays, 'read')
+        } catch (e) {
+          // Retention failures retry on the next local pass. Do not mark
+          // a successful network fetch as failed or lose its new rows.
+          hilog.warn(DOMAIN, TAG, `RSS cleanup failed for ${feed.id}: ${(e as Error).message}`)
+          return false
+        }
+      }
+      const maintain = async (): Promise<void> => {
+        for (const feed of retention) {
+          if (this.pageDisposed || this.rssInBackground) return
+          if (await expire(feed) === true) changed()
         }
       }
       let cursor: number = 0
       const worker = async (): Promise<void> => {
-        while (cursor < due.length) {
+        while (!this.pageDisposed && !this.rssInBackground && cursor < due.length) {
           const feed: RssFeed = due[cursor]
           cursor++
+          const key: string = RssParser.downloadKey(feed)
+          if (claimed.get(feed.id) === key) continue
+          passes.forEach((pass: Map<number, string>): void => { pass.set(feed.id, key) })
+          downloads.set(feed.id, key)
+          let inserted: number = 0
+          let downloaded = false
           try {
-            await parser.syncFeed(feed)
-            await DBHelper.cleanupExpiredArticles(feed.id, feed.unreadRetentionDays, feed.readRetentionDays)
-            syncedAny = true
+            inserted = await parser.syncFeed(feed)
+            if (downloads.get(feed.id) !== key) continue
+            downloaded = inserted > 0 || !feed.notModifiedStreak
+            if (this.activeTabType === 'feed' && this.selectedFeedId === feed.id) this.loadErrorMessage = ''
             this.rssFailCount.delete(feed.id)
             this.rssRetryNotBefore.delete(feed.id)
             retries.delete(feed.id)
           } catch (e) {
-            if ((RssParser.insertedBeforeFailure(e as Error) ?? 0) > 0) syncedAny = true
+            if (downloads.get(feed.id) !== key) continue
+            inserted = RssParser.insertedBeforeFailure(e as Error) ?? 0
+            downloaded = inserted > 0
             // Exponential backoff: 2→4→…→60 min, so a dead or rate-limiting
             // server is probed gently instead of every timer tick.
             const failures: number = (this.rssFailCount.get(feed.id) ?? 0) + 1
@@ -3561,21 +3930,24 @@ struct Index {
             this.rssRetryNotBefore.set(feed.id, Date.now() + delayMs)
             hilog.error(DOMAIN, TAG, `Auto refresh feed ${feed.id} failed (${failures.toString()}x, ` +
               `retry in ${Math.round(delayMs / 60000).toString()}min): ${(e as Error).message}`)
+          } finally {
+            if (downloads.get(feed.id) === key) downloads.delete(feed.id)
           }
+          // Newly delivered items can inherit an expired read from another device.
+          if (inserted > 0) await expire(feed)
+          if (downloaded) changed()
         }
       }
       const workers: Array<Promise<void>> = []
       for (let k = 0; k < Math.min(3, due.length); k++) {
         workers.push(worker())
       }
+      // Local retention must progress even when every HTTP worker is waiting.
+      workers.push(maintain())
       await Promise.all(workers)
-      if (syncedAny) {
-        // Refresh sidebar unread badges and any feed-context UI listening
-        // on the version key — without this the list updates but the badge
-        // stays stale until the user taps around.
-        this.feedDataVersion++
-      }
-      if (this.selectedFeedId > 0) {
+      if (dirty) publish()
+      // Once tabs have been restored, the version watcher owns the reload.
+      if (lastPublished && !this.tabRestored && !this.pageDisposed && this.selectedFeedId > 0) {
         await this.loadArticles(this.selectedFeedId)
       }
       // RSS refresh must NOT drag the library cloud sync along: per the sync
@@ -3583,7 +3955,20 @@ struct Index {
     } catch (e) {
       hilog.error(DOMAIN, TAG, `Auto refresh failed: ${(e as Error).message}`)
     } finally {
-      this.autoRefreshRunning = false
+      if (publishTimer !== -1) clearTimeout(publishTimer)
+      passes.delete(claimed)
+      if (fullPass) {
+        this.autoRefreshRunning = false
+        if (this.rssRefreshQueued) {
+          this.rssRefreshQueued = false
+          this.autoRefresh(true)
+        }
+      } else if (onlyFeedId > 0) {
+        this.rssFocusedChecks--
+        const next: number = this.rssNextFocus
+        this.rssNextFocus = 0
+        if (next > 0 && this.selectedFeedId === next) this.autoRefresh(true, next)
+      }
     }
   }
 
@@ -3607,7 +3992,19 @@ struct Index {
   private onLocalDataVersionChanged(): void {
     if (!this.tabRestored) return
     if (this.isLibraryView) this.loadLocalArticles(true, true)
-    if (this.activeTabType === 'feed' || this.activeTabType === 'subscription') this.reloadRssPage()
+    // Cloud merges and archive imports publish both versions in one turn.
+    // The feed watcher already reloads the visible page in that case.
+    const version: number = this.feedDataVersion
+    const local: number = this.localDataVersion
+    const token: number = this.rssLoadToken
+    Promise.resolve().then((): void => {
+      if (this.pageDisposed || local !== this.localDataVersion || !this.tabRestored) return
+      if (version !== this.feedDataVersion) {
+        if (this.rssRefreshStarted) this.autoRefresh(false, 0, true)
+      } else if (token === this.rssLoadToken && (this.activeTabType === 'feed' || this.activeTabType === 'subscription')) {
+        this.reloadRssPage()
+      }
+    })
     // The inspector owns a separate object. Re-read by ID even when the item
     // isn't in the current page/filter, or the user is reading a PDF.
     const ids: Set<number> = new Set<number>()
@@ -3645,13 +4042,19 @@ struct Index {
   }
 
   private onPendingSmartImport(): void {
-    if (this.playLaunchSignature || this.pendingSmartImport.length === 0) {
+    if (this.pageDisposed || this.playLaunchSignature || this.rssInBackground || this.showInitialStorage || this.tabRestored === false ||
+      this.workspaceMounted === false || this.pendingSmartImport.length === 0) {
       return
     }
     const data: string = this.pendingSmartImport
-    this.pendingSmartImport = ''
     this.importRequest++
-    this.openLibraryImport(data)
+    try {
+      this.openLibraryImport(data)
+      if (this.pendingSmartImport === data) this.pendingSmartImport = ''
+    } catch (_) {
+      // Leave the request queued for the next visible window.
+      hilog.warn(DOMAIN, TAG, 'Shared import deferred until the window is ready')
+    }
   }
 
   private openLibraryImport(data: string): void {
@@ -3678,6 +4081,63 @@ struct Index {
       this.helpRequestTimerId = -1
       this.openHelpGuide()
     }, 80)
+  }
+
+  private manageFeeds(editId: number = 0): void {
+    if (this.feedManagerOpen) return
+    this.feedManagerEditId = editId
+    this.feedManagerOpen = true
+    try {
+      this.feedManagerController.open()
+    } catch (_) {
+      this.feedManagerOpen = false
+      this.showToast(PreferencesUtil.isAppLanguageZh() ? '无法打开订阅管理，请重试。' : 'Could not open feed settings.')
+    }
+  }
+
+  private feedsSaved(plan: FeedManagementPlan, added: number): void {
+    if (!plan.dataChanged) {
+      // Moving a sidebar row must not reload the time-ordered article page.
+      this.requestUi('feedOrderVersion')
+      return
+    }
+    if (this.feedCount === 0 && this.isAggregateFeedView()) {
+      const context = AppStorage.get<common.UIAbilityContext>('abilityContext')
+      if (context) this.selectedFeedTitle = I18nUtil.getString(context, $r('app.string.nav_all_subscriptions').id)
+    }
+    this.feedCount = plan.order.length
+    if (added > 0) this.newlyAddedFeedId = added
+    for (const feed of plan.edits) {
+      if (feed.id <= 0) continue
+      if (plan.expected.some((old: RssFeed) => old.id === feed.id && old.url !== feed.url)) {
+        // URL changes reuse the same numeric ID but retire its previous cache.
+        this.articles = this.articles.filter((row: RssArticle) => row.feedId !== feed.id)
+        if (this.selectedArticleId > 0 && this.selectedArticle.feedId === feed.id && this.rssView()) {
+          this.clearArticleReadTimer()
+          this.selectedArticleId = 0
+          this.selectedArticle = new RssArticle()
+          this.isRightOpen = false
+        }
+      }
+      TabManager.updateTabLabel('feed_' + feed.id, feed.title || feed.url)
+      if (feed.id === this.selectedFeedId) this.selectedFeedTitle = feed.title || feed.url
+    }
+    this.finishFeedChanges(plan.removed)
+  }
+
+  private finishFeedChanges(removed: number[], publish: boolean = true): void {
+    const context = TabManager.getCurrentContext()
+    if (context.type === 'feed' && removed.some((id: number) => context.id === 'feed_' + id)) {
+      // Do not take an active document out of the foreground when its
+      // background subscription is removed.
+      TabManager.setContext(WorkspaceTab.subscription(), true)
+      if (this.activeTabType === 'pdf') {
+        this.selectedFeedId = 0
+        PreferencesUtil.setSelectedNodeId('root_subscriptions')
+        this.bumpSelectedNodeVersion()
+      }
+    }
+    if (publish) this.feedDataVersion++
   }
 
   private onOpenAddFeedDialog(): void {

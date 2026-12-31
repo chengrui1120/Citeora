@@ -13,6 +13,22 @@
       "value": "Citeora"
     },
     {
+      "name": "startup_window_failed",
+      "value": "Citeora couldn’t load the main window"
+    },
+    {
+      "name": "startup_library_failed",
+      "value": "The local library couldn’t be opened"
+    },
+    {
+      "name": "startup_session_failed",
+      "value": "Your last tabs couldn’t be restored"
+    },
+    {
+      "name": "startup_retry_hint",
+      "value": "Try again. Retrying keeps your local papers and attachments."
+    },
+    {
       "name": "perm_download_reason",
       "value": "Used to import local PDF and EPUB document files"
     },
@@ -95,6 +111,22 @@
     {
       "name": "btn_mark_all_read",
       "value": "Mark All Read"
+    },
+    {
+      "name": "rss_manage",
+      "value": "Manage feeds"
+    },
+    {
+      "name": "rss_mark_feed_read",
+      "value": "Mark All in This Feed as Read"
+    },
+    {
+      "name": "rss_feed_read_done",
+      "value": "All articles in this feed marked as read"
+    },
+    {
+      "name": "rss_all_read_done",
+      "value": "All articles in all feeds marked as read"
     },
     {
       "name": "btn_sync_now",
@@ -543,6 +575,38 @@
     {
       "name": "ctx_open_pdf",
       "value": "Open PDF"
+    },
+    {
+      "name": "ctx_export_pdf",
+      "value": "Export PDF"
+    },
+    {
+      "name": "msg_pdf_exporting",
+      "value": "Exporting PDF…"
+    },
+    {
+      "name": "msg_pdf_exported",
+      "value": "PDF exported"
+    },
+    {
+      "name": "msg_pdf_export_missing",
+      "value": "No local PDF. Download or attach the PDF first."
+    },
+    {
+      "name": "msg_pdf_export_invalid",
+      "value": "The PDF is incomplete or unreadable. Download or replace it first."
+    },
+    {
+      "name": "msg_pdf_export_changed",
+      "value": "The paper or its PDF changed. Check the paper and try again."
+    },
+    {
+      "name": "msg_pdf_export_exists",
+      "value": "This file already exists. Choose a new name or location."
+    },
+    {
+      "name": "msg_pdf_export_failed",
+      "value": "Could not export the PDF. Check file permissions and free space."
     },
     {
       "name": "ctx_open_folder",
@@ -2542,7 +2606,7 @@
     },
     {
       "name": "help_web_feed_text1",
-      "value": "Long-press or right-click a feed to edit it or unsubscribe."
+      "value": "In Manage feeds, drag a handle to reorder, or choose a feed to edit or unsubscribe. Long-press or right-click a feed for shortcuts."
     },
     {
       "name": "help_web_feed_text2",

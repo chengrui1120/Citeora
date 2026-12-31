@@ -122,6 +122,32 @@ export class PreferencesUtil {
     PreferencesUtil.persist('layout.' + key, value)
   }
 
+  // A layout or rotation preference is specific to this device. Publish it
+  // to the workspace only after the local preferences operation succeeds.
+  static async saveDisplaySetting(key: 'deviceLayout' | 'screenDirection', value: number): Promise<boolean> {
+    const prefs = PreferencesUtil.prefs
+    if (!prefs || !Number.isInteger(value)) return false
+    const name = 'layout.' + key
+    const previous = PreferencesUtil.getLayoutNumber(key, 0)
+    try {
+      prefs.putSync(name, value)
+      await prefs.flush()
+      if (prefs.getSync(name, -1) !== value) throw new Error('Display preference changed')
+    } catch (_) {
+      try {
+        if (prefs.getSync(name, -1) === value) {
+          prefs.putSync(name, previous)
+          await prefs.flush()
+        }
+      } catch (_rollback) {
+        hilog.warn(DOMAIN, TAG, 'Cannot restore display setting after a save failure')
+      }
+      return false
+    }
+    AppStorage.setOrCreate<number>(key, value)
+    return true
+  }
+
   // Keep the presentation order local. Category sortOrder, expansion and
   // the workspace/PDF tab order have independent persistence and identities.
   static readonly defaultSidebarOrder: string = 'root_websites,root_library,root_subscriptions'
@@ -403,16 +429,23 @@ export class PreferencesUtil {
         return [WorkspaceTab.library()]
       }
       const arr: Array<Object> = JSON.parse(raw) as Array<Object>
+      if (!Array.isArray(arr)) return [WorkspaceTab.library()]
       const tabs: Array<WorkspaceTab> = []
       for (let i = 0; i < arr.length; i++) {
         const obj: Record<string, Object> = arr[i] as Record<string, Object>
+        // A malformed legacy row must not discard the valid tabs after it.
+        if (!obj || typeof obj['id'] !== 'string' || typeof obj['type'] !== 'string') continue
         const tab: WorkspaceTab = new WorkspaceTab()
-        tab.id = (obj['id'] ?? '') as string
-        tab.type = (obj['type'] ?? '') as string
-        tab.label = (obj['label'] ?? '') as string
-        tab.articleId = (obj['articleId'] ?? 0) as number
-        tab.url = (obj['url'] ?? '') as string
-        tab.isCloseable = (obj['isCloseable'] ?? true) as boolean
+        tab.id = obj['id'] as string
+        tab.type = obj['type'] as string
+        if (!tab.id || !['library', 'collection', 'subscription', 'feed', 'websites', 'website', 'pdf'].includes(tab.type)) continue
+        tab.label = typeof obj['label'] === 'string' ? obj['label'] as string : ''
+        const article = obj['articleId']
+        tab.articleId = typeof article === 'number' ? article as number :
+          (typeof article === 'string' && /^\d+$/.test(article as string) ? Number(article) : 0)
+        if (tab.type === 'pdf' && (!Number.isSafeInteger(tab.articleId) || tab.articleId <= 0)) continue
+        tab.url = typeof obj['url'] === 'string' ? obj['url'] as string : ''
+        tab.isCloseable = typeof obj['isCloseable'] === 'boolean' ? obj['isCloseable'] as boolean : true
         tabs.push(tab)
       }
       return tabs
@@ -466,13 +499,15 @@ export class PreferencesUtil {
         return []
       }
       const arr: Array<Object> = JSON.parse(raw) as Array<Object>
+      if (!Array.isArray(arr)) return []
       const tabs: Array<BrowserTab> = []
       for (let i = 0; i < arr.length; i++) {
         const obj: Record<string, Object> = arr[i] as Record<string, Object>
+        if (!obj || typeof obj['id'] !== 'string' || typeof obj['url'] !== 'string') continue
         const tab: BrowserTab = new BrowserTab()
-        tab.id = (obj['id'] ?? '') as string
-        tab.url = (obj['url'] ?? '') as string
-        tab.title = (obj['title'] ?? '') as string
+        tab.id = obj['id'] as string
+        tab.url = obj['url'] as string
+        tab.title = typeof obj['title'] === 'string' ? obj['title'] as string : ''
         // Start-page tabs (empty URL) are intentionally not persisted; skip
         // malformed entries with a missing id or url.
         if (tab.id.length > 0 && tab.url.length > 0) {

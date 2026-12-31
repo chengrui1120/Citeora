@@ -1,19 +1,17 @@
 import { AbilityConstant, Configuration, ConfigurationConstant, UIAbility, Want } from '@kit.AbilityKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { window } from '@kit.ArkUI';
-import { FoldMonitor } from '../utils/FoldMonitor';
+import lazy { FoldMonitor } from '../utils/FoldMonitor';
 import { DBHelper } from '../model/DBHelper';
 import { LiteratureItem } from '../model/LiteratureItem';
 import { BibKeyService } from '../services/BibKeyService';
 import { PreferencesUtil } from '../utils/PreferencesUtil';
-import { WorkspaceSessionManager as TabManager } from '../services/WorkspaceSessionManager';
-import { BrowserTabManager } from '../services/BrowserTabManager';
-import { WorkspaceTab } from '../model/WorkspaceTab';
-import { StorageService } from '../services/StorageService';
-import { TrashCleanupResult, TrashService } from '../services/TrashService';
-import { JournalAbbrevService } from '../services/JournalAbbrevService';
-import { SecretStore } from '../services/SecretStore';
-import { TranslateManager } from '../services/translate/TranslateManager';
+import lazy { WorkspaceSessionManager as TabManager } from '../services/WorkspaceSessionManager';
+import lazy { BrowserTabManager } from '../services/BrowserTabManager';
+import lazy { StorageService } from '../services/StorageService';
+import lazy { TrashCleanupResult, TrashService } from '../services/TrashService';
+import lazy { SecretStore } from '../services/SecretStore';
+import lazy { TranslateManager } from '../services/translate/TranslateManager';
 import { applyThemeToAppStorage, DEFAULT_SCHEME_ID, resolveIsDark } from '../utils/ThemePalette';
 
 const DOMAIN: number = 0xA000;
@@ -25,8 +23,50 @@ export default class EntryAbility extends UIAbility {
   private dbHelperReady: boolean = false
   private preferencesReady: boolean = false
   private workspaceInitStarted: boolean = false
+  private mainStage?: window.WindowStage
+  private loadGeneration: number = 0
+  private retryPending: number = 0
+  private pageLoading: boolean = false
+  private contentLoaded: boolean = false
+  private inForeground: boolean = false
+  private destroyed: boolean = false
+  private libraryOpening: boolean = false
+  private static pendingOpen?: Promise<void>
+  private visibilityVersion: number = 0
+  private workspaceVisible: boolean = false
+  private createdAt: number = 0
+
+  private startupMark(step: string): void {
+    hilog.info(DOMAIN, 'CiteoraStartup', '%{public}s +%{public}d ms', step, Date.now() - this.createdAt)
+  }
+
+  private readonly windowEvent = (event: window.WindowStageEventType): void => {
+    if (event === window.WindowStageEventType.SHOWN) this.startupMark('window shown')
+    if (event === window.WindowStageEventType.ACTIVE) this.startupMark('window active')
+  }
+
+  private readonly onWorkspaceVisible = (): void => {
+    if (!this.mainStage || !this.inForeground || this.workspaceVisible || this.destroyed) return
+    this.workspaceVisible = true
+    this.startupMark('workspace interactive')
+    this.cleanupExpiredTrash()
+  }
+
+  private readonly retryStartup = (): void => {
+    if (!this.mainStage || !this.inForeground || this.pageLoading || this.destroyed) return
+    if (!this.contentLoaded) {
+      this.loadPage(this.mainStage, 0)
+    } else if (!this.libraryOpening) {
+      AppStorage.setOrCreate<string>('dbInitError', '')
+      if (this.dbHelperReady) this.startWorkspaceSessionWhenReady()
+      else this.openLibrary()
+    }
+  }
 
   onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {
+    this.createdAt = Date.now()
+    this.context.eventHub?.on('citeora.retryStartup', this.retryStartup)
+    this.context.eventHub?.on('citeora.workspaceVisible', this.onWorkspaceVisible)
     DBHelper.configureBibKeys(BibKeyService.assign, BibKeyService.suffix, LiteratureItem.validBibKey,
       BibKeyService.alternative)
     try {
@@ -36,11 +76,17 @@ export default class EntryAbility extends UIAbility {
     }
     hilog.info(DOMAIN, 'testTag', '%{public}s', 'Ability onCreate');
     this.pendingShareData = this.extractShareData(want)
+    AppStorage.setOrCreate<boolean>('rssInBackground', true)
+    AppStorage.setOrCreate<string>('pendingSmartImport', '')
     // Only a cold launch starts the signature. Reopening an existing workspace never replays it.
     AppStorage.setOrCreate<boolean>('playLaunchSignature', true)
   }
 
   onDestroy(): void {
+    this.destroyed = true
+    this.detachWindow()
+    this.context.eventHub?.off('citeora.retryStartup', this.retryStartup)
+    this.context.eventHub?.off('citeora.workspaceVisible', this.onWorkspaceVisible)
     if (this.trashCleanupTimerId !== -1) {
       clearInterval(this.trashCleanupTimerId)
       this.trashCleanupTimerId = -1
@@ -64,156 +110,268 @@ export default class EntryAbility extends UIAbility {
     hilog.info(DOMAIN, 'testTag', 'onNewWant action=%{public}s', want.action ?? '');
     const data: string = this.extractShareData(want)
     if (data.length > 0) {
-      AppStorage.setOrCreate('pendingSmartImport', data)
+      if (this.contentLoaded) AppStorage.setOrCreate('pendingSmartImport', data)
+      else this.pendingShareData = data
     }
   }
 
   onWindowStageCreate(windowStage: window.WindowStage): void {
-    hilog.info(DOMAIN, 'testTag', '%{public}s', 'Ability onWindowStageCreate');
+    if (this.destroyed || this.mainStage === windowStage) return
+    this.detachWindow()
+    this.mainStage = windowStage
+    this.startupMark('window created')
+    try {
+      windowStage.on('windowStageEvent', this.windowEvent)
+    } catch (_) {
+      // Window events are diagnostic only. UIAbility remains the lifecycle owner.
+    }
 
-    AppStorage.setOrCreate('selectedArticleId', 0);
-    AppStorage.setOrCreate('localDataVersion', 0);
-    AppStorage.setOrCreate('cloudSyncDataVersion', 0);
-    AppStorage.setOrCreate('localUnreadCount', 0);
-    AppStorage.setOrCreate('activeTabType', 'library');
-    AppStorage.setOrCreate('activeTabId', 'library');
-    AppStorage.setOrCreate('abilityContext', this.context);
-    AppStorage.setOrCreate('pendingSmartImport', '');
-    AppStorage.setOrCreate('openHelpGuide', 0);
-    AppStorage.setOrCreate('websiteDataVersion', 0);
-    AppStorage.setOrCreate('selectedNodeVersion', 0);
-    AppStorage.setOrCreate('prefsReady', 0);
-    AppStorage.setOrCreate('dbReady', 0);
-    AppStorage.setOrCreate('dbInitError', '');
-    AppStorage.setOrCreate('storageInitError', '');
-    AppStorage.setOrCreate('currentColorMode', 1);
-    AppStorage.setOrCreate('currentColorScheme', 'A');
-    AppStorage.setOrCreate('externalPermissionLost', false);
-    AppStorage.setOrCreate('openStorageSettings', 0);
+    AppStorage.setOrCreate('abilityContext', this.context)
+    // A replacement window attaches to the same stores and in-memory workspace.
+    if (!this.libraryOpening && !this.preferencesReady) {
+      AppStorage.setOrCreate('selectedArticleId', 0)
+      AppStorage.setOrCreate('localDataVersion', 0)
+      AppStorage.setOrCreate('cloudSyncDataVersion', 0)
+      AppStorage.setOrCreate('localUnreadCount', 0)
+      AppStorage.setOrCreate('activeTabType', 'library')
+      AppStorage.setOrCreate('activeTabId', 'library')
+      AppStorage.setOrCreate('openHelpGuide', 0)
+      AppStorage.setOrCreate('websiteDataVersion', 0)
+      AppStorage.setOrCreate('selectedNodeVersion', 0)
+      AppStorage.setOrCreate('prefsReady', 0)
+      AppStorage.setOrCreate('dbReady', 0)
+      AppStorage.setOrCreate('workspaceRestoring', true)
+      AppStorage.setOrCreate('dbInitError', '')
+      AppStorage.setOrCreate('storageInitError', '')
+      AppStorage.setOrCreate('currentColorMode', 1)
+      AppStorage.setOrCreate('currentColorScheme', 'A')
+      AppStorage.setOrCreate('externalPermissionLost', false)
+      AppStorage.setOrCreate('openStorageSettings', 0)
+    }
+    this.loadPage(windowStage, 0)
+    if (!this.preferencesReady) this.openLibrary()
+    else this.activateLibraryWhenVisible()
+  }
 
-    // Load page immediately for fast startup. Preferences and DB init run in parallel;
-    // the page uses @Watch on 'prefsReady' to re-read persisted sidebar/expanded state
-    // once PreferencesUtil has initialized.
-    windowStage.loadContent('pages/Index', (err) => {
-      if (err.code) {
-        hilog.error(DOMAIN, 'testTag', 'Failed to load the content. Cause: %{public}s', JSON.stringify(err));
-        return;
+  // Only a reported failure can trigger a second load. Reloading a healthy
+  // window on resume would destroy its UIContent, including unsaved edits.
+  private loadPage(windowStage: window.WindowStage, attempt: number): void {
+    if (this.destroyed || this.mainStage !== windowStage) return
+    const generation: number = ++this.loadGeneration
+    this.retryPending = 0
+    this.pageLoading = true
+    const recovery: boolean = attempt === 2
+    const complete = (code: number): void => {
+      if (this.loadGeneration !== generation || this.mainStage !== windowStage) return
+      this.loadGeneration++
+      this.pageLoading = false
+      if (code !== 0) {
+        hilog.error(DOMAIN, 'CiteoraStartup', 'Page load attempt %{public}d failed (%{public}d)', attempt, code)
+        this.retryPending = attempt === 1 ? 2 : 1
+        if (!recovery) this.retryPageWhenVisible()
+        return
       }
-      hilog.info(DOMAIN, 'testTag', 'Succeeded in loading the content.');
+      this.contentLoaded = !recovery
+      this.startupMark(recovery ? 'recovery page loaded' : 'index loaded')
+      if (recovery) return
       FoldMonitor.start(windowStage)
       if (this.pendingShareData.length > 0) {
         AppStorage.setOrCreate('pendingSmartImport', this.pendingShareData)
         this.pendingShareData = ''
       }
-    });
-
-    // Both stores must agree on the active library before publishing
-    // readiness, activating a grant, restoring tabs or running cleanup.
-    const prefs: Promise<void> = PreferencesUtil.init(this.context).then((): void => {
-      hilog.info(DOMAIN, 'testTag', 'PreferencesUtil initialized');
-      // Load API keys from the asset store (migrating plaintext prefs once).
-      SecretStore.init(this.context).then((): void => {
-        hilog.info(DOMAIN, 'testTag', 'SecretStore initialized');
-      }).catch((err: Error): void => {
-        hilog.warn(DOMAIN, 'testTag', 'SecretStore init failed: %{public}s', err.message);
-      });
-      // Load translation service secrets (dedicated asset alias, isolated from AI keys).
-      TranslateManager.init(this.context).then((): void => {
-        hilog.info(DOMAIN, 'testTag', 'TranslateManager initialized');
-      }).catch((err: Error): void => {
-        hilog.warn(DOMAIN, 'testTag', 'TranslateManager init failed: %{public}s', err.message);
-      });
-      // Apply saved color mode preference
-      this.applySavedColorMode()
-    })
-    Promise.all([prefs, DBHelper.init(this.context)]).then(async (): Promise<void> => {
-      await StorageService.recoverInterruptedSwitch()
-      this.preferencesReady = true
-      const v: number = AppStorage.get<number>('prefsReady') ?? 0
-      AppStorage.setOrCreate<number>('prefsReady', v + 1)
-      // Activate persisted permissions, TabManager, etc.
-      await StorageService.activatePersistedPermission().then(() => {
-        hilog.info(DOMAIN, 'testTag', 'Persisted permissions activated');
-      }).catch((err: Error): void => {
-        hilog.warn(DOMAIN, 'testTag', 'activatePersistedPermission failed: %{public}s', err.message);
-        AppStorage.setOrCreate<string>('storageInitError', err.message)
-      });
-      hilog.info(DOMAIN, 'testTag', 'DBHelper initialized');
-      this.dbHelperReady = true
-      const readyVersion: number = AppStorage.get<number>('dbReady') ?? 0
-      AppStorage.setOrCreate<number>('dbReady', readyVersion + 1)
-      this.startWorkspaceSessionWhenReady()
-      this.startTrashCleanupSchedule()
-      this.cleanupExpiredTrash()
-      // Load journal abbreviation database (non-blocking, lazy-loads from rawfile)
-      JournalAbbrevService.init()
-    }).catch((err: Error): void => {
-      hilog.error(DOMAIN, 'testTag', 'Library initialization failed: %{public}s', err.message);
-      AppStorage.setOrCreate<string>('dbInitError', err.message)
-    });
-  }
-
-  private startWorkspaceSessionWhenReady(): void {
-    if (this.workspaceInitStarted || !this.preferencesReady || !this.dbHelperReady) return
-    this.workspaceInitStarted = true
-    // BrowserTabManager must restore the browser session BEFORE
-    // WorkspaceSessionManager.init() runs: the legacy-website migration inside
-    // it routes old website context tabs into the browser session, which
-    // requires the browser tabs already restored (id sequence synced, sessions
-    // merged) — otherwise the migrated tabs would be overwritten by the later
-    // browser restore.
-    BrowserTabManager.init().then((): void => {
-      TabManager.init().then((): void => {
-        hilog.info(DOMAIN, 'testTag', 'TabManager initialized after DB and preferences');
-      }).catch((err: Error): void => {
-        this.workspaceInitStarted = false
-        hilog.error(DOMAIN, 'testTag', 'TabManager init failed: %{public}s', err.message);
-      });
-    }).catch((err: Error): void => {
-      this.workspaceInitStarted = false
-      hilog.error(DOMAIN, 'testTag', 'BrowserTabManager init failed: %{public}s', err.message);
-    });
-  }
-
-  onWindowStageDestroy(): void {
-    FoldMonitor.stop()
-    hilog.info(DOMAIN, 'testTag', '%{public}s', 'Ability onWindowStageDestroy');
-  }
-
-  onForeground(): void {
-    AppStorage.setOrCreate<boolean>('rssInBackground', false)
-    hilog.info(DOMAIN, 'testTag', '%{public}s', 'Ability onForeground');
-    // Only run cleanup after DBHelper has fully initialized.
-    // Previously this could fire before DB init, causing
-    // cleanupOrphanedPrivateStorage to see 0 attachments and
-    // delete every sandbox Storage/HEXID/ directory.
-    if (this.dbHelperReady) {
-      this.cleanupExpiredTrash()
+    }
+    try {
+      windowStage.loadContent(recovery ? 'pages/StartupRecovery' : 'pages/Index', (err) => {
+        complete(err?.code ?? 0)
+      })
+    } catch (e) {
+      complete(-1)
     }
   }
 
+  private retryPageWhenVisible(): void {
+    if (!this.retryPending || !this.inForeground || !this.mainStage) return
+    const stage = this.mainStage
+    const generation: number = this.loadGeneration
+    setTimeout((): void => {
+      if (this.inForeground && this.retryPending && this.loadGeneration === generation) {
+        this.loadPage(stage, this.retryPending)
+      }
+    }, 0)
+  }
+
+  private async openLibrary(): Promise<void> {
+    if (this.libraryOpening || this.preferencesReady || this.destroyed) return
+    this.libraryOpening = true
+    try {
+      // Store handles are process-wide. A replacement ability must not race
+      // the old context's schema migrations or its failure cleanup.
+      while (EntryAbility.pendingOpen) {
+        await EntryAbility.pendingOpen
+        if (this.destroyed) return
+      }
+      const opening: Promise<void> = this.openStoresAndRecover()
+      EntryAbility.pendingOpen = opening
+      try {
+        await opening
+      } finally {
+        EntryAbility.pendingOpen = undefined
+      }
+    } finally {
+      this.libraryOpening = false
+    }
+    this.activateLibraryWhenVisible()
+  }
+
+  private async openStoresAndRecover(): Promise<void> {
+    try {
+      // Wait for both attempts to settle so a manual retry cannot overlap an
+      // unfinished migration. A failed store never publishes partial readiness.
+      const errors: string[] = []
+      const prefs: Promise<void> = PreferencesUtil.init(this.context).then((): void => {
+        if (this.destroyed) return
+        this.applySavedColorMode()
+        this.startupMark('preferences opened')
+      }).catch((e: Error): void => { errors.push(e.message) })
+      await Promise.all([prefs, DBHelper.init(this.context).catch((e: Error): void => { errors.push(e.message) })])
+      if (this.destroyed) return
+      if (errors.length > 0) throw new Error(errors[0])
+      this.startupMark('stores opened')
+      await StorageService.recoverInterruptedSwitch()
+      if (this.destroyed) return
+      this.preferencesReady = true
+      AppStorage.setOrCreate<number>('prefsReady', (AppStorage.get<number>('prefsReady') ?? 0) + 1)
+    } catch (e) {
+      if (!this.destroyed) {
+        hilog.error(DOMAIN, 'CiteoraStartup', 'Library initialization failed')
+        AppStorage.setOrCreate<string>('dbInitError', (e as Error).message || 'Library unavailable')
+      }
+    }
+  }
+
+  private async activateLibraryWhenVisible(): Promise<void> {
+    if (!this.inForeground || !this.mainStage || this.destroyed || this.libraryOpening ||
+      !this.preferencesReady || this.dbHelperReady) return
+    this.libraryOpening = true
+    const version: number = this.visibilityVersion
+    let permissionError: string = ''
+    let granted: boolean = false
+    try {
+      granted = await StorageService.activatePersistedPermission((): boolean =>
+        !this.destroyed && this.inForeground && version === this.visibilityVersion)
+    } catch (e) {
+      permissionError = (e as Error).message
+    } finally {
+      this.libraryOpening = false
+    }
+    if (this.destroyed || !this.mainStage || !this.inForeground) return
+    if (version !== this.visibilityVersion) {
+      this.activateLibraryWhenVisible()
+      return
+    }
+    if (granted) AppStorage.setOrCreate<boolean>('externalPermissionLost', false)
+    AppStorage.setOrCreate<string>('storageInitError', permissionError)
+    this.dbHelperReady = true
+    AppStorage.setOrCreate<number>('dbReady', (AppStorage.get<number>('dbReady') ?? 0) + 1)
+    this.startupMark('library ready')
+    this.startWorkspaceSessionWhenReady()
+    this.startTrashCleanupSchedule()
+    this.cleanupExpiredTrash()
+    // Independent secret stores must not delay opening the library.
+    Promise.resolve().then(() => SecretStore.init(this.context)).catch((): void => {
+      hilog.warn(DOMAIN, 'CiteoraStartup', 'AI settings unavailable')
+    })
+    Promise.resolve().then(() => TranslateManager.init(this.context)).catch((): void => {
+      hilog.warn(DOMAIN, 'CiteoraStartup', 'Translation settings unavailable')
+    })
+  }
+
+  private async startWorkspaceSessionWhenReady(): Promise<void> {
+    if (this.workspaceInitStarted || !this.preferencesReady || !this.dbHelperReady || this.destroyed) return
+    this.workspaceInitStarted = true
+    try {
+      AppStorage.setOrCreate<boolean>('workspaceRestoring', true)
+      // Website tabs from older workspaces migrate into the restored browser session.
+      const active = (): boolean => !this.destroyed
+      await BrowserTabManager.init(active)
+      if (this.destroyed) return
+      await TabManager.init(active)
+      if (this.destroyed) return
+      AppStorage.setOrCreate<boolean>('workspaceRestoring', false)
+      this.startupMark('tabs restored')
+    } catch (e) {
+      this.workspaceInitStarted = false
+      if (this.destroyed) return
+      hilog.error(DOMAIN, 'CiteoraStartup', 'Session restore failed')
+      AppStorage.setOrCreate<string>('dbInitError', (e as Error).message || 'Session unavailable')
+    }
+  }
+
+  private detachWindow(): void {
+    if (!this.mainStage) return
+    this.visibilityVersion++
+    this.loadGeneration++
+    this.contentLoaded = false
+    this.pageLoading = false
+    this.retryPending = 0
+    this.workspaceVisible = false
+    try { this.mainStage.off('windowStageEvent', this.windowEvent) } catch (_) {}
+    this.mainStage = undefined
+    FoldMonitor.stop()
+  }
+
+  onWindowStageDestroy(): void {
+    this.detachWindow()
+    this.startupMark('window destroyed')
+  }
+
+  onForeground(): void {
+    if (this.destroyed) return
+    this.inForeground = true
+    this.startupMark('foreground')
+    AppStorage.setOrCreate<boolean>('rssInBackground', false)
+    this.retryPageWhenVisible()
+    this.activateLibraryWhenVisible()
+    if (this.dbHelperReady && this.workspaceVisible) this.cleanupExpiredTrash()
+  }
+
   onBackground(): void {
+    this.inForeground = false
+    this.visibilityVersion++
     AppStorage.setOrCreate<boolean>('rssInBackground', true)
     hilog.info(DOMAIN, 'testTag', '%{public}s', 'Ability onBackground');
   }
 
   private async cleanupExpiredTrash(): Promise<void> {
-    if (this.maintenanceRunning) return
+    // A startup sweep can visit every private attachment. Never start it
+    // against an unopened store or while the first workspace is rendering.
+    if (!this.dbHelperReady || !this.workspaceVisible || !this.inForeground ||
+      this.destroyed || this.maintenanceRunning) return
     this.maintenanceRunning = true
     try {
       const result: TrashCleanupResult = await TrashService.cleanupExpired(this.context)
-      if (result.deleted > 0) {
+      if (!this.destroyed && result.deleted > 0) {
         const version: number = AppStorage.get<number>('localDataVersion') ?? 0
         AppStorage.setOrCreate<number>('localDataVersion', version + 1)
         hilog.info(DOMAIN, 'testTag', 'Expired trash cleaned: %{public}d', result.deleted)
       }
-      await StorageService.cleanupOrphanedPrivateStorage(this.context)
-      // Retention also applies when a feed's automatic refresh is disabled.
-      await DBHelper.cleanupAllExpiredArticles()
+      if (!this.destroyed && this.inForeground && this.workspaceVisible) {
+        await StorageService.cleanupOrphanedPrivateStorage(this.context)
+      }
+    } catch (err) {
+      hilog.warn(DOMAIN, 'testTag', 'Storage maintenance failed: %{public}s', (err as Error).message)
+    }
+    try {
+      // An unrelated attachment or trash error must not block RSS retention.
+      if (!this.inForeground || !this.workspaceVisible || this.destroyed) return
+      const changed = await DBHelper.cleanupAllExpiredArticles('read', (id: number, error: Error) => {
+        hilog.warn(DOMAIN, 'testTag', 'RSS cleanup failed for %{public}d: %{public}s', id, error.message)
+      })
+      if (this.destroyed || !changed) return
       const feedVersion: number = AppStorage.get<number>('feedDataVersion') ?? 0
       AppStorage.setOrCreate<number>('feedDataVersion', feedVersion + 1)
     } catch (err) {
-      hilog.warn(DOMAIN, 'testTag', 'Scheduled maintenance failed: %{public}s', (err as Error).message)
+      hilog.warn(DOMAIN, 'testTag', 'RSS maintenance failed: %{public}s', (err as Error).message)
     } finally {
       this.maintenanceRunning = false
     }
@@ -231,30 +389,15 @@ export default class EntryAbility extends UIAbility {
   }
 
   private extractShareData(want: Want): string {
-    if (want.action === 'ohos.want.action.sendData') {
-      const parameters: Record<string, Object> = want.parameters ?? {}
-      const content: string = (parameters['content'] as string) ?? ''
-      if (content.length > 0) {
-        hilog.info(DOMAIN, 'testTag', 'Share data from content: %{public}s', content.substring(0, 100));
-        return content
-      }
-      const url: string = (parameters['url'] as string) ?? ''
-      if (url.length > 0) {
-        hilog.info(DOMAIN, 'testTag', 'Share data from url: %{public}s', url.substring(0, 100));
-        return url
-      }
-      const text: string = (parameters['text'] as string) ?? ''
-      if (text.length > 0) {
-        hilog.info(DOMAIN, 'testTag', 'Share data from text: %{public}s', text.substring(0, 100));
-        return text
-      }
-      const uri: string = want.uri ?? ''
-      if (uri.length > 0) {
-        hilog.info(DOMAIN, 'testTag', 'Share data from uri: %{public}s', uri.substring(0, 100));
-        return uri
-      }
+    if (want.action !== 'ohos.want.action.sendData') return ''
+    const parameters: Record<string, Object> = want.parameters ?? {}
+    // External shares may contain lists or records. Only accept text, and
+    // keep private URLs and document contents out of startup diagnostics.
+    for (const key of ['content', 'url', 'text']) {
+      const value = parameters[key]
+      if (typeof value === 'string' && value.length > 0) return value
     }
-    return ''
+    return typeof want.uri === 'string' ? want.uri : ''
   }
 
   private applySavedColorMode(): void {

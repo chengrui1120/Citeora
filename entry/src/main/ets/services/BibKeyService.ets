@@ -2,8 +2,8 @@ import { i18n } from '@kit.LocalizationKit'
 import { LiteratureItem } from '../model/LiteratureItem'
 import { AuthorName } from '../utils/AuthorName'
 import { PreferencesUtil } from '../utils/PreferencesUtil'
-import { CitationService } from './CitationService'
-import { JournalAbbrevService } from './JournalAbbrevService'
+import lazy { CitationService } from './CitationService'
+import lazy { JournalAbbrevService } from './JournalAbbrevService'
 
 export class BibKeyRule {
   template: string = '{author}{year}'

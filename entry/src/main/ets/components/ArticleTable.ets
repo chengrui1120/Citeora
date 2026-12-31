@@ -54,12 +54,16 @@ struct ArticleRow {
   @ObjectLink article: RssArticle
   @Prop stacked: boolean = false
   @Prop selectedArticleId: number = 0
+  @Prop readingArticleId: number = 0
   onArticleClick: (id: number) => void = () => {}
   onArticleDoubleClick: (id: number) => void = () => {}
-  onContextMenuArticle: (id: number) => void = () => {}
 
   private lastClickTime: number = 0
   private lastClickedId: number = 0
+
+  private showsUnread(): boolean {
+    return !this.article.isRead && this.article.id !== this.readingArticleId
+  }
 
   build() {
     Row() {
@@ -73,14 +77,14 @@ struct ArticleRow {
               Text(PreferencesUtil.isAppLanguageZh() ? '✓ 已入库' : '✓ In library')
                 .fontSize(this.ui.caption).fontColor(this.fontAccent)
             }
-            if (!this.article.isRead) {
+            if (this.showsUnread()) {
               Row().width(7).height(7).borderRadius(4).backgroundColor(this.fontAccent)
             }
           }.width('100%')
           Text(this.article.title.length > 0 ? this.article.title : $r('app.string.no_title'))
             .fontSize(this.ui.title)
-            .fontColor(this.article.isRead ? this.fontTertiary : this.fontPrimary)
-            .fontWeight(this.article.isRead ? FontWeight.Normal : FontWeight.Bold)
+            .fontColor(this.showsUnread() ? this.fontPrimary : this.fontSecondary)
+            .fontWeight(this.showsUnread() ? FontWeight.Bold : FontWeight.Normal)
             .width('100%').maxLines(2).textOverflow({ overflow: TextOverflow.Ellipsis })
           Row({ space: 8 }) {
             Text(this.article.author).fontSize(this.ui.secondary).fontColor(this.fontSecondary)
@@ -92,8 +96,8 @@ struct ArticleRow {
       } else {
         Text(this.article.title.length > 0 ? this.article.title : $r('app.string.no_title'))
           .fontSize(this.ui.body)
-          .fontColor(this.article.isRead ? this.fontTertiary : this.fontPrimary)
-          .fontWeight(this.article.isRead ? FontWeight.Normal : FontWeight.Bold)
+          .fontColor(this.showsUnread() ? this.fontPrimary : this.fontSecondary)
+          .fontWeight(this.showsUnread() ? FontWeight.Bold : FontWeight.Normal)
           .layoutWeight(1)
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -101,7 +105,7 @@ struct ArticleRow {
 
         Text(this.article.author)
           .fontSize(this.ui.caption)
-          .fontColor(this.article.isRead ? this.fontDisabled : this.fontSecondary)
+          .fontColor(this.showsUnread() ? this.fontSecondary : this.fontDisabled)
           .width(140)
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -109,7 +113,7 @@ struct ArticleRow {
 
         Text(RssParser.formatDate(this.article.publishDate))
           .fontSize(this.ui.caption)
-          .fontColor(this.article.isRead ? this.fontDisabled : this.fontTertiary)
+          .fontColor(this.showsUnread() ? this.fontTertiary : this.fontDisabled)
           .width(112)
           .flexShrink(0)
       }
@@ -131,22 +135,36 @@ struct ArticleRow {
         this.lastClickedId = this.article.id
       }
     })
-    .onMouse((event: MouseEvent) => {
-      if (event.button === MouseButton.Right && event.action === MouseAction.Press) {
-        this.onContextMenuArticle(this.article.id)
+  }
+}
+
+// Navigation shared by the empty overview and both reading layouts. It fits
+// in the title line without bringing back a separate article toolbar.
+@Component
+export struct FeedManagementLink {
+  @StorageProp('layoutMetrics') ui: LayoutMetrics = new LayoutMetrics()
+  @StorageProp('themeFontAccent') accent: string = ''
+  @StorageProp('themeAccentBackground') tint: string = ''
+  open: () => void = () => {}
+
+  build() {
+    Button({ type: ButtonType.Normal }) {
+      Row({ space: 5 }) {
+        SymbolGlyph($r('sys.symbol.slider_horizontal_2')).fontSize(16).fontColor([this.accent])
+        Text($r('app.string.rss_manage')).fontSize(this.ui.secondary).fontColor(this.accent)
+          .maxLines(1).minFontSize(12).maxFontSize(this.ui.secondary)
       }
-    })
-    .onTouch((event: TouchEvent) => {
-      if (event.type === TouchType.Down) {
-        this.onContextMenuArticle(this.article.id)
-      }
-    })
+    }.height(this.ui.control).padding({ left: 9, right: 9 }).margin({ left: 6 })
+    .backgroundColor(this.tint).borderRadius(10).accessibilityText($r('app.string.rss_manage'))
+    .onClick(() => this.open())
   }
 }
 
 @Component
 export struct ArticleTable {
   @State stacked: boolean = true
+  @StorageProp('deviceLayout') @Watch('onArticleDeviceChanged') deviceLayout: number = 0
+  private articleWidth: number = 0
   @StorageProp('layoutMetrics') ui: LayoutMetrics = new LayoutMetrics()
   @StorageLink('themeFontPrimary') fontPrimary: string = ''
   @StorageLink('themeFontTertiary') fontTertiary: string = ''
@@ -159,6 +177,7 @@ export struct ArticleTable {
   @StorageLink('themeComponentBackground') componentBackground: string = ''
   @Link @Watch('onArticlesChanged') articles: Array<RssArticle>
   @Prop selectedArticleId: number = 0
+  @Prop readingArticleId: number = 0
   @Prop firstVisible: number = 0
   onPosition: (first: number) => void = () => {}
   private scrollTicket: number = 0
@@ -173,6 +192,8 @@ export struct ArticleTable {
   onArticleDoubleClick: (id: number) => void = () => {}
   onRetry: () => void = () => {}
   onViewArticleOnline: (id: number) => void = () => {}
+  onMarkFeedRead: (feedId: number) => void = () => {}
+  onManageFeeds: () => void = () => {}
   onLoadMore: () => void = () => {}
 
   private listScroller: Scroller = new Scroller()
@@ -185,15 +206,30 @@ export struct ArticleTable {
 
   private onArticlesChanged(): void {
     const count = this.articleSource.totalCount()
+    // Updating read flags must not align a partially visible row to the top.
+    const sameOrder = count === this.articles.length &&
+      this.articles.every((row: RssArticle, i: number) => row.id === this.articleSource.getData(i).id)
+    if (sameOrder) {
+      this.articleSource.reloadData(this.articles)
+      return
+    }
     const appending = count > 0 && this.articles.length > count &&
+      this.articles[0].id === this.articleSource.getData(0).id &&
       this.articles[count - 1].id === this.articleSource.getData(count - 1).id
     const first = this.articleSource.getData(this.firstVisible)
-    const anchor = first && !appending ? this.articles.findIndex((row: RssArticle) => row.id === first.id) : -1
+    const anchor = this.firstVisible > 0 && first && !appending ?
+      this.articles.findIndex((row: RssArticle) => row.id === first.id) : -1
+    // A reader at the top should see new arrivals. Only follow an old row
+    // further down, and cancel delayed scrolls from a replaced list.
+    if (!appending) {
+      this.scrollTicket++
+      this.restoring = false
+    }
     this.articleSource.reloadData(this.articles)
     if (appending || !this.articles.length || this.isLoading) return
     const target = Math.min(this.articles.length - 1, anchor >= 0 ? anchor : this.firstVisible)
-    if (target <= 0) return
-    const ticket = ++this.scrollTicket
+    if (target === 0 && !first) return
+    const ticket = this.scrollTicket
     this.restoring = true
     setTimeout((): void => {
       if (this.scrollTicket !== ticket) return
@@ -210,6 +246,17 @@ export struct ArticleTable {
 
   aboutToDisappear(): void {
     this.scrollTicket++
+    this.restoring = false
+  }
+
+  private setArticleWidth(width: number): void {
+    if (width <= 0) return
+    this.articleWidth = width
+    this.stacked = this.deviceLayout === 1 || width < 560
+  }
+
+  private onArticleDeviceChanged(): void {
+    this.setArticleWidth(this.articleWidth)
   }
 
   build() {
@@ -230,6 +277,7 @@ export struct ArticleTable {
             .margin({ left: 8 })
             .color(this.brandPrimary)
         }
+        FeedManagementLink({ open: this.onManageFeeds })
       }
       .width('100%')
       .constraintSize({ minHeight: this.ui.toolbar })
@@ -279,7 +327,7 @@ export struct ArticleTable {
         .layoutWeight(1)
         .justifyContent(FlexAlign.Center)
         .alignItems(HorizontalAlign.Center)
-      } else if (this.errorMessage.length > 0) {
+      } else if (this.errorMessage.length > 0 && !this.articles.length) {
         Column() {
           Text($r('app.string.empty_load_failed'))
             .fontSize(this.ui.title)
@@ -324,17 +372,16 @@ export struct ArticleTable {
                 article: article,
                 stacked: this.stacked,
                 selectedArticleId: this.selectedArticleId,
+                readingArticleId: this.readingArticleId,
                 onArticleClick: (id: number): void => { this.onArticleClick(id) },
-                onArticleDoubleClick: (id: number): void => { this.onArticleDoubleClick(id) },
-                onContextMenuArticle: (id: number): void => {
-                  this.contextMenuArticleId = id
-                }
+                onArticleDoubleClick: (id: number): void => { this.onArticleDoubleClick(id) }
               })
             }
             .bindContextMenu(
               this.articleContextMenuBuilder,
               ResponseType.RightClick,
               {
+                onAppear: () => { this.contextMenuArticleId = article.id },
                 onDisappear: () => {
                   this.contextMenuArticleId = 0
                 }
@@ -344,6 +391,7 @@ export struct ArticleTable {
               this.articleContextMenuBuilder,
               ResponseType.LongPress,
               {
+                onAppear: () => { this.contextMenuArticleId = article.id },
                 onDisappear: () => {
                   this.contextMenuArticleId = 0
                 }
@@ -396,8 +444,14 @@ export struct ArticleTable {
     .height('100%')
     .backgroundColor(this.componentBackground)
     .onAreaChange((_old: Area, area: Area) => {
-      if (typeof area.width === 'number' && area.width > 0) this.stacked = area.width < 560
+      if (typeof area.width === 'number') this.setArticleWidth(area.width)
     })
+  }
+
+  private markContextFeedRead(): void {
+    // In the combined list the clicked article identifies the feed, not the selected row.
+    const target = this.articles.find((item: RssArticle) => item.id === this.contextMenuArticleId)
+    if (target && target.feedId > 0) this.onMarkFeedRead(target.feedId)
   }
 
   @Builder
@@ -407,6 +461,8 @@ export struct ArticleTable {
         .onClick(() => {
           this.onViewArticleOnline(this.contextMenuArticleId)
         })
+      MenuItem({ content: $r('app.string.rss_mark_feed_read') })
+        .onClick(() => this.markContextFeedRead())
     }
   }
 }

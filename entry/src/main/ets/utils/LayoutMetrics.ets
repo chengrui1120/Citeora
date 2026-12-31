@@ -12,13 +12,25 @@ export class LayoutMetrics {
   tableRow: number
   compactWindow: boolean
   desktop: boolean
+  // 0 follows the actual device and adaptive window breakpoints. Overrides
+  // change presentation only, never permissions or the cloud device identity.
+  deviceLayout: number
+  static readonly phone: number = 1
+  static readonly tablet: number = 2
+  static readonly foldable: number = 3
+  static readonly computer: number = 4
+
+  static layoutChoice(value: number): number {
+    return Number.isInteger(value) && value >= 0 && value <= LayoutMetrics.computer ? value : 0
+  }
 
   constructor(width: number = 0, height: number = 0, density: number = 0, text: number = 0,
-    desktop: boolean = false) {
-    this.desktop = desktop
-    this.compactWindow = width < 600
+    desktop: boolean = false, deviceLayout: number = 0) {
+    this.deviceLayout = LayoutMetrics.layoutChoice(deviceLayout)
+    this.desktop = this.deviceLayout === 0 ? desktop : this.deviceLayout === LayoutMetrics.computer
+    this.compactWindow = width < 600 || this.deviceLayout === LayoutMetrics.phone
     const short = height > 0 && height < 500
-    const comfortable = density === 1 || (density === 0 && !desktop && !short)
+    const comfortable = density === 1 || (density === 0 && !this.desktop && !short)
     const compact = density === 3 || (density === 0 && short)
     const offset = text === 1 ? -1 : (text === 2 ? 2 : 0)
     this.caption = Math.max(12, (comfortable ? 13 : 12) + offset)
@@ -26,7 +38,7 @@ export class LayoutMetrics {
     this.body = (comfortable ? 15 : 14) + offset
     this.title = (comfortable ? 16 : 15) + offset
     this.heading = (comfortable ? 20 : 18) + offset
-    this.control = desktop && !comfortable ? (compact ? 34 : 36) : 44
+    this.control = this.desktop && !comfortable && desktop ? (compact ? 34 : 36) : 44
     this.toolbar = Math.max(this.control + 4, compact ? 42 : (comfortable ? 54 : 48))
     this.gutter = width < 360 ? 12 : (width < 600 ? 16 : (compact ? 12 : (comfortable ? 20 : 16)))
     this.rowPadding = compact ? 5 : (comfortable ? 11 : 8)

@@ -151,9 +151,14 @@ export class BrowserTabManager {
   private static limitNotifyAt: number = 0
   private static limitNotifyConsumed: boolean = true
 
-  static setCallbacks(onTabsChanged: (() => void) | null, onActiveTabChanged: (() => void) | null): void {
+  static setCallbacks(onTabsChanged: (() => void) | null, onActiveTabChanged: (() => void) | null): () => void {
     BrowserTabManager.onTabsChangedCallback = onTabsChanged
     BrowserTabManager.onActiveTabChangedCallback = onActiveTabChanged
+    return (): void => {
+      if (BrowserTabManager.onActiveTabChangedCallback !== onActiveTabChanged) return
+      BrowserTabManager.onTabsChangedCallback = null
+      BrowserTabManager.onActiveTabChangedCallback = null
+    }
   }
 
   static getTabs(): Array<BrowserTab> {
@@ -174,8 +179,9 @@ export class BrowserTabManager {
   }
 
   /** Restores the persisted browser session; empty sessions get a start-page tab. */
-  static async init(): Promise<void> {
+  static async init(active: () => boolean = (): boolean => true): Promise<void> {
     const restored: Array<BrowserTab> = await PreferencesUtil.getBrowserTabs()
+    if (!active()) return
     const restoredActiveId: string = PreferencesUtil.getBrowserActiveTabId()
     if (BrowserTabManager.tabs.length === 0) {
       BrowserTabManager.tabs = restored
@@ -203,7 +209,8 @@ export class BrowserTabManager {
       hilog.info(DOMAIN, TAG, 'init: empty session, created start-page tab')
     }
     BrowserTabManager.recomputeAlive()
-    BrowserTabManager.saveState()
+    // Opening a session is read-only. A transient preference read failure
+    // must never replace existing tabs with a freshly created blank page.
     BrowserTabManager.notifyTabsChanged()
     BrowserTabManager.notifyActiveChanged()
     hilog.info(DOMAIN, TAG,

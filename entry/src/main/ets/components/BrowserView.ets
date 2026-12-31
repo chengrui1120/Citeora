@@ -42,9 +42,10 @@ export struct BrowserView {
   private mountedInitialUrls: Map<string, string> = new Map()
   /** Start-page address input text per tab. */
   private startInputs: Map<string, string> = new Map()
+  private detachTabs?: () => void
 
   aboutToAppear(): void {
-    BrowserTabManager.setCallbacks(
+    this.detachTabs = BrowserTabManager.setCallbacks(
       (): void => { this.refreshFromManager() },
       (): void => { this.refreshFromManager() }
     )
@@ -58,7 +59,8 @@ export struct BrowserView {
   }
 
   aboutToDisappear(): void {
-    BrowserTabManager.setCallbacks(null, null)
+    this.detachTabs?.()
+    this.detachTabs = undefined
     hilog.info(DOMAIN, TAG, 'aboutToDisappear: manager callbacks released')
   }
 

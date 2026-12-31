@@ -17,7 +17,7 @@
  *   - Custom dictionary support
  *
  * Usage:
- *   JournalAbbrevService.init()  // call once at startup
+ *   // First use loads the bundled dictionary.
  *   const abbr = JournalAbbrevService.lookupOrOriginal('Nature Medicine')
  *   // → 'Nat. Med.'
  *   const full = JournalAbbrevService.resolveReverse('Nat. Med.')
@@ -75,7 +75,7 @@ export class JournalAbbrevService {
 
   /**
    * Initialize the abbreviation database from rawfile.
-   * Call this once during app startup, or it will lazy-load on first lookup.
+   * Optional explicit preload. Normal startup relies on first lookup.
    */
   static init(): void {
     if (JournalAbbrevService.loaded) {
@@ -415,7 +415,7 @@ export class JournalAbbrevService {
   private static loadFromRawFile(): void {
     try {
       const context: common.UIAbilityContext | undefined =
-        AppStorage.get<common.UIAbilityContext>('context')
+        AppStorage.get<common.UIAbilityContext>('abilityContext') ?? AppStorage.get<common.UIAbilityContext>('context')
       if (context === undefined || context === null) {
         hilog.warn(DOMAIN, TAG, 'No context available for loading journal abbreviations')
         return

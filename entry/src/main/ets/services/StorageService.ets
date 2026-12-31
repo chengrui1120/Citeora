@@ -2357,12 +2357,15 @@ export class StorageService {
   /**
    * Activate persisted permission on app start
    */
-  static async activatePersistedPermission(): Promise<boolean> {
+  static async activatePersistedPermission(current: () => boolean = (): boolean => true): Promise<boolean> {
     if (!StorageService.isExternalStorage()) {
       StorageService.externalPermissionHealthy = false
       return true
     }
       const folderUri: string = PreferencesUtil.getStorageUri()
+      // An old window's grant must not change the health of its replacement.
+      const applies = (): boolean => current() && StorageService.isExternalStorage() &&
+        PreferencesUtil.getStorageUri() === folderUri
       hilog.info(DOMAIN, TAG, `[PERM-DEBUG] activatePersistedPermission: folderUri='${folderUri.substring(0, 50)}...'`)
       if (folderUri.length === 0) {
         StorageService.externalPermissionHealthy = false
@@ -2409,6 +2412,7 @@ export class StorageService {
           operationMode: fileShare.OperationMode.READ_MODE | fileShare.OperationMode.WRITE_MODE
         }
         await fileShare.activatePermission([basicPolicy])
+        if (!applies()) return false
         hilog.info(DOMAIN, TAG, `[PERM-DEBUG] activatePermission READ+WRITE succeeded`)
         // After activation the URI is temporarily accessible, which satisfies
         // persistPermission's prerequisite.  Try upgrading to include
@@ -2428,6 +2432,7 @@ export class StorageService {
           hilog.warn(DOMAIN, TAG,
             `[PERM-DEBUG] persistPermission upgrade failed (non-fatal): ${(upgradeErr as BusinessError).message}`)
         }
+        if (!applies()) return false
         // Activate the upgraded modes if the persist succeeded
         try {
           await fileShare.activatePermission([fullPolicy])
@@ -2436,6 +2441,7 @@ export class StorageService {
           hilog.warn(DOMAIN, TAG,
             `[PERM-DEBUG] activatePermission full modes failed (non-fatal): ${(activateErr as BusinessError).message}`)
         }
+      if (!applies()) return false
       if (!StorageService.checkExternalStorageHealth()) {
         hilog.error(DOMAIN, TAG, `[PERM-DEBUG] Health check FAILED after activatePermission`)
         throw new Error(ServiceMsg.format('ss_permission_active_verify_failed'))
@@ -2443,6 +2449,7 @@ export class StorageService {
       hilog.info(DOMAIN, TAG, `[PERM-DEBUG] activatePersistedPermission SUCCESS, permissionHealthy=${StorageService.externalPermissionHealthy}`)
       return true
     } catch (e) {
+      if (!applies()) return false
       StorageService.externalPermissionHealthy = false
       const message: string = (e as BusinessError).message
       hilog.error(DOMAIN, TAG, `[PERM-DEBUG] activatePersistedPermission FAILED: ${message}`)

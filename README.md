@@ -356,9 +356,9 @@ bm install -r /data/local/tmp/xxx.hap
 
 ## 版本
 
-当前版本：2.5.2 (buildVersion 28)
+当前版本：2.5.3 (buildVersion 29)
 
-- versionCode: 2050002
-- versionName: 2.5.2
+- versionCode: 2050003
+- versionName: 2.5.3
 - 最低兼容 SDK: API 24
 - 目标 SDK: API 24

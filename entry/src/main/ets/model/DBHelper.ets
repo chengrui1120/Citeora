@@ -5,6 +5,7 @@ import { hilog } from '@kit.PerformanceAnalysisKit'
 import { BusinessError } from '@kit.BasicServicesKit'
 import { util } from '@kit.ArkTS'
 import { RssFeed } from './RssFeed'
+import { FeedManagementPlan } from './FeedManagement'
 import { RssArticle } from './RssArticle'
 import { LiteratureItem } from './LiteratureItem'
 import { Attachment } from './Attachment'
@@ -84,6 +85,15 @@ export interface RssReadStamp {
   added: number
   clock: number
   favorite: boolean
+}
+
+interface RssIncomingReads {
+  lastPending: number
+  previouslyRead: Set<number>
+}
+
+interface RssReadBoundary extends RssIncomingReads {
+  firstArticle: number
 }
 
 export interface PdfVersionSwitch {
@@ -871,6 +881,10 @@ export class DBHelper {
    */
   private static writeQueue: Promise<void> = Promise.resolve()
   private static unconfirmedStore: relationalStore.RdbStore | null = null
+  // A click may occur inside a suspended transaction. Reading max(id) on
+  // this connection then would include rows that have not committed yet.
+  // Only commits ahead of the queued mark-all can narrow its scope.
+  private static rssReadBoundaries: Set<RssReadBoundary> = new Set<RssReadBoundary>()
 
   private static runSerializedWrite<T>(operation: () => Promise<T>): Promise<T> {
     const result: Promise<T> = DBHelper.writeQueue.then((): Promise<T> => {
@@ -915,6 +929,20 @@ export class DBHelper {
     }
   }
 
+  private static readonly PRIMARY_FLAGS: string = `UPDATE local_articles SET hasPrimaryAttachment = ` +
+    `CASE WHEN EXISTS (SELECT 1 FROM attachments a WHERE a.itemId = local_articles.id ` +
+    `AND a.isPrimary = 1) THEN 1 ELSE 0 END WHERE hasPrimaryAttachment != ` +
+    `CASE WHEN EXISTS (SELECT 1 FROM attachments a WHERE a.itemId = local_articles.id ` +
+    `AND a.isPrimary = 1) THEN 1 ELSE 0 END`
+
+  // One commit per DDL batch. The transaction owns the writer queue, so its
+  // statements must not enqueue another serialized write behind themselves.
+  private static runSchemaBatch(statements: string[]): Promise<void> {
+    return DBHelper.runTransaction<void>(async (): Promise<void> => {
+      for (const sql of statements) await DBHelper.executeSqlUnlocked(sql)
+    })
+  }
+
   static async init(context: common.UIAbilityContext): Promise<void> {
     try {
       DBHelper.store = await relationalStore.getRdbStore(context, STORE_CONFIG)
@@ -925,46 +953,35 @@ export class DBHelper {
       throw new Error(`Database open failed; original database was preserved: ${openMessage}`)
     }
     try {
-      await DBHelper.safeExecuteSql(SQL_CREATE_FEEDS_TABLE)
-      await DBHelper.safeExecuteSql(SQL_CREATE_ARTICLES_TABLE)
-      await DBHelper.safeExecuteSql(SQL_CREATE_RSS_SEEN_ARTICLES_TABLE)
+      await DBHelper.runSchemaBatch([
+        SQL_CREATE_FEEDS_TABLE, SQL_CREATE_ARTICLES_TABLE, SQL_CREATE_RSS_SEEN_ARTICLES_TABLE,
+        SQL_CREATE_LOCAL_ARTICLES_TABLE, SQL_CREATE_COLLECTIONS_TABLE, SQL_CREATE_COLLECTION_ARTICLES_TABLE,
+        SQL_CREATE_TAGS_TABLE, SQL_CREATE_ARTICLE_TAGS_TABLE, SQL_CREATE_NOTES_TABLE,
+        SQL_CREATE_NOTE_REVISIONS_TABLE, SQL_CREATE_FEED_REVISIONS_TABLE,
+        SQL_CREATE_PDF_ANNOTATIONS_TABLE, SQL_CREATE_PDF_READING_STATES_TABLE,
+        SQL_CREATE_AI_CHATS_TABLE, SQL_CREATE_AI_MESSAGES_TABLE,
+        SQL_CREATE_WEBSITES_TABLE, SQL_CREATE_ATTACHMENTS_TABLE,
+        SQL_CREATE_EXTERNAL_MANAGED_PATHS_TABLE,
+        SQL_CREATE_CLOUD_SYNC_EVENTS_TABLE, SQL_CREATE_READ_SNAPSHOTS_TABLE,
+        SQL_CREATE_CLOUD_SYNC_OBJECTS_TABLE, SQL_CREATE_ITEM_SYNC_KEYS_TABLE,
+        'CREATE INDEX IF NOT EXISTS idx_item_sync_origin ON item_sync_keys(syncKey)',
+        SQL_CREATE_CLOUD_SYNC_DEVICES_TABLE, SQL_CREATE_CLOUD_SYNC_TOMBSTONES_TABLE,
+        SQL_CREATE_REMOTE_DELETES, SQL_CREATE_APP_METADATA_TABLE
+      ])
       await DBHelper.addColumnIfMissing('rss_seen_articles', 'retainedAt',
         'ALTER TABLE rss_seen_articles ADD COLUMN retainedAt INTEGER NOT NULL DEFAULT 0')
-      await DBHelper.safeExecuteSql(SQL_CREATE_LOCAL_ARTICLES_TABLE)
-      await DBHelper.safeExecuteSql(SQL_CREATE_COLLECTIONS_TABLE)
-      await DBHelper.safeExecuteSql(SQL_CREATE_COLLECTION_ARTICLES_TABLE)
-      await DBHelper.safeExecuteSql(SQL_CREATE_TAGS_TABLE)
-      await DBHelper.safeExecuteSql(SQL_CREATE_ARTICLE_TAGS_TABLE)
-      await DBHelper.safeExecuteSql(SQL_CREATE_NOTES_TABLE)
-      await DBHelper.safeExecuteSql(SQL_CREATE_NOTE_REVISIONS_TABLE)
-      await DBHelper.safeExecuteSql(SQL_CREATE_FEED_REVISIONS_TABLE)
       await DBHelper.addColumnIfMissing('feed_revisions', 'resetAt',
         'ALTER TABLE feed_revisions ADD COLUMN resetAt INTEGER NOT NULL DEFAULT 0')
-      await DBHelper.safeExecuteSql(SQL_CREATE_PDF_ANNOTATIONS_TABLE)
-      await DBHelper.safeExecuteSql(SQL_CREATE_PDF_READING_STATES_TABLE)
-      await DBHelper.safeExecuteSql(SQL_CREATE_AI_CHATS_TABLE)
       // Legacy transcripts have no provable attachment identity; keep them read-only.
       await DBHelper.addColumnIfMissing('ai_chats', 'sourceId',
         "ALTER TABLE ai_chats ADD COLUMN sourceId TEXT NOT NULL DEFAULT ''")
-      await DBHelper.safeExecuteSql(SQL_CREATE_AI_MESSAGES_TABLE)
-      await DBHelper.safeExecuteSql(SQL_CREATE_WEBSITES_TABLE)
-      await DBHelper.safeExecuteSql(SQL_CREATE_ATTACHMENTS_TABLE)
       await DBHelper.addColumnIfMissing('attachments', 'promotionDigest',
         "ALTER TABLE attachments ADD COLUMN promotionDigest TEXT NOT NULL DEFAULT ''")
-      await DBHelper.safeExecuteSql(SQL_CREATE_EXTERNAL_MANAGED_PATHS_TABLE)
-      await DBHelper.safeExecuteSql(SQL_CREATE_CLOUD_SYNC_EVENTS_TABLE)
-      await DBHelper.safeExecuteSql(SQL_CREATE_READ_SNAPSHOTS_TABLE)
-      await DBHelper.safeExecuteSql(SQL_CREATE_CLOUD_SYNC_OBJECTS_TABLE)
-      await DBHelper.safeExecuteSql(SQL_CREATE_ITEM_SYNC_KEYS_TABLE)
-      await DBHelper.safeExecuteSql('CREATE INDEX IF NOT EXISTS idx_item_sync_origin ON item_sync_keys(syncKey)')
-      await DBHelper.safeExecuteSql(SQL_CREATE_CLOUD_SYNC_DEVICES_TABLE)
-      await DBHelper.safeExecuteSql(SQL_CREATE_CLOUD_SYNC_TOMBSTONES_TABLE)
-      await DBHelper.safeExecuteSql(SQL_CREATE_REMOTE_DELETES)
-      await DBHelper.safeExecuteSql(SQL_CREATE_APP_METADATA_TABLE)
       await DBHelper.migrateFeedColumns()
       await DBHelper.runTransaction<number>((): Promise<number> => DBHelper.repairSurvivingFeedsUnlocked())
-      await DBHelper.migrateLocalArticleColumns()
-      if (DBHelper.bibKeys) await DBHelper.migrateBibKeys()
+      const columns = new Map<string, Set<string>>()
+      await DBHelper.migrateLocalArticleColumns(columns)
+      if (DBHelper.bibKeys) await DBHelper.migrateBibKeys(columns)
       await DBHelper.prepareMigrationCopies()
       await DBHelper.runVersionedMaintenance()
       await DBHelper.ensurePerformanceIndexes()
@@ -1020,22 +1037,34 @@ export class DBHelper {
     return checkResult.toLowerCase() === 'ok'
   }
 
-  private static async columnExists(table: string, column: string): Promise<boolean> {
+  // Share schema reads only within a migration. Other stores and retries
+  // must observe their own schema, including partially completed upgrades.
+  private static async columnExists(table: string, column: string, columns?: Map<string, Set<string>>): Promise<boolean> {
+    const known = columns?.get(table)
+    if (known) return known.has(column)
     const resultSet: relationalStore.ResultSet = await DBHelper.safeQuerySql(`PRAGMA table_info(${table})`)
     try {
+      const names = new Set<string>()
       while (DBHelper.safeGoToNextRow(resultSet)) {
-        if (DBHelper.safeGetString(resultSet, 'name') === column) return true
+        names.add(DBHelper.safeGetString(resultSet, 'name'))
       }
-      return false
+      columns?.set(table, names)
+      return names.has(column)
     } finally {
       DBHelper.safeClose(resultSet)
     }
   }
 
-  private static async addColumnIfMissing(table: string, column: string, sql: string): Promise<boolean> {
-    if (await DBHelper.columnExists(table, column)) return false
-    await DBHelper.safeExecuteSql(sql)
-    if (!await DBHelper.columnExists(table, column)) {
+  private static async addColumnIfMissing(table: string, column: string, sql: string,
+    columns?: Map<string, Set<string>>, backfill: string = ''): Promise<boolean> {
+    if (await DBHelper.columnExists(table, column, columns)) return false
+    // The presence of the column gates a one-time backfill. Either commit
+    // both or leave the column missing for a safe retry after interruption.
+    if (backfill) await DBHelper.runSchemaBatch([sql, backfill])
+    else await DBHelper.safeExecuteSql(sql)
+    // Verify the actual column before any dependent backfill or index creation.
+    columns?.delete(table)
+    if (!await DBHelper.columnExists(table, column, columns)) {
       throw new Error(`Database migration did not create ${table}.${column}`)
     }
     return true
@@ -1043,34 +1072,31 @@ export class DBHelper {
 
   private static async migrateFeedColumns(): Promise<void> {
     if (!DBHelper.store) return
-    await DBHelper.addColumnIfMissing('rss_feeds', 'unreadRetentionDays', SQL_ALTER_FEEDS_ADD_UNREAD_RETENTION)
-    await DBHelper.addColumnIfMissing('rss_feeds', 'readRetentionDays', SQL_ALTER_FEEDS_ADD_READ_RETENTION)
-    await DBHelper.addColumnIfMissing('rss_feeds', 'refreshIntervalMinutes', SQL_ALTER_FEEDS_ADD_REFRESH_INTERVAL)
+    const columns = new Map<string, Set<string>>()
+    await DBHelper.addColumnIfMissing('rss_feeds', 'unreadRetentionDays', SQL_ALTER_FEEDS_ADD_UNREAD_RETENTION, columns)
+    await DBHelper.addColumnIfMissing('rss_feeds', 'readRetentionDays', SQL_ALTER_FEEDS_ADD_READ_RETENTION, columns)
+    await DBHelper.addColumnIfMissing('rss_feeds', 'refreshIntervalMinutes', SQL_ALTER_FEEDS_ADD_REFRESH_INTERVAL, columns)
     await DBHelper.addColumnIfMissing('rss_feeds', 'settingsAt',
-      'ALTER TABLE rss_feeds ADD COLUMN settingsAt INTEGER NOT NULL DEFAULT 0')
+      'ALTER TABLE rss_feeds ADD COLUMN settingsAt INTEGER NOT NULL DEFAULT 0', columns)
     // HTTP conditional-request validators for RSS fetches.
     await DBHelper.addColumnIfMissing('rss_feeds', 'etag',
-      "ALTER TABLE rss_feeds ADD COLUMN etag TEXT DEFAULT ''")
+      "ALTER TABLE rss_feeds ADD COLUMN etag TEXT DEFAULT ''", columns)
     await DBHelper.addColumnIfMissing('rss_feeds', 'lastModified',
-      "ALTER TABLE rss_feeds ADD COLUMN lastModified TEXT DEFAULT ''")
+      "ALTER TABLE rss_feeds ADD COLUMN lastModified TEXT DEFAULT ''", columns)
     // Persisted consecutive-304 counter for the stale-edge full-fetch
     // fallback in RssParser (idempotent: fresh installs already create the
     // column in SQL_CREATE_FEEDS_TABLE; addColumnIfMissing skips it then).
     await DBHelper.addColumnIfMissing('rss_feeds', 'notModifiedStreak',
-      'ALTER TABLE rss_feeds ADD COLUMN notModifiedStreak INTEGER DEFAULT 0')
-    await DBHelper.addColumnIfMissing('rss_articles', 'dateAdded', SQL_ALTER_ARTICLES_ADD_DATE_ADDED)
+      'ALTER TABLE rss_feeds ADD COLUMN notModifiedStreak INTEGER DEFAULT 0', columns)
+    await DBHelper.addColumnIfMissing('rss_articles', 'dateAdded', SQL_ALTER_ARTICLES_ADD_DATE_ADDED, columns)
     await DBHelper.addColumnIfMissing('rss_articles', 'readDoiKey',
-      "ALTER TABLE rss_articles ADD COLUMN readDoiKey TEXT NOT NULL DEFAULT ''")
-    const newReadClock: boolean = await DBHelper.addColumnIfMissing('rss_articles', 'readModifiedAt',
-      'ALTER TABLE rss_articles ADD COLUMN readModifiedAt INTEGER NOT NULL DEFAULT 0')
-    if (newReadClock) {
-      // Only a formerly read key that still exists locally can establish an
-      // explicit pre-upgrade unread. Never clear reads for unseen or expired items.
-      await DBHelper.safeExecuteSql(
-        'UPDATE rss_articles SET readModifiedAt = 1 WHERE isRead = 0 AND EXISTS (' +
-        'SELECT 1 FROM read_state_snapshots s WHERE s.feedId = rss_articles.feedId AND ' +
-        "s.articleKey <> '' AND s.articleKey = coalesce(nullif(rss_articles.guid,''),rss_articles.contentFingerprint))")
-    }
+      "ALTER TABLE rss_articles ADD COLUMN readDoiKey TEXT NOT NULL DEFAULT ''", columns)
+    // Only a formerly read key still present locally establishes an explicit unread.
+    await DBHelper.addColumnIfMissing('rss_articles', 'readModifiedAt',
+      'ALTER TABLE rss_articles ADD COLUMN readModifiedAt INTEGER NOT NULL DEFAULT 0', columns,
+      'UPDATE rss_articles SET readModifiedAt = 1 WHERE isRead = 0 AND EXISTS (' +
+      'SELECT 1 FROM read_state_snapshots s WHERE s.feedId = rss_articles.feedId AND ' +
+      "s.articleKey <> '' AND s.articleKey = coalesce(nullif(rss_articles.guid,''),rss_articles.contentFingerprint))")
     await DBHelper.safeExecuteSql(SQL_CREATE_RSS_PENDING_TABLE)
     await DBHelper.safeExecuteSql(SQL_CREATE_RSS_DEFERRED_TABLE)
     await DBHelper.safeExecuteSql(SQL_CREATE_RSS_ALIASES_TABLE)
@@ -1079,7 +1105,7 @@ export class DBHelper {
     await DBHelper.safeExecuteSql(SQL_DELETE_RSS_ALIASES)
     await DBHelper.safeExecuteSql(SQL_CREATE_RSS_RDF_KEYS)
     await DBHelper.addColumnIfMissing('rss_rdf_keys', 'readDoiKey',
-      "ALTER TABLE rss_rdf_keys ADD COLUMN readDoiKey TEXT NOT NULL DEFAULT ''")
+      "ALTER TABLE rss_rdf_keys ADD COLUMN readDoiKey TEXT NOT NULL DEFAULT ''", columns)
     await DBHelper.safeExecuteSql('CREATE INDEX IF NOT EXISTS rss_rdf_owner ON rss_rdf_keys(feedId,articleId)')
     await DBHelper.safeExecuteSql('CREATE INDEX IF NOT EXISTS rss_rdf_doi ON rss_rdf_keys(feedId,doi)')
     await DBHelper.safeExecuteSql(SQL_RESET_RSS_RDF_KEYS)
@@ -1097,35 +1123,33 @@ export class DBHelper {
     await DBHelper.safeExecuteSql('DROP TRIGGER IF EXISTS rss_reset_pending_read')
     // Cloud sync change detection for subscriptions and websites.
     await DBHelper.addColumnIfMissing('rss_feeds', 'dateModified',
-      'ALTER TABLE rss_feeds ADD COLUMN dateModified INTEGER DEFAULT 0')
+      'ALTER TABLE rss_feeds ADD COLUMN dateModified INTEGER DEFAULT 0', columns)
     await DBHelper.addColumnIfMissing('websites', 'dateModified',
-      'ALTER TABLE websites ADD COLUMN dateModified INTEGER DEFAULT 0')
+      'ALTER TABLE websites ADD COLUMN dateModified INTEGER DEFAULT 0', columns)
     await DBHelper.addColumnIfMissing('collections', 'dateModified',
-      'ALTER TABLE collections ADD COLUMN dateModified INTEGER DEFAULT 0')
+      'ALTER TABLE collections ADD COLUMN dateModified INTEGER DEFAULT 0', columns)
   }
 
-  private static async migrateLocalArticleColumns(): Promise<void> {
+  private static async migrateLocalArticleColumns(columns: Map<string, Set<string>>): Promise<void> {
     if (!DBHelper.store) return
     await DBHelper.addColumnIfMissing('local_articles', 'itemType',
-      'ALTER TABLE local_articles ADD COLUMN itemType TEXT DEFAULT \'journalArticle\'')
+      'ALTER TABLE local_articles ADD COLUMN itemType TEXT DEFAULT \'journalArticle\'', columns)
     await DBHelper.addColumnIfMissing('local_articles', 'volume',
-      'ALTER TABLE local_articles ADD COLUMN volume TEXT DEFAULT \'\'')
+      'ALTER TABLE local_articles ADD COLUMN volume TEXT DEFAULT \'\'', columns)
     await DBHelper.addColumnIfMissing('local_articles', 'issue',
-      'ALTER TABLE local_articles ADD COLUMN issue TEXT DEFAULT \'\'')
+      'ALTER TABLE local_articles ADD COLUMN issue TEXT DEFAULT \'\'', columns)
     await DBHelper.addColumnIfMissing('local_articles', 'pages',
-      'ALTER TABLE local_articles ADD COLUMN pages TEXT DEFAULT \'\'')
+      'ALTER TABLE local_articles ADD COLUMN pages TEXT DEFAULT \'\'', columns)
     await DBHelper.addColumnIfMissing('local_articles', 'publisher',
-      'ALTER TABLE local_articles ADD COLUMN publisher TEXT DEFAULT \'\'')
+      'ALTER TABLE local_articles ADD COLUMN publisher TEXT DEFAULT \'\'', columns)
     await DBHelper.addColumnIfMissing('local_articles', 'conference',
-      'ALTER TABLE local_articles ADD COLUMN conference TEXT DEFAULT \'\'')
+      'ALTER TABLE local_articles ADD COLUMN conference TEXT DEFAULT \'\'', columns)
     await DBHelper.addColumnIfMissing('local_articles', 'deletedAt',
-      'ALTER TABLE local_articles ADD COLUMN deletedAt INTEGER DEFAULT 0')
-    const attachmentFlagAdded: boolean = await DBHelper.addColumnIfMissing(
-      'local_articles', 'hasPrimaryAttachment',
-      'ALTER TABLE local_articles ADD COLUMN hasPrimaryAttachment INTEGER DEFAULT 0')
-    if (attachmentFlagAdded) await DBHelper.refreshAllHasPrimaryAttachment()
+      'ALTER TABLE local_articles ADD COLUMN deletedAt INTEGER DEFAULT 0', columns)
+    await DBHelper.addColumnIfMissing('local_articles', 'hasPrimaryAttachment',
+      'ALTER TABLE local_articles ADD COLUMN hasPrimaryAttachment INTEGER DEFAULT 0', columns, DBHelper.PRIMARY_FLAGS)
     await DBHelper.addColumnIfMissing('notes', 'type',
-      "ALTER TABLE notes ADD COLUMN type TEXT DEFAULT 'item'")
+      "ALTER TABLE notes ADD COLUMN type TEXT DEFAULT 'item'", columns)
   }
 
   /**
@@ -1453,44 +1477,28 @@ export class DBHelper {
   private static async ensurePerformanceIndexes(): Promise<void> {
     if (!DBHelper.store) return
     try {
-      await DBHelper.safeExecuteSql(
-        'CREATE INDEX IF NOT EXISTS idx_rss_articles_feed_read_date ON rss_articles(feedId, isRead, dateAdded)')
-      await DBHelper.safeExecuteSql(
-        'CREATE INDEX IF NOT EXISTS idx_rss_articles_feed_guid ON rss_articles(feedId, guid)')
-      await DBHelper.safeExecuteSql(
-        'CREATE INDEX IF NOT EXISTS idx_rss_articles_feed_fingerprint ON rss_articles(feedId, contentFingerprint)')
-      await DBHelper.safeExecuteSql(
-        'CREATE INDEX IF NOT EXISTS idx_local_articles_deleted_added ON local_articles(deletedAt, dateAdded)')
-      await DBHelper.safeExecuteSql(
-        'CREATE INDEX IF NOT EXISTS idx_local_articles_doi ON local_articles(doi)')
-      await DBHelper.safeExecuteSql(
-        'CREATE INDEX IF NOT EXISTS idx_local_articles_link ON local_articles(link)')
-      await DBHelper.safeExecuteSql(
+      await DBHelper.runSchemaBatch([
+        'CREATE INDEX IF NOT EXISTS idx_rss_articles_feed_read_date ON rss_articles(feedId, isRead, dateAdded)',
+        'CREATE INDEX IF NOT EXISTS idx_rss_articles_feed_guid ON rss_articles(feedId, guid)',
+        'CREATE INDEX IF NOT EXISTS idx_rss_articles_feed_fingerprint ON rss_articles(feedId, contentFingerprint)',
+        'CREATE INDEX IF NOT EXISTS idx_local_articles_deleted_added ON local_articles(deletedAt, dateAdded)',
+        'CREATE INDEX IF NOT EXISTS idx_local_articles_doi ON local_articles(doi)',
+        'CREATE INDEX IF NOT EXISTS idx_local_articles_link ON local_articles(link)',
         'CREATE INDEX IF NOT EXISTS idx_local_articles_doi_key ON local_articles(' +
-        DBHelper.doiColumn() + ')')
-      await DBHelper.safeExecuteSql(
-        'CREATE INDEX IF NOT EXISTS idx_local_articles_identity_year ON local_articles(year)')
-      await DBHelper.safeExecuteSql(
+          DBHelper.doiColumn() + ')',
+        'CREATE INDEX IF NOT EXISTS idx_local_articles_identity_year ON local_articles(year)',
         'CREATE INDEX IF NOT EXISTS idx_local_articles_identity ON ' +
-        'local_articles(lower(trim(title)), year, lower(trim(author)))')
-      await DBHelper.safeExecuteSql(
-        'CREATE INDEX IF NOT EXISTS idx_attachments_item ON attachments(itemId, isPrimary)')
-      await DBHelper.safeExecuteSql(
-        'CREATE INDEX IF NOT EXISTS idx_collection_articles_article ON collection_articles(articleId)')
-      await DBHelper.safeExecuteSql(
-        'CREATE INDEX IF NOT EXISTS idx_notes_article ON notes(articleId)')
-      await DBHelper.safeExecuteSql(
-        'CREATE INDEX IF NOT EXISTS idx_ai_chats_article ON ai_chats(articleId, updatedAt)')
-      await DBHelper.safeExecuteSql(
-        'CREATE INDEX IF NOT EXISTS idx_ai_messages_chat ON ai_messages(chatId, id)')
-      await DBHelper.safeExecuteSql(
-        'CREATE INDEX IF NOT EXISTS idx_external_paths_root_type_item ON external_managed_paths(rootUri, pathType, itemId)')
-      await DBHelper.safeExecuteSql(
-        'CREATE INDEX IF NOT EXISTS idx_cloud_sync_events_status_created ON cloud_sync_events(status, createdAt)')
-      await DBHelper.safeExecuteSql(
-        'CREATE INDEX IF NOT EXISTS idx_cloud_sync_objects_remote ON cloud_sync_objects(remotePath)')
-      await DBHelper.safeExecuteSql(
-        'CREATE INDEX IF NOT EXISTS idx_cloud_sync_tombstones_deleted ON cloud_sync_tombstones(deletedAt)')
+          'local_articles(lower(trim(title)), year, lower(trim(author)))',
+        'CREATE INDEX IF NOT EXISTS idx_attachments_item ON attachments(itemId, isPrimary)',
+        'CREATE INDEX IF NOT EXISTS idx_collection_articles_article ON collection_articles(articleId)',
+        'CREATE INDEX IF NOT EXISTS idx_notes_article ON notes(articleId)',
+        'CREATE INDEX IF NOT EXISTS idx_ai_chats_article ON ai_chats(articleId, updatedAt)',
+        'CREATE INDEX IF NOT EXISTS idx_ai_messages_chat ON ai_messages(chatId, id)',
+        'CREATE INDEX IF NOT EXISTS idx_external_paths_root_type_item ON external_managed_paths(rootUri, pathType, itemId)',
+        'CREATE INDEX IF NOT EXISTS idx_cloud_sync_events_status_created ON cloud_sync_events(status, createdAt)',
+        'CREATE INDEX IF NOT EXISTS idx_cloud_sync_objects_remote ON cloud_sync_objects(remotePath)',
+        'CREATE INDEX IF NOT EXISTS idx_cloud_sync_tombstones_deleted ON cloud_sync_tombstones(deletedAt)'
+      ])
     } catch (e) {
       const message: string = (e as Error).message
       hilog.error(DOMAIN, TAG, `ensurePerformanceIndexes failed: ${message}`)
@@ -2735,8 +2743,8 @@ export class DBHelper {
 
   private static async clearExpiredReadClockUnlocked(feedId: number): Promise<void> {
     await DBHelper.executeSqlUnlocked('DELETE FROM rss_deferred_reads WHERE feedId=?', [feedId])
-    await DBHelper.executeSqlUnlocked('DELETE FROM citeora_app_metadata WHERE metadataKey=?',
-      [DBHelper.expiredReadClockKey(feedId)])
+    await DBHelper.executeSqlUnlocked('DELETE FROM citeora_app_metadata WHERE metadataKey=? OR metadataKey GLOB ?',
+      [DBHelper.expiredReadClockKey(feedId), 'rssUndated:' + feedId.toString() + ':*'])
   }
 
   private static async greatestFeedReadClockUnlocked(feedId: number): Promise<number> {
@@ -2914,36 +2922,48 @@ export class DBHelper {
 
   static async insertFeed(feed: RssFeed, initialArticles: RssArticle[] = [],
     cancelled?: () => boolean): Promise<number> {
-    const newId: number = await DBHelper.runTransaction<number>(async (): Promise<number> => {
-      if (cancelled?.()) return -1
-      // Check inside the writer queue so simultaneous dialogs cannot both
-      // pass. Existing legacy duplicates are left untouched.
-      const existing: boolean = await DBHelper.hasFeedUrlUnlocked(feed.url)
-      const id: number = existing ? await DBHelper.repairSurvivingFeedsUnlocked(feed.url) :
-        await DBHelper.insertUnlocked('rss_feeds', DBHelper.feedValues(feed), false)
-      if (id <= 0) return -1
-      if (!existing) {
-        await DBHelper.stampFeedUnlocked(feed.url, true)
-        // The title and retention selected on creation are explicit settings.
-        await DBHelper.executeSqlUnlocked(
-          'UPDATE rss_feeds SET settingsAt=(SELECT changedAt FROM feed_revisions WHERE url=?) WHERE id=?',
-          [feed.url, id])
-      }
-      for (let i: number = 0; i < initialArticles.length; i++) {
-        if (cancelled?.()) throw new Error('RSS addition cancelled')
-        if (await DBHelper.insertArticleUnlocked(initialArticles[i], id) < 0) {
-          throw new Error('Failed to store initial RSS article')
-        }
-      }
-      if (cancelled?.()) throw new Error('RSS addition cancelled')
-      return id
-    })
+    const newId = await DBHelper.runTransaction<number>(() =>
+      DBHelper.insertFeedUnlocked(feed, initialArticles, cancelled))
     if (newId > 0) DBHelper.notifyLibraryChangedForSync()
     return newId
   }
 
-  static async queryAllFeeds(): Promise<Array<RssFeed>> {
+  private static async insertFeedUnlocked(feed: RssFeed, initialArticles: RssArticle[],
+    cancelled?: () => boolean): Promise<number> {
+    if (cancelled?.()) return -1
+    // Check inside the writer queue so simultaneous dialogs cannot both
+    // pass. Existing legacy duplicates are left untouched.
+    const existing: boolean = await DBHelper.hasFeedUrlUnlocked(feed.url)
+    const id: number = existing ? await DBHelper.repairSurvivingFeedsUnlocked(feed.url) :
+      await DBHelper.insertUnlocked('rss_feeds', DBHelper.feedValues(feed), false)
+    if (id <= 0) return -1
+    if (!existing) {
+      await DBHelper.stampFeedUnlocked(feed.url, true)
+      // The title and retention selected on creation are explicit settings.
+      await DBHelper.executeSqlUnlocked(
+        'UPDATE rss_feeds SET settingsAt=(SELECT changedAt FROM feed_revisions WHERE url=?) WHERE id=?',
+        [feed.url, id])
+    }
+    await DBHelper.insertInitialArticlesUnlocked(id, initialArticles, cancelled)
+    return id
+  }
+
+  private static async insertInitialArticlesUnlocked(id: number, initialArticles: RssArticle[],
+    cancelled?: () => boolean): Promise<void> {
+    for (let i: number = 0; i < initialArticles.length; i++) {
+      if (cancelled?.()) throw new Error('RSS addition cancelled')
+      if (await DBHelper.insertArticleUnlocked(initialArticles[i], id) < 0) {
+        throw new Error('Failed to store initial RSS article')
+      }
+    }
+    if (cancelled?.()) throw new Error('RSS addition cancelled')
+  }
+
+  // Sidebar order is local presentation state. Sync, backup and refresh keep
+  // their existing deterministic database order and never export these IDs.
+  static async queryAllFeeds(sidebarOrder: boolean = false): Promise<Array<RssFeed>> {
     if (!DBHelper.store) return []
+    if (sidebarOrder) return DBHelper.runSerializedWrite<RssFeed[]>(() => DBHelper.orderedFeedsUnlocked())
     const resultSet: relationalStore.ResultSet = await DBHelper.safeQuerySql(
       'SELECT f.*, coalesce(r.resetAt,0) AS subscriptionResetAt FROM rss_feeds AS f ' +
       'LEFT JOIN feed_revisions AS r ON r.url = f.url ORDER BY f.id')
@@ -2975,56 +2995,95 @@ export class DBHelper {
     }
   }
 
+  private static readonly FEED_ORDER_KEY: string = 'layout:rssFeedOrder:v1'
+
+  private static async orderedFeedsUnlocked(): Promise<RssFeed[]> {
+    const feeds = await DBHelper.queryAllFeeds()
+    if (feeds.length < 2) return feeds
+    const result = await DBHelper.safeQuerySql(
+      'SELECT metadataValue FROM citeora_app_metadata WHERE metadataKey = ?', [DBHelper.FEED_ORDER_KEY])
+    let stored: string = ''
+    try {
+      if (DBHelper.safeGoToNextRow(result)) stored = DBHelper.safeGetString(result, 'metadataValue')
+    } finally {
+      DBHelper.safeClose(result)
+    }
+    if (!stored) return feeds
+    const remaining = new Map<string, RssFeed>()
+    for (const feed of feeds) remaining.set(feed.id.toString(), feed)
+    const ordered: RssFeed[] = []
+    for (const key of stored.split(',')) {
+      const feed = remaining.get(key)
+      if (!feed) continue
+      ordered.push(feed)
+      remaining.delete(key)
+    }
+    // Ignore removed/invalid/duplicate IDs. New local and remote feeds append.
+    remaining.forEach((feed: RssFeed) => { ordered.push(feed) })
+    return ordered
+  }
+
   /** Returns false for a URL already in use, without changing either subscription. */
   static async updateFeed(feed: RssFeed, expected?: RssFeed | null): Promise<boolean> {
-    const updated: boolean = await DBHelper.runTransaction<boolean>(async (): Promise<boolean> => {
-      const oldUrl: string = await DBHelper.feedUrlUnlocked(feed.id)
-      if (expected) {
-        const baseline = await DBHelper.safeQuerySql(
-          'SELECT f.settingsAt FROM rss_feeds f LEFT JOIN feed_revisions r ON r.url=f.url ' +
-          'WHERE f.id=? AND f.url=? AND COALESCE(r.resetAt,0)=? AND f.title=? AND ' +
-          'COALESCE(f.unreadRetentionDays,0)=? AND COALESCE(f.readRetentionDays,0)=? ' +
-          'AND COALESCE(f.refreshIntervalMinutes,0)=?',
-          [expected.id, expected.url, expected.subscriptionResetAt ?? 0, expected.title,
-            expected.unreadRetentionDays, expected.readRetentionDays, expected.refreshIntervalMinutes])
-        try {
-          if (feed.id !== expected.id || !DBHelper.safeGoToNextRow(baseline)) throw new Error('Feed changed')
-          // A sync may change the settings at the same timestamp. Compare the
-          // form fields above and normalize legacy clocks exactly as queryAllFeeds.
-          const edit = DBHelper.safeGetLong(baseline, 'settingsAt')
-          if ((DBHelper.validRssClock(edit) ? edit : 0) !== expected.settingsAt) throw new Error('Feed changed')
-        } finally {
-          DBHelper.safeClose(baseline)
-        }
-      }
-      if (oldUrl && oldUrl !== feed.url) {
-        if (await DBHelper.hasFeedUrlUnlocked(feed.url, feed.id)) return false
-        await DBHelper.retireFeedCopyUnlocked(oldUrl, feed.id)
-      }
-      const where: relationalStore.RdbPredicates = new relationalStore.RdbPredicates('rss_feeds')
-      where.equalTo('id', feed.id)
-      // An in-flight refresh can update validators after the edit form was opened.
-      // Only changing the URL should reset these fields.
-      const values: relationalStore.ValuesBucket = expected && oldUrl === feed.url ? {
-        'title': feed.title, 'unreadRetentionDays': feed.unreadRetentionDays,
-        'readRetentionDays': feed.readRetentionDays, 'refreshIntervalMinutes': feed.refreshIntervalMinutes,
-        'dateModified': Date.now()
-      } : DBHelper.feedValues(feed)
-      if (await DBHelper.updateUnlocked(values, where) !== 1) throw new Error('Missing feed')
-      if (oldUrl && oldUrl !== feed.url) {
-        await DBHelper.clearExpiredReadClockUnlocked(feed.id)
-        await DBHelper.stampFeedUnlocked(feed.url, true)
-      }
-      // Advance the stored clock in the writer transaction, independent of
-      // the dialog's snapshot. Editing a title cannot revive a deleted feed.
-      await DBHelper.executeSqlUnlocked(
-        'UPDATE rss_feeds SET settingsAt=' + DBHelper.nextRssClockSql('settingsAt',
-          'SELECT changedAt + 1 FROM feed_revisions WHERE url=? AND changedAt<=?') + ' WHERE id=?',
-        [Date.now(), feed.url, DBHelper.MAX_RSS_CLOCK, feed.id])
-      return true
-    })
+    const updated = await DBHelper.runTransaction<boolean>(() => DBHelper.updateFeedUnlocked(feed, expected))
     if (updated) DBHelper.notifyLibraryChangedForSync()
     return updated
+  }
+
+  private static async requireFeedUnlocked(id: number, expected: RssFeed): Promise<void> {
+    const baseline = await DBHelper.safeQuerySql(
+      'SELECT f.settingsAt FROM rss_feeds f LEFT JOIN feed_revisions r ON r.url=f.url ' +
+      'WHERE f.id=? AND f.url=? AND COALESCE(r.resetAt,0)=? AND f.title=? AND ' +
+      'COALESCE(f.unreadRetentionDays,0)=? AND COALESCE(f.readRetentionDays,0)=? ' +
+      'AND COALESCE(f.refreshIntervalMinutes,0)=?',
+      [expected.id, expected.url, expected.subscriptionResetAt ?? 0, expected.title,
+        expected.unreadRetentionDays, expected.readRetentionDays, expected.refreshIntervalMinutes])
+    try {
+      if (id !== expected.id || !DBHelper.safeGoToNextRow(baseline)) throw new Error('Feed changed')
+      // A sync may change the settings at the same timestamp. Compare the
+      // form fields above and normalize legacy clocks exactly as queryAllFeeds.
+      const edit = DBHelper.safeGetLong(baseline, 'settingsAt')
+      if ((DBHelper.validRssClock(edit) ? edit : 0) !== expected.settingsAt) throw new Error('Feed changed')
+    } finally {
+      DBHelper.safeClose(baseline)
+    }
+  }
+
+  private static async updateFeedUnlocked(feed: RssFeed, expected?: RssFeed | null): Promise<boolean> {
+    const oldUrl: string = await DBHelper.feedUrlUnlocked(feed.id)
+    if (expected) await DBHelper.requireFeedUnlocked(feed.id, expected)
+    if (oldUrl !== feed.url) {
+      if (!feed.url.trim()) throw new Error('Missing feed address')
+      if (await DBHelper.hasFeedUrlUnlocked(feed.url, feed.id)) return false
+      if (oldUrl) await DBHelper.retireFeedCopyUnlocked(oldUrl, feed.id)
+    }
+    const where: relationalStore.RdbPredicates = new relationalStore.RdbPredicates('rss_feeds')
+    where.equalTo('id', feed.id)
+    // An in-flight refresh can update validators after the edit form was opened.
+    // Only changing the URL should reset these fields.
+    const values: relationalStore.ValuesBucket = expected && oldUrl === feed.url ? {
+      'title': feed.title, 'unreadRetentionDays': feed.unreadRetentionDays,
+      'readRetentionDays': feed.readRetentionDays, 'refreshIntervalMinutes': feed.refreshIntervalMinutes,
+      'dateModified': Date.now()
+    } : DBHelper.feedValues(feed)
+    if (await DBHelper.updateUnlocked(values, where) !== 1) throw new Error('Missing feed')
+    if (oldUrl !== feed.url) {
+      await DBHelper.clearExpiredReadClockUnlocked(feed.id)
+      await DBHelper.stampFeedUnlocked(feed.url, true)
+    }
+    // Advance the stored clock in the writer transaction, independent of
+    // the dialog's snapshot. Editing a title cannot revive a deleted feed.
+    await DBHelper.executeSqlUnlocked(
+      'UPDATE rss_feeds SET settingsAt=' + DBHelper.nextRssClockSql('settingsAt',
+        'SELECT changedAt + 1 FROM feed_revisions WHERE url=? AND changedAt<=?') + ' WHERE id=?',
+      [Date.now(), feed.url, DBHelper.MAX_RSS_CLOCK, feed.id])
+    // Publish the new policy and the matching cache in the same commit.
+    // A URL replacement instead receives a fresh cache from its new source.
+    if (expected && oldUrl === feed.url && (expected.readRetentionDays !== feed.readRetentionDays ||
+      expected.unreadRetentionDays !== feed.unreadRetentionDays)) {
+      await DBHelper.expireRssUnlocked(feed.id, feed.unreadRetentionDays, feed.readRetentionDays, 'read')
+    }
+    return true
   }
 
   private static async feedUrlUnlocked(id: number): Promise<string> {
@@ -3059,16 +3118,98 @@ export class DBHelper {
     await DBHelper.executeSqlUnlocked('DELETE FROM rss_feeds WHERE id = ?', [id])
   }
 
-  static async deleteFeed(id: number): Promise<void> {
+  static async deleteFeed(id: number, expected?: RssFeed): Promise<void> {
     await DBHelper.runTransaction<void>(async (): Promise<void> => {
+      if (expected) await DBHelper.requireFeedUnlocked(id, expected)
       const url: string = await DBHelper.feedUrlUnlocked(id)
-      if (!url) return
+      if (!url && !expected) return
       // Older versions permitted duplicate URLs. A removal on another
       // device applies by URL, so publish it only on the last local copy.
-      await DBHelper.retireFeedCopyUnlocked(url, id)
+      if (url) await DBHelper.retireFeedCopyUnlocked(url, id)
       await DBHelper.deleteFeedUnlocked(id)
     })
     DBHelper.notifyLibraryChangedForSync()
+  }
+
+  // There is one writer for the complete form. No network waits, tab changes
+  // or sync notifications are allowed between the first write and commit.
+  static async saveManagedFeeds(plan: FeedManagementPlan, cancelled?: () => boolean): Promise<number> {
+    const added = await DBHelper.runTransaction<number>(async (): Promise<number> => {
+      const live = await DBHelper.orderedFeedsUnlocked()
+      if (live.length !== plan.expected.length) throw new Error('Feed changed')
+      const expected = new Map<number, RssFeed>()
+      const remaining = new Set<number>()
+      const addresses = new Set<string>()
+      for (let i = 0; i < live.length; i++) {
+        const row = plan.expected[i]
+        const actual = live[i]
+        if (actual.id !== row.id || actual.url !== row.url ||
+          actual.subscriptionResetAt !== row.subscriptionResetAt) throw new Error('Feed changed')
+        expected.set(row.id, row)
+        remaining.add(row.id)
+        addresses.add(row.url.trim())
+      }
+      // Omission is never an unsubscribe. Require an explicit removal for
+      // every missing ID and an edit for every new temporary ID.
+      for (const id of plan.removed) {
+        if (!remaining.delete(id)) throw new Error('Invalid feed removal')
+      }
+      const edited = new Set<number>()
+      for (const row of plan.edits) {
+        if (!Number.isSafeInteger(row.id) || row.id === 0 || edited.has(row.id) ||
+          (row.id > 0 && !remaining.has(row.id))) throw new Error('Invalid feed edit')
+        edited.add(row.id)
+        if (row.id < 0) remaining.add(row.id)
+        if (expected.get(row.id)?.url !== row.url) {
+          if (!row.url.trim() || addresses.has(row.url.trim())) throw new Error('Duplicate feed')
+          if (!plan.articles.has(row.id)) throw new Error('Missing feed download')
+          addresses.add(row.url.trim())
+        }
+      }
+      for (const id of plan.order) {
+        if (!remaining.delete(id)) throw new Error('Invalid feed order')
+      }
+      if (remaining.size) throw new Error('Invalid feed order')
+      if (cancelled?.()) throw new Error('RSS edit cancelled')
+
+      const inserted = new Map<number, number>()
+      for (const row of plan.edits) {
+        const original = expected.get(row.id)
+        if (!original) {
+          const created = await DBHelper.insertFeedUnlocked(row, plan.articles.get(row.id) ?? [], cancelled)
+          if (created <= 0) throw new Error('Duplicate feed')
+          inserted.set(row.id, created)
+        } else {
+          if (!await DBHelper.updateFeedUnlocked(row, original)) throw new Error('Duplicate feed')
+          if (original.url !== row.url) {
+            // The URL trigger has now cleared the previous registration. Only
+            // publish validators once the new articles are safely inserted.
+            await DBHelper.insertInitialArticlesUnlocked(row.id, plan.articles.get(row.id) ?? [], cancelled)
+            await DBHelper.executeSqlUnlocked(
+              'UPDATE rss_feeds SET etag=?,lastModified=?,lastSyncTime=? WHERE id=? AND url=?',
+              [row.etag, row.lastModified, row.lastSyncTime, row.id, row.url])
+          }
+        }
+      }
+      for (const id of plan.removed) {
+        const source = expected.get(id)
+        if (!source) throw new Error('Feed changed')
+        await DBHelper.requireFeedUnlocked(id, source)
+        if (source.url) await DBHelper.retireFeedCopyUnlocked(source.url, id)
+        await DBHelper.deleteFeedUnlocked(id)
+      }
+      const order = plan.order.map((id: number): number => inserted.get(id) ?? id)
+      if (order.length !== live.length || order.some((id: number, index: number) => id !== live[index].id)) {
+        await DBHelper.executeSqlUnlocked(
+          'INSERT OR REPLACE INTO citeora_app_metadata(metadataKey, metadataValue) VALUES (?, ?)',
+          [DBHelper.FEED_ORDER_KEY, order.join(',')])
+      }
+      if (cancelled?.()) throw new Error('RSS edit cancelled')
+      const firstNew = plan.order.find((id: number) => id < 0)
+      return firstNew === undefined ? 0 : (inserted.get(firstNew) ?? 0)
+    })
+    if (plan.dataChanged) DBHelper.notifyLibraryChangedForSync()
+    return added
   }
 
   // ---------- articles ----------
@@ -3214,12 +3355,63 @@ export class DBHelper {
       DBHelper.insertArticleUnlocked(article, article.feedId))
   }
 
+  // The DOI evidence exchanged between devices expects a decimal key.
+  // Keep collision keys outside the normal signed 32-bit fingerprint range.
+  private static distinctRssFingerprint(fp: string, doi: string): string {
+    const digest = Sha256Compat.hashSmallStringSync(fp + ':' + doi)
+    return (1000000000000000 + parseInt(digest.substring(0, 12), 16)).toString()
+  }
+
+  private static async guidFingerprintUnlocked(feedId: number, article: RssArticle, fp: string): Promise<string> {
+    const doi = DBHelper.importDoi(article.doi)
+    if (!/^10\.\d{4,9}\/[^\s?#@\u001f]+$/.test(doi)) return fp
+    const other = DBHelper.distinctRssFingerprint(fp, doi)
+    const rows = await DBHelper.safeQuerySql(
+      'SELECT guid,doi,contentFingerprint FROM rss_articles WHERE feedId=? AND contentFingerprint IN (?,?) ' +
+      'ORDER BY contentFingerprint=? DESC LIMIT 1', [feedId, fp, other, other])
+    try {
+      if (!DBHelper.safeGoToNextRow(rows)) return fp
+      // A previous collision remains identifiable after its sibling expires.
+      if (DBHelper.safeGetString(rows, 'contentFingerprint') === other) return other
+      const guid = DBHelper.safeGetString(rows, 'guid')
+      const owner = DBHelper.importDoi(DBHelper.safeGetString(rows, 'doi'))
+      return guid && guid !== article.guid && /^10\.\d{4,9}\/[^\s?#@\u001f]+$/.test(owner) && owner !== doi ? other : fp
+    } finally {
+      DBHelper.safeClose(rows)
+    }
+  }
+
+  // A publisher can rotate the GUID of a paper after retention. Only reuse
+  // an eviction when the citation, DOI and non-empty article URL all agree.
+  private static async seenRotatedGuidUnlocked(article: RssArticle): Promise<boolean> {
+    const fp = article.contentFingerprint.trim()
+    const link = article.link.trim()
+    if (article.guidFromRdf || !article.guid.trim() || !fp || !link) return false
+    const doi = DBHelper.importDoi(article.doi)
+    if (!/^10\.\d{4,9}\/[^\s?#@\u001f]+$/.test(doi)) return false
+    const rows = await DBHelper.safeQuerySql(
+      'SELECT k.articleKey FROM rss_rdf_keys k JOIN rss_seen_articles s ' +
+      'ON s.feedId=k.feedId AND s.identityKey=k.articleKey WHERE k.feedId=? AND k.doi IN (?,?) AND k.link=? ' +
+      'AND k.fingerprint IN (?,?) AND NOT EXISTS (SELECT 1 FROM rss_articles WHERE id=k.articleId) LIMIT 1',
+      [article.feedId, doi, article.doi.trim().toLowerCase(), link, fp, DBHelper.distinctRssFingerprint(fp, doi)])
+    let original = ''
+    try {
+      if (DBHelper.safeGoToNextRow(rows)) original = DBHelper.safeGetString(rows, 'articleKey')
+    } finally {
+      DBHelper.safeClose(rows)
+    }
+    if (!original) return false
+    await DBHelper.markRssArticleSeenUnlocked(article.feedId, original)
+    return true
+  }
+
   // An RDF identity can be stronger than a title/author/date hash. If
   // the hash belongs to another paper, store only the new GUID. This
   // keeps both the unique index and pending reads scoped to the right row.
   private static async rdfFingerprintUnlocked(feedId: number, article: RssArticle): Promise<string> {
     const fp: string = article.contentFingerprint.trim()
-    if (!fp || !article.guidFromRdf || !article.guid) return fp
+    if (!fp || !article.guid.trim()) return fp
+    if (!article.guidFromRdf) return DBHelper.guidFingerprintUnlocked(feedId, article, fp)
     const link: string = article.link.trim()
     const doi: string = article.doi.trim().toLowerCase()
     const row: relationalStore.ResultSet = await DBHelper.safeQuerySql(
@@ -4481,6 +4673,14 @@ export class DBHelper {
     }
     // The pending-read trigger, article row and seen marker must either
     // all commit or all roll back, including a failed marker write.
+    let rowId: number = -1
+    const protectArrival = (): void => {
+      if (rowId <= 0 || !DBHelper.rssReadBoundaries.size) return
+      // rss_articles.id is AUTOINCREMENT across all subscriptions.
+      DBHelper.rssReadBoundaries.forEach((scope: RssReadBoundary): void => {
+        if (scope.firstArticle < 0) scope.firstArticle = rowId
+      })
+    }
     return DBHelper.runTransaction<boolean>(async (): Promise<boolean> => {
       const ownerArgs: Array<string | number> = [article.feedId, requestedUrl]
       if (resetAt !== undefined) ownerArgs.push(resetAt)
@@ -4553,6 +4753,7 @@ export class DBHelper {
           await DBHelper.hasRssSeenArticle(article.feedId, '\u001frdfitem:' + article.doi.trim().toLowerCase() +
             '\u001f' + article.title + '\u001f' + article.author + '\u001f' + article.publishDate)))
       if (corroborated || await DBHelper.hasRssSeenArticle(article.feedId, seenKey) ||
+        await DBHelper.seenRotatedGuidUnlocked(article) ||
         (article.guidFromRdf && await DBHelper.hasRssSeenArticle(article.feedId, fingerprint)) ||
         (seenLink.length > 0 && await DBHelper.hasRssSeenArticle(article.feedId, seenLink))) {
         await DBHelper.markRssArticleSeenUnlocked(article.feedId, seenKey, seenLink)
@@ -4613,7 +4814,6 @@ export class DBHelper {
         await DBHelper.restoreNativeGuidReadsUnlocked(article.feedId, guid, link + DBHelper.rdfRevision(article))
       }
       if (!DBHelper.store) throw new Error('DBHelper.store is not initialized')
-      let rowId: number = -1
       try {
         rowId = await DBHelper.store.insert(
           'rss_articles', valueBucket, relationalStore.ConflictResolution.ON_CONFLICT_IGNORE)
@@ -4632,7 +4832,10 @@ export class DBHelper {
       }
       await DBHelper.markRssArticleSeenUnlocked(article.feedId, seenKey, seenLink)
       return true
-    })
+    }, async (): Promise<void> => {
+      // A lost commit acknowledgement can also make rollback fail.
+      if (DBHelper.unconfirmedStore) protectArrival()
+    }, protectArrival)
   }
 
   static async queryArticlesByFeedId(feedId: number): Promise<Array<RssArticle>> {
@@ -4944,22 +5147,24 @@ export class DBHelper {
 
   private static async writeRssReadState(articleId: number, feedId: number, read: boolean): Promise<void> {
     if (!DBHelper.store) throw new Error('DBHelper.store is not initialized')
-    await DBHelper.runTransaction<void>(() => DBHelper.writeRssReadUnlocked(articleId, feedId, read))
-    DBHelper.notifyLibraryChangedForSync()
+    const boundary: RssReadBoundary = { firstArticle: -1, lastPending: -1, previouslyRead: new Set<number>() }
+    if (articleId === 0) DBHelper.rssReadBoundaries.add(boundary)
+    try {
+      const changed = await DBHelper.runTransaction<boolean>(() =>
+        DBHelper.writeRssReadUnlocked(articleId, feedId, read, undefined, boundary))
+      if (changed) DBHelper.notifyLibraryChangedForSync()
+    } finally {
+      DBHelper.rssReadBoundaries.delete(boundary)
+    }
   }
 
   private static async writeRssReadUnlocked(articleId: number, feedId: number, read: boolean,
-    ids?: number[]): Promise<void> {
+    ids?: number[], boundary?: RssReadBoundary): Promise<boolean> {
     const now: number = Date.now()
     const where: string = articleId > 0 ? ' AND id = ?' : feedId > 0 ? ' AND feedId = ?' : ''
-    const feedWhere: string = articleId > 0 ? ' WHERE id = (SELECT feedId FROM rss_articles WHERE id = ?)' :
-      feedId > 0 ? ' WHERE id = ?' : ''
-    const values: number[] = [read ? 1 : 0, now, DBHelper.MAX_RSS_CLOCK, read ? 1 : 0]
-    const feedValues: number[] = [now]
-    if (where.length > 0) {
-      values.push(articleId > 0 ? articleId : feedId)
-      feedValues.push(articleId > 0 ? articleId : feedId)
-    }
+    const values: number[] = [read ? 1 : 0, now, DBHelper.MAX_RSS_CLOCK]
+    const scope: number[] = [read ? 1 : 0]
+    if (where.length > 0) scope.push(articleId > 0 ? articleId : feedId)
     // Include a temporarily hidden choice in the clock floor. A peer can
     // have a faster clock than this device, even after a subscription reset.
     const deferredMatch = (table: string): string =>
@@ -4976,47 +5181,88 @@ export class DBHelper {
     const needsChange = (table: string): string =>
       ' WHERE (isRead <> ? OR EXISTS (SELECT 1 FROM rss_deferred_reads AS d WHERE ' + deferredMatch(table) +
       ' AND d.isRead<>' + table + '.isRead AND d.readModifiedAt>=' + table + '.readModifiedAt))' + where
+    const bulk: boolean = articleId === 0 && read && !ids
+    const liveArgs: number[] = scope.slice()
+    let liveWhere: string = needsChange('rss_articles')
+    if (ids) {
+      liveWhere += ' AND id IN (' + DBHelper.buildBoundPlaceholders(ids.length) + ')'
+      liveArgs.push(...ids)
+    } else if (boundary && boundary.firstArticle > 0) {
+      liveWhere += ' AND id < ?'
+      liveArgs.push(boundary.firstArticle)
+    }
+    if (bulk && boundary && boundary.previouslyRead.size) {
+      // These local integer IDs were read when the user clicked. An
+      // incoming unread in an overlapping merge must remain visible.
+      const skip = Array.from(boundary.previouslyRead).filter((id: number): boolean => Number.isSafeInteger(id))
+      if (skip.length) liveWhere += ' AND id NOT IN (' + skip.join(',') + ')'
+    }
+    const pendingArgs: number[] = scope.slice()
+    let pendingWhere: string = needsChange('rss_pending_reads')
+    if (boundary && boundary.lastPending >= 0) {
+      pendingWhere += ' AND rowid <= ?'
+      pendingArgs.push(boundary.lastPending)
+    }
+    const deferredWhere: string = ' WHERE isRead<>?' + where +
+      ' AND NOT EXISTS (SELECT 1 FROM rss_articles a WHERE a.feedId=rss_deferred_reads.feedId ' +
+      "AND rss_deferred_reads.articleKey IN (a.guid,a.contentFingerprint,CASE WHEN a.guid='' THEN " +
+      "char(31)||'rssread:'||a.contentFingerprint||':'||trim(a.link) END))" +
+      ' AND NOT EXISTS (SELECT 1 FROM rss_pending_reads p WHERE p.feedId=rss_deferred_reads.feedId ' +
+      'AND p.articleKey=rss_deferred_reads.articleKey)'
+    const feeds: number[] = []
+    if (!ids) {
+      // Use exactly the update predicates under the same writer lock. A
+      // pooled reader cannot reliably report another connection's changes().
+      const matches = 'SELECT feedId FROM rss_articles' + liveWhere + (bulk ?
+        ' UNION ALL SELECT feedId FROM rss_pending_reads' + pendingWhere +
+        ' UNION ALL SELECT feedId FROM rss_deferred_reads' + deferredWhere : '')
+      const changed = await DBHelper.safeQuerySql(where ? matches + ' LIMIT 1' :
+        'SELECT DISTINCT feedId FROM (' + matches + ')', bulk ? liveArgs.concat(pendingArgs, scope) : liveArgs)
+      try {
+        while (DBHelper.safeGoToNextRow(changed)) feeds.push(DBHelper.safeGetLong(changed, 'feedId'))
+      } finally {
+        DBHelper.safeClose(changed)
+      }
+      if (!feeds.length) return false
+    }
     await DBHelper.executeSqlUnlocked(
-      'UPDATE rss_articles SET isRead = ?, readModifiedAt = ' + readClock('rss_articles') +
-      needsChange('rss_articles') + (ids ? ' AND id IN (' + ids.map(() => '?').join(',') + ')' : ''),
-      ids ? values.concat(ids) : values)
-    // Mark-all also covers known remote articles waiting for the next
-    // refresh. Keep unseen future articles at their normal unread default.
-    if (articleId === 0 && read && !ids) {
-      const deferredWhere: string = ' WHERE isRead<>?' + where +
-        ' AND NOT EXISTS (SELECT 1 FROM rss_articles a WHERE a.feedId=rss_deferred_reads.feedId ' +
-        "AND rss_deferred_reads.articleKey IN (a.guid,a.contentFingerprint,CASE WHEN a.guid='' THEN " +
-        "char(31)||'rssread:'||a.contentFingerprint||':'||trim(a.link) END))" +
-        ' AND NOT EXISTS (SELECT 1 FROM rss_pending_reads p WHERE p.feedId=rss_deferred_reads.feedId ' +
-        'AND p.articleKey=rss_deferred_reads.articleKey)'
+      'UPDATE rss_articles SET isRead = ?, readModifiedAt = ' + readClock('rss_articles') + liveWhere,
+      values.concat(liveArgs))
+    if (bulk) {
       // Legacy ownership markers include the exact edit clock. Carry
       // them forward only for the choices this bulk edit supersedes.
       for (const table of ['rss_pending_reads', 'rss_deferred_reads']) {
         await DBHelper.executeSqlUnlocked(
           'INSERT OR IGNORE INTO rss_seen_articles(feedId,identityKey,lastSeenAt) ' +
           'SELECT feedId,?||articleKey||char(31)||cast(' + readClock(table) + " AS INTEGER)||':1',? FROM " + table +
-          (table === 'rss_deferred_reads' ? deferredWhere : needsChange(table)) +
+          (table === 'rss_deferred_reads' ? deferredWhere : pendingWhere) +
           " AND substr(articleKey,1,1)<>char(31)" +
           ' AND EXISTS (SELECT 1 FROM rss_seen_articles s WHERE s.feedId=' + table + '.feedId ' +
           'AND s.identityKey=?||' + table + '.articleKey||char(31)||' + table +
           ".readModifiedAt||':'||" + table + '.isRead)',
-          [DBHelper.RSS_LEGACY_GUID, now, DBHelper.MAX_RSS_CLOCK, now, 1, ...feedValues.slice(1), DBHelper.RSS_LEGACY_GUID])
+          [DBHelper.RSS_LEGACY_GUID, now, DBHelper.MAX_RSS_CLOCK, now,
+            ...(table === 'rss_deferred_reads' ? scope : pendingArgs), DBHelper.RSS_LEGACY_GUID])
       }
       await DBHelper.executeSqlUnlocked(
         'UPDATE rss_pending_reads SET isRead = ?, readModifiedAt = ' + readClock('rss_pending_reads') +
-        needsChange('rss_pending_reads'), values)
+        pendingWhere, values.concat(pendingArgs))
       // A pending item without a visible row stays private until the
       // correction arrives. Equal read choices can collapse to one row.
       await DBHelper.executeSqlUnlocked(
         'UPDATE OR REPLACE rss_deferred_reads SET isRead=?, readModifiedAt=' + readClock('rss_deferred_reads') +
-        deferredWhere, values)
+        deferredWhere, values.concat(scope))
     }
     if (ids) {
       await DBHelper.executeSqlUnlocked('UPDATE rss_feeds SET dateModified=? WHERE id IN (' +
         'SELECT DISTINCT feedId FROM rss_articles WHERE id IN (' + ids.map(() => '?').join(',') + '))', [now, ...ids])
     } else {
-      await DBHelper.executeSqlUnlocked('UPDATE rss_feeds SET dateModified = ?' + feedWhere, feedValues)
+      for (let start = 0; start < feeds.length; start += 350) {
+        const batch = feeds.slice(start, start + 350)
+        await DBHelper.executeSqlUnlocked('UPDATE rss_feeds SET dateModified = ? WHERE id IN (' +
+          DBHelper.buildBoundPlaceholders(batch.length) + ')', [now, ...batch])
+      }
     }
+    return true
   }
 
   /** A full archive distinguishes explicit unreads from articles this device never opened. */
@@ -5176,92 +5422,144 @@ export class DBHelper {
     }
   }
 
-  static async cleanupExpiredArticles(feedId: number, unreadRetentionDays: number, readRetentionDays: number): Promise<void> {
+  // The original low-level eviction API expires cache entries by arrival.
+  // Interactive retention uses the last read transition, including a
+  // timestamp received from another device before the first local download.
+  static async cleanupExpiredArticles(feedId: number, unreadRetentionDays: number, readRetentionDays: number,
+    basis: 'arrival' | 'read' = 'arrival'): Promise<boolean> {
     if (!DBHelper.store) throw new Error('DBHelper.store is not initialized')
-    const nowMs: number = Date.now()
-    const unreadCutoff: number = nowMs - unreadRetentionDays * 86400000
-    const readCutoff: number = nowMs - readRetentionDays * 86400000
-    // A provisional reset makes a read row look unread. Keep the cached
-    // article until both retention periods expire or the user edits it.
-    const filter: string = ' WHERE feedId = ? AND dateAdded > 0 AND NOT ' + DBHelper.rssFavoriteSql() + ' ' +
-      'AND ((isRead = 0 AND dateAdded < ?) OR (isRead = 1 AND dateAdded < ?)) ' +
-      'AND (isRead<>0 OR readModifiedAt<>0 OR dateAdded<? OR NOT EXISTS ' +
-      '(SELECT 1 FROM rss_deferred_reads d WHERE d.feedId=rss_articles.feedId AND d.isRead=1 ' +
+    return DBHelper.runTransaction<boolean>(() =>
+      DBHelper.expireRssUnlocked(feedId, unreadRetentionDays, readRetentionDays, basis))
+  }
+
+  private static async expireRssUnlocked(feedId: number, unreadRetentionDays: number, readRetentionDays: number,
+    basis: 'arrival' | 'read'): Promise<boolean> {
+    const nowMs = Date.now()
+    // Invalid legacy settings must not turn a retention pass into a purge.
+    const cutoff = (days: number): number =>
+      Number.isSafeInteger(days) && days >= 1 && days <= 365 ? nowMs - days * 86400000 : 0
+    const unreadCutoff = cutoff(unreadRetentionDays)
+    const readCutoff = cutoff(readRetentionDays)
+    if (!unreadCutoff && !readCutoff) return false
+    // Untimed legacy rows and logical clocks advanced by a fast peer need a
+    // local start. Scope it to this exact read so another article (or the
+    // next read after an explicit unread) gets its own full period.
+    const localKey = "'rssUndated:'||rss_articles.feedId||':'||rss_articles.id||':'||"
+    if (basis === 'read' && readCutoff > 0) {
+      await DBHelper.executeSqlUnlocked(
+        'INSERT OR IGNORE INTO citeora_app_metadata(metadataKey,metadataValue) SELECT ' + localKey + 'readModifiedAt,? ' +
+        'FROM rss_articles WHERE feedId=? AND isRead=1 AND ((coalesce(dateAdded,0)<=0 AND ' +
+        'readModifiedAt<1000000000000) OR readModifiedAt>?) AND ' +
+        'EXISTS (SELECT 1 FROM rss_feeds WHERE id=? AND readRetentionDays=? AND unreadRetentionDays=?)',
+        [nowMs.toString(), feedId, nowMs + 60000, feedId, readRetentionDays, unreadRetentionDays])
+    }
+    // Very old snapshots used sequence numbers (including 1) instead of a
+    // UTC millisecond timestamp. Fall back to delivery for those rows.
+    const readTime = (prefix: string): string => {
+      if (basis === 'arrival') return 'dateAdded'
+      const clock = prefix + 'readModifiedAt'
+      return 'coalesce((SELECT CAST(metadataValue AS INTEGER) FROM citeora_app_metadata WHERE metadataKey=' +
+        localKey + clock + "), CASE WHEN typeof(" + clock + ")='integer' AND " + clock +
+        '>=1000000000000 THEN ' + clock + ' ELSE dateAdded END)'
+    }
+    // A provisional reset makes a read row look unread. Keep it until
+    // both policies expire or the user makes a new explicit choice.
+    const filter: string = ' WHERE feedId = ? AND ((isRead=0 AND dateAdded BETWEEN 1 AND ?) OR ' +
+      '(isRead=1 AND ' + readTime('') + ' BETWEEN 1 AND ?)) AND NOT ' + DBHelper.rssFavoriteSql() +
+      ' AND (isRead<>0 OR readModifiedAt<>0 OR NOT EXISTS (SELECT 1 FROM rss_deferred_reads d ' +
+      'WHERE d.feedId=rss_articles.feedId AND d.isRead=1 AND ' + readTime('d.') + '>? ' +
       'AND d.articleKey IN (rss_articles.guid,rss_articles.contentFingerprint,' + DBHelper.RSS_READ_KEY_SQL + '))) ' +
       'AND EXISTS (SELECT 1 FROM rss_feeds WHERE id = ? AND unreadRetentionDays = ? AND readRetentionDays = ?)'
     const args: number[] = [feedId, unreadCutoff, readCutoff, readCutoff, feedId, unreadRetentionDays, readRetentionDays]
-    // Retention must not forget the highest read clock before a future
-    // unsubscribe. This local value is independent of subscription settings.
-    await DBHelper.runTransaction<void>(async (): Promise<void> => {
-      const key: string = DBHelper.expiredReadClockKey(feedId)
-      // Older versions could lose the seen marker during a reset or a
-      // partial insert. This is the last chance to recover the identity.
-      await DBHelper.rememberCachedRssUnlocked(filter, args)
-      // Remember the original key even if the publisher has not yet
-      // changed protocols. A first rotation can arrive after eviction.
-      await DBHelper.executeSqlUnlocked(
-        'WITH expired AS (SELECT id,feedId,trim(guid) AS guid,lower(trim(doi)) AS doi,readDoiKey,' +
-        "CASE WHEN trim(doi)='' OR trim(contentFingerprint)='' THEN char(31)||title||char(31)||author||char(31)||publishDate " +
-        "ELSE trim(contentFingerprint) END AS fp,trim(link) AS link FROM rss_articles" + filter + ') ' +
-        'INSERT OR IGNORE INTO rss_rdf_keys(feedId,articleKey,articleId,doi,fingerprint,link,readDoiKey) ' +
-        "SELECT feedId,guid,id,doi,fp,link,readDoiKey FROM expired WHERE guid<>'' UNION ALL " +
-        'SELECT e.feedId,x.articleKey,e.id,e.doi,e.fp,e.link,e.readDoiKey FROM expired e ' +
-        'JOIN rss_guid_aliases x ON x.articleId=e.id AND x.feedId=e.feedId', args)
-      // An edit after a provisional reset may outlive the cached row.
-      // Keep that choice behind its original barrier so a correction
-      // cannot republish the previous value, and a real reset discards it.
-      // Start with the expiring rows and look up only their matching
-      // deferred keys, even when a whole subscription is provisional.
-      const edits: string = 'SELECT id,guid,contentFingerprint,isRead,readModifiedAt,feedId,' +
-        DBHelper.RSS_READ_KEY_SQL + ' AS wireKey FROM rss_articles' + filter +
-        " AND typeof(readModifiedAt)='integer' AND readModifiedAt BETWEEN 1 AND ?"
-      await DBHelper.executeSqlUnlocked(
-        'WITH edits AS (' + edits + ') UPDATE OR REPLACE rss_deferred_reads SET (isRead,readModifiedAt)=' +
-        '(SELECT isRead,readModifiedAt FROM edits WHERE rss_deferred_reads.articleKey IN (guid,contentFingerprint,wireKey) ' +
-        'ORDER BY readModifiedAt DESC,isRead ASC LIMIT 1) WHERE rowid IN (' +
-        'SELECT d.rowid FROM edits e CROSS JOIN rss_deferred_reads d WHERE d.feedId=e.feedId ' +
-        'AND d.articleKey IN (e.guid,e.contentFingerprint,e.wireKey) AND (e.readModifiedAt>d.readModifiedAt OR ' +
-        '(e.readModifiedAt=d.readModifiedAt AND e.isRead<d.isRead)))',
-        [...args, DBHelper.MAX_RSS_CLOCK])
-      // A first read, or one newer than the suspected removal, has no
-      // deferred predecessor. Keep the explicit edit available for export
-      // when retention runs before the next sync. Never expose a deferred
-      // choice until the registration has been corrected.
-      await DBHelper.executeSqlUnlocked(
-        'WITH edits AS (' + edits + '), visible AS (SELECT * FROM edits e WHERE NOT EXISTS (' +
-        'SELECT 1 FROM rss_deferred_reads d WHERE d.feedId=e.feedId AND d.articleKey IN (e.guid,e.contentFingerprint,e.wireKey))' +
-        '), choices AS (SELECT feedId,wireKey AS articleKey,isRead,readModifiedAt ' +
-        'FROM visible UNION ALL SELECT e.feedId,x.articleKey,e.isRead,e.readModifiedAt FROM visible e ' +
-        'JOIN rss_guid_aliases x ON x.articleId=e.id AND x.feedId=e.feedId WHERE NOT EXISTS (' +
-        'SELECT 1 FROM rss_articles a WHERE a.feedId=x.feedId AND a.guid=x.articleKey)) ' +
-        'INSERT OR REPLACE INTO rss_pending_reads(feedId,articleKey,isRead,readModifiedAt) ' +
-        "SELECT * FROM choices c WHERE articleKey<>'' AND NOT EXISTS (SELECT 1 FROM rss_pending_reads p " +
-        'WHERE p.feedId=c.feedId AND p.articleKey=c.articleKey AND (p.readModifiedAt>c.readModifiedAt OR ' +
-        '(p.readModifiedAt=c.readModifiedAt AND p.isRead<=c.isRead)))', [...args, DBHelper.MAX_RSS_CLOCK])
-      // SQLite allows fractional REAL values in INTEGER columns. Only
-      // integer UTC milliseconds can supersede an earlier valid clock.
-      const prior: number = await DBHelper.readMetadataVersion(key)
-      await DBHelper.executeSqlUnlocked(
-        'INSERT OR REPLACE INTO citeora_app_metadata (metadataKey, metadataValue) ' +
-        'SELECT ?, CAST(max(readModifiedAt) AS TEXT) FROM rss_articles' + filter +
-        " AND typeof(readModifiedAt)='integer' AND readModifiedAt BETWEEN 1 AND ? HAVING max(readModifiedAt)>?",
-        [key, ...args, DBHelper.MAX_RSS_CLOCK, DBHelper.validRssClock(prior) ? prior : 0])
-      await DBHelper.executeSqlUnlocked('DELETE FROM rss_articles' + filter, args)
-      await DBHelper.reconcileRetiredKeysUnlocked(feedId)
-    })
+    // Most passes have nothing to evict. Avoid rebuilding identity and
+    // synchronization evidence for an empty set.
+    const due = await DBHelper.safeQuerySql('SELECT 1 FROM rss_articles' + filter + ' LIMIT 1', args)
+    try {
+      if (!DBHelper.safeGoToNextRow(due)) return false
+    } finally {
+      DBHelper.safeClose(due)
+    }
+    const key: string = DBHelper.expiredReadClockKey(feedId)
+    // Older versions could lose the seen marker during a reset or a
+    // partial insert. This is the last chance to recover the identity.
+    await DBHelper.rememberCachedRssUnlocked(filter, args)
+    // Remember the original key even if the publisher has not yet
+    // changed protocols. A first rotation can arrive after eviction.
+    await DBHelper.executeSqlUnlocked(
+      'WITH expired AS (SELECT id,feedId,trim(guid) AS guid,lower(trim(doi)) AS doi,readDoiKey,' +
+      "CASE WHEN trim(doi)='' OR trim(contentFingerprint)='' THEN char(31)||title||char(31)||author||char(31)||publishDate " +
+      "ELSE trim(contentFingerprint) END AS fp,trim(link) AS link FROM rss_articles" + filter + ') ' +
+      'INSERT OR IGNORE INTO rss_rdf_keys(feedId,articleKey,articleId,doi,fingerprint,link,readDoiKey) ' +
+      "SELECT feedId,guid,id,doi,fp,link,readDoiKey FROM expired WHERE guid<>'' UNION ALL " +
+      'SELECT e.feedId,x.articleKey,e.id,e.doi,e.fp,e.link,e.readDoiKey FROM expired e ' +
+      'JOIN rss_guid_aliases x ON x.articleId=e.id AND x.feedId=e.feedId', args)
+    // An edit after a provisional reset may outlive the cached row.
+    // Keep that choice behind its original barrier so a correction
+    // cannot republish the previous value, and a real reset discards it.
+    // Start with the expiring rows and look up only their matching
+    // deferred keys, even when a whole subscription is provisional.
+    const edits: string = 'SELECT id,guid,contentFingerprint,isRead,readModifiedAt,feedId,' +
+      DBHelper.RSS_READ_KEY_SQL + ' AS wireKey FROM rss_articles' + filter +
+      " AND typeof(readModifiedAt)='integer' AND readModifiedAt BETWEEN 1 AND ?"
+    await DBHelper.executeSqlUnlocked(
+      'WITH edits AS (' + edits + ') UPDATE OR REPLACE rss_deferred_reads SET (isRead,readModifiedAt)=' +
+      '(SELECT isRead,readModifiedAt FROM edits WHERE rss_deferred_reads.articleKey IN (guid,contentFingerprint,wireKey) ' +
+      'ORDER BY readModifiedAt DESC,isRead ASC LIMIT 1) WHERE rowid IN (' +
+      'SELECT d.rowid FROM edits e CROSS JOIN rss_deferred_reads d WHERE d.feedId=e.feedId ' +
+      'AND d.articleKey IN (e.guid,e.contentFingerprint,e.wireKey) AND (e.readModifiedAt>d.readModifiedAt OR ' +
+      '(e.readModifiedAt=d.readModifiedAt AND e.isRead<d.isRead)))',
+      [...args, DBHelper.MAX_RSS_CLOCK])
+    // A first read, or one newer than the suspected removal, has no
+    // deferred predecessor. Keep the explicit edit available for export
+    // when retention runs before the next sync. Never expose a deferred
+    // choice until the registration has been corrected.
+    await DBHelper.executeSqlUnlocked(
+      'WITH edits AS (' + edits + '), visible AS (SELECT * FROM edits e WHERE NOT EXISTS (' +
+      'SELECT 1 FROM rss_deferred_reads d WHERE d.feedId=e.feedId AND d.articleKey IN (e.guid,e.contentFingerprint,e.wireKey))' +
+      '), choices AS (SELECT feedId,wireKey AS articleKey,isRead,readModifiedAt ' +
+      'FROM visible UNION ALL SELECT e.feedId,x.articleKey,e.isRead,e.readModifiedAt FROM visible e ' +
+      'JOIN rss_guid_aliases x ON x.articleId=e.id AND x.feedId=e.feedId WHERE NOT EXISTS (' +
+      'SELECT 1 FROM rss_articles a WHERE a.feedId=x.feedId AND a.guid=x.articleKey)) ' +
+      'INSERT OR REPLACE INTO rss_pending_reads(feedId,articleKey,isRead,readModifiedAt) ' +
+      "SELECT * FROM choices c WHERE articleKey<>'' AND NOT EXISTS (SELECT 1 FROM rss_pending_reads p " +
+      'WHERE p.feedId=c.feedId AND p.articleKey=c.articleKey AND (p.readModifiedAt>c.readModifiedAt OR ' +
+      '(p.readModifiedAt=c.readModifiedAt AND p.isRead<=c.isRead)))', [...args, DBHelper.MAX_RSS_CLOCK])
+    // SQLite allows fractional REAL values in INTEGER columns. Only
+    // integer UTC milliseconds can supersede an earlier valid clock.
+    const prior: number = await DBHelper.readMetadataVersion(key)
+    await DBHelper.executeSqlUnlocked(
+      'INSERT OR REPLACE INTO citeora_app_metadata (metadataKey, metadataValue) ' +
+      'SELECT ?, CAST(max(readModifiedAt) AS TEXT) FROM rss_articles' + filter +
+      " AND typeof(readModifiedAt)='integer' AND readModifiedAt BETWEEN 1 AND ? HAVING max(readModifiedAt)>?",
+      [key, ...args, DBHelper.MAX_RSS_CLOCK, DBHelper.validRssClock(prior) ? prior : 0])
+    await DBHelper.executeSqlUnlocked('DELETE FROM rss_articles' + filter, args)
+    await DBHelper.reconcileRetiredKeysUnlocked(feedId)
+    return true
   }
 
-  static async cleanupAllExpiredArticles(): Promise<void> {
+  static async cleanupAllExpiredArticles(basis: 'arrival' | 'read' = 'arrival',
+    onFailure?: (id: number, error: Error) => void): Promise<boolean> {
     if (!DBHelper.store) throw new Error('DBHelper.store is not initialized')
     const feeds: Array<RssFeed> = await DBHelper.queryAllFeeds()
-    for (let i = 0; i < feeds.length; i++) {
-      await DBHelper.cleanupExpiredArticles(feeds[i].id, feeds[i].unreadRetentionDays, feeds[i].readRetentionDays)
+    let changed = false
+    for (const feed of feeds) {
+      try {
+        if (await DBHelper.cleanupExpiredArticles(feed.id, feed.unreadRetentionDays, feed.readRetentionDays, basis)) {
+          changed = true
+        }
+      } catch (e) {
+        if (!onFailure) throw e as Error
+        onFailure(feed.id, e as Error)
+      }
     }
     // Seen-memory housekeeping: identities the feeds stopped serving long
     // ago can never resurrect and only bloat the table; deleted feeds leave
     // orphans behind.
     const cutoff: number = Date.now() - 180 * 86400000
     try {
+      await DBHelper.safeExecuteSql(
+        "DELETE FROM citeora_app_metadata WHERE metadataKey GLOB 'rssUndated:*' AND metadataKey NOT IN (" +
+        "SELECT 'rssUndated:'||feedId||':'||id||':'||readModifiedAt FROM rss_articles WHERE isRead=1)")
       // Discard old exported choices only alongside their expired seen
       // identities. Reads awaiting the very first download have no marker.
       await DBHelper.safeExecuteSql(
@@ -5329,6 +5627,7 @@ export class DBHelper {
     } catch (pruneError) {
       hilog.warn(DOMAIN, TAG, `seen-memory prune failed: ${(pruneError as Error).message}`)
     }
+    return changed
   }
 
   /** Advance every feed's read snapshot to the current actual read set.
@@ -5363,15 +5662,28 @@ export class DBHelper {
     }
   }
 
+  private static rssMatchedId(rows: relationalStore.ResultSet, previouslyRead?: Set<number>,
+    unique: boolean = false): number {
+    if (!DBHelper.safeGoToNextRow(rows)) return 0
+    const id = DBHelper.safeGetLongByIndex(rows, 0)
+    const read: boolean = previouslyRead !== undefined && DBHelper.safeGetLongByIndex(rows, 1) === 1
+    if (unique && DBHelper.safeGoToNextRow(rows)) return 0
+    if (read && previouslyRead) previouslyRead.add(id)
+    return id
+  }
+
   /** Resolve a local article id by guid or fingerprint within one feed. */
-  static async queryArticleIdByKey(feedId: number, key: string, includeLocal: boolean = true): Promise<number> {
+  static async queryArticleIdByKey(feedId: number, key: string, includeLocal: boolean = true,
+    previouslyRead?: Set<number>): Promise<number> {
     if (!DBHelper.store) return 0
+    // Piggyback the old status only on the merge's existing unread lookups.
+    const columns: string = previouslyRead ? 'id,isRead' : 'id'
     if (key.startsWith(DBHelper.RSS_RAW_KEY)) {
       const match: relationalStore.ResultSet = await DBHelper.safeQuerySql(
-        'SELECT id FROM rss_articles WHERE feedId=? AND contentFingerprint=? AND ' + SQL_RSS_OPAQUE + '=?',
+        'SELECT ' + columns + ' FROM rss_articles WHERE feedId=? AND contentFingerprint=? AND ' + SQL_RSS_OPAQUE + '=?',
         [feedId, key.substring(DBHelper.RSS_RAW_KEY.length, key.indexOf(':', DBHelper.RSS_RAW_KEY.length)), key])
       try {
-        return DBHelper.safeGoToNextRow(match) ? DBHelper.safeGetLongByIndex(match, 0) : 0
+        return DBHelper.rssMatchedId(match, previouslyRead)
       } finally {
         DBHelper.safeClose(match)
       }
@@ -5380,12 +5692,10 @@ export class DBHelper {
       const split: number = key.indexOf(':', DBHelper.RSS_DOI_KEY.length)
       if (split <= DBHelper.RSS_DOI_KEY.length) return 0
       const match: relationalStore.ResultSet = await DBHelper.safeQuerySql(
-        'SELECT id FROM rss_articles WHERE feedId=? AND contentFingerprint=? AND ' + rssLiveDoiKeySql('') + '=? LIMIT 2',
+        'SELECT ' + columns + ' FROM rss_articles WHERE feedId=? AND contentFingerprint=? AND ' + rssLiveDoiKeySql('') + '=? LIMIT 2',
         [feedId, key.substring(DBHelper.RSS_DOI_KEY.length, split), key])
       try {
-        if (!DBHelper.safeGoToNextRow(match)) return 0
-        const id: number = DBHelper.safeGetLong(match, 'id')
-        return DBHelper.safeGoToNextRow(match) ? 0 : id
+        return DBHelper.rssMatchedId(match, previouslyRead, true)
       } finally {
         DBHelper.safeClose(match)
       }
@@ -5394,23 +5704,24 @@ export class DBHelper {
       const split: number = key.indexOf(':', DBHelper.RSS_LINKED_KEY.length)
       if (split <= DBHelper.RSS_LINKED_KEY.length || split === key.length - 1) return 0
       const paired: relationalStore.ResultSet = await DBHelper.safeQuerySql(
-        "SELECT id FROM rss_articles a WHERE feedId=? AND contentFingerprint=? AND trim(link)=? AND (a.guid='' OR " +
+        'SELECT ' + columns + " FROM rss_articles a WHERE feedId=? AND contentFingerprint=? AND trim(link)=? AND (a.guid='' OR " +
         DBHelper.RSS_PROMOTED_PAIR_SQL + ') LIMIT 1',
         [feedId, key.substring(DBHelper.RSS_LINKED_KEY.length, split), key.substring(split + 1)])
       try {
-        return DBHelper.safeGoToNextRow(paired) ? DBHelper.safeGetLongByIndex(paired, 0) : 0
+        return DBHelper.rssMatchedId(paired, previouslyRead)
       } finally {
         DBHelper.safeClose(paired)
       }
     }
     const resultSet: relationalStore.ResultSet = await DBHelper.safeQuerySql(
-      'SELECT id FROM rss_articles WHERE feedId=? AND (guid=? OR contentFingerprint=?) UNION ALL ' +
-      'SELECT a.id FROM rss_guid_aliases x JOIN rss_articles a ON a.id=x.articleId AND a.feedId=x.feedId ' +
+      'SELECT ' + columns + ' FROM rss_articles WHERE feedId=? AND (guid=? OR contentFingerprint=?) UNION ALL ' +
+      'SELECT ' + (previouslyRead ? 'a.id,a.isRead' : 'a.id') +
+      ' FROM rss_guid_aliases x JOIN rss_articles a ON a.id=x.articleId AND a.feedId=x.feedId ' +
       'WHERE x.feedId=? AND x.articleKey=? UNION ALL ' +
-      'SELECT id FROM rss_articles WHERE feedId=? AND contentFingerprint=? AND ?=1 LIMIT 1',
+      'SELECT ' + columns + ' FROM rss_articles WHERE feedId=? AND contentFingerprint=? AND ?=1 LIMIT 1',
       [feedId, key, key, feedId, key, feedId, DBHelper.RSS_PRIVATE_KEY + key, includeLocal ? 1 : 0])
     try {
-      return DBHelper.safeGoToNextRow(resultSet) ? DBHelper.safeGetLong(resultSet, 'id') : 0
+      return DBHelper.rssMatchedId(resultSet, previouslyRead)
     } finally {
       DBHelper.safeClose(resultSet)
     }
@@ -5498,18 +5809,18 @@ export class DBHelper {
     DBHelper.bibKeys = { generate: generate, suffix: suffix, isValid: isValid, alternative: alternative }
   }
 
-  private static async migrateBibKeys(): Promise<void> {
+  private static async migrateBibKeys(columns?: Map<string, Set<string>>): Promise<void> {
     await DBHelper.addColumnIfMissing('local_articles', 'bibKey',
-      "ALTER TABLE local_articles ADD COLUMN bibKey TEXT NOT NULL DEFAULT ''")
+      "ALTER TABLE local_articles ADD COLUMN bibKey TEXT NOT NULL DEFAULT ''", columns)
     await DBHelper.addColumnIfMissing('local_articles', 'bibKeyLocked',
-      'ALTER TABLE local_articles ADD COLUMN bibKeyLocked INTEGER NOT NULL DEFAULT 0')
+      'ALTER TABLE local_articles ADD COLUMN bibKeyLocked INTEGER NOT NULL DEFAULT 0', columns)
     await DBHelper.safeExecuteSql("CREATE UNIQUE INDEX IF NOT EXISTS idx_bib_key ON local_articles(bibKey COLLATE NOCASE) WHERE bibKey<>''")
     // Keep subsequent startups cheap and resume an interrupted backfill.
     await DBHelper.safeExecuteSql("CREATE INDEX IF NOT EXISTS idx_missing_bib_key ON local_articles(id) WHERE bibKey=''")
     if (!DBHelper.ITEM_COLUMNS.includes('bibKey')) DBHelper.ITEM_COLUMNS.push('bibKey', 'bibKeyLocked')
     for (const name of ['place', 'edition', 'accessDate']) {
       await DBHelper.addColumnIfMissing('local_articles', name,
-        'ALTER TABLE local_articles ADD COLUMN ' + name + " TEXT NOT NULL DEFAULT ''")
+        'ALTER TABLE local_articles ADD COLUMN ' + name + " TEXT NOT NULL DEFAULT ''", columns)
       if (!DBHelper.ITEM_COLUMNS.includes(name)) DBHelper.ITEM_COLUMNS.push(name)
     }
     await DBHelper.runTransaction<number>((): Promise<number> => DBHelper.assignBibKeysUnlocked(true))
@@ -6000,6 +6311,22 @@ export class DBHelper {
   // Backward compatible alias
   static async queryLocalArticleById(id: number): Promise<LiteratureItem | null> {
     return DBHelper.queryLiteratureItemById(id)
+  }
+
+  /** Restore only existing, non-trashed documents. Do not hydrate full article rows per tab. */
+  static async queryActiveLiteratureIds(itemIds: number[]): Promise<Set<number>> {
+    const present: Set<number> = new Set<number>()
+    const ids = DBHelper.validateBatchItemIds(itemIds)
+    if (!ids.length) return present
+    const rows = await DBHelper.safeQuerySql(
+      'SELECT id FROM local_articles WHERE deletedAt=0 AND id IN (' + DBHelper.buildBoundPlaceholders(ids.length) + ')',
+      DBHelper.createItemIdBindArgs(ids))
+    try {
+      while (DBHelper.safeGoToNextRow(rows)) present.add(DBHelper.safeGetLong(rows, 'id'))
+    } finally {
+      DBHelper.safeClose(rows)
+    }
+    return present
   }
 
   static async queryActiveLiteratureItemById(id: number): Promise<LiteratureItem | null> {
@@ -10360,7 +10687,10 @@ export class DBHelper {
     try {
       const tableExisted: boolean = await DBHelper.ftsTableExists()
       const refreshSchema: boolean = rebuild || !tableExisted
-      // Create virtual table
+      // If the index vanished despite a current version marker, record that
+      // it is incomplete before CREATE. A crash must force the next rebuild.
+      const recovering: boolean = !tableExisted && !rebuild
+      if (recovering) await DBHelper.writeMetadataVersion(CITEORA_FTS_MAINTENANCE_KEY, 0)
       await DBHelper.safeExecuteSql(SQL_CREATE_FTS_TABLE)
       // A version change (or a missing/recreated table) is the only time old
       // trigger definitions are replaced. Normal launches only verify them via
@@ -10377,6 +10707,7 @@ export class DBHelper {
       if (refreshSchema) {
         const rebuilt: boolean = await DBHelper.rebuildFtsIndex()
         if (!rebuilt) return false
+        if (recovering) await DBHelper.writeMetadataVersion(CITEORA_FTS_MAINTENANCE_KEY, FTS_MAINTENANCE_VERSION)
       }
       DBHelper.ftsAvailable = true
       return true
@@ -10543,6 +10874,16 @@ export class DBHelper {
     aliases: Map<number, string[]> = new Map<number, string[]>(),
     organization?: CloudOrganization, pdfBaselines?: Map<string, string>, preserveLocal: boolean = false,
     restoreDigest: string = ''): Promise<void> {
+    const incoming: RssIncomingReads = { lastPending: -1, previouslyRead: new Set<number>() }
+    const protectUnreads = (): void => {
+      if (!DBHelper.rssReadBoundaries.size) return
+      DBHelper.rssReadBoundaries.forEach((scope: RssReadBoundary): void => {
+        if (incoming.lastPending >= 0 && (scope.lastPending < 0 || scope.lastPending > incoming.lastPending)) {
+          scope.lastPending = incoming.lastPending
+        }
+        incoming.previouslyRead.forEach((id: number): void => { scope.previouslyRead.add(id) })
+      })
+    }
     await DBHelper.runTransaction<void>(async (): Promise<void> => {
       // Clear the retry markers only if every deferred change also commits.
       if (restoreDigest) await DBHelper.clearBackupRestoreUnlocked(restoreDigest)
@@ -10771,10 +11112,14 @@ export class DBHelper {
         if (blocked.has(change.feedUrl) || retained.has(change.feedUrl)) continue
         const copies: RssFeed[] = byUrl.get(change.feedUrl) ?? []
         for (const copy of copies) {
-          if (copy.id > 0) await DBHelper.applyFeedReadsUnlocked(copy.id, change, resets.get(change.feedUrl) ?? 0)
+          if (copy.id > 0) {
+            await DBHelper.applyFeedReadsUnlocked(copy.id, change, resets.get(change.feedUrl) ?? 0, false, incoming)
+          }
         }
       }
-    })
+    }, async (): Promise<void> => {
+      if (DBHelper.unconfirmedStore) protectUnreads()
+    }, protectUnreads)
   }
 
   // An incoming bare GUID cannot identify a scoped paper, even if the
@@ -10851,7 +11196,7 @@ export class DBHelper {
   }
 
   private static async applyFeedReadsUnlocked(id: number, change: ArchiveReadState, resetAt: number,
-    localRecovery: boolean = false): Promise<void> {
+    localRecovery: boolean = false, incoming?: RssIncomingReads): Promise<void> {
     let pending: boolean = false
     const keys: Array<string> = change.addedKeys.concat(change.removedKeys)
     const firstProof: Map<string, string> = new Map<string, string>()
@@ -10982,7 +11327,7 @@ export class DBHelper {
       const replaceInvalid: number = stamp > resetAt + 1 || (stamp === resetAt + 1 && !read) ? 1 : 0
       keys[j] = await DBHelper.localRssKeyUnlocked(id, keys[j], stamp, read, replaceInvalid)
       if (!keys[j] || (!localRecovery && keys[j].startsWith(DBHelper.RSS_PRIVATE_KEY))) continue
-      const articleId: number = await DBHelper.queryArticleIdByKey(id, keys[j], false)
+      const articleId: number = await DBHelper.queryArticleIdByKey(id, keys[j], false, read ? undefined : incoming?.previouslyRead)
       if (articleId <= 0) {
         if (keys[j].startsWith(DBHelper.RSS_LINKED_KEY)) await DBHelper.bindLinkedReadUnlocked(id, keys[j])
         keys[j] = await DBHelper.pairRetiredReadUnlocked(id, keys[j], stamp)
@@ -10998,15 +11343,31 @@ export class DBHelper {
           await DBHelper.markRssArticleSeenUnlocked(id, DBHelper.RSS_LEGACY_GUID + keys[j] +
             '\u001f' + stamp + ':' + (read ? '1' : '0'))
         }
-        // Older clients send no clock. A legacy update can only supersede
-        // another legacy value. As for live rows, ties prefer unread.
+        // Only an unmatched, explicit unread needs a pending boundary.
+        // Take it once in this transaction before inserting the first one.
+        if (incoming && !read && incoming.lastPending < 0) {
+          const rows = await DBHelper.safeQuerySql('SELECT coalesce(max(rowid),0) AS lastId FROM rss_pending_reads')
+          try {
+            if (!DBHelper.safeGoToNextRow(rows)) throw new Error('Cannot read pending subscription boundary')
+            incoming.lastPending = DBHelper.safeGetLong(rows, 'lastId')
+          } finally {
+            DBHelper.safeClose(rows)
+          }
+        }
+        // Pending rows have a composite primary key. If pairing deleted
+        // the highest rowid, SQLite could otherwise reuse a pre-import ID.
+        const pendingFloor = incoming?.lastPending ?? -1
+        const reserve: boolean = !read && pendingFloor > 0
+        const first: string = reserve ? 'max(?,coalesce((SELECT max(rowid) FROM rss_pending_reads),0))+1' : 'NULL'
+        const args: Array<string | number> = [id, keys[j], read ? 1 : 0, stamp, id, keys[j], replaceInvalid,
+          DBHelper.MAX_RSS_CLOCK, stamp, stamp, read ? 1 : 0]
+        if (reserve) args.unshift(pendingFloor)
         await DBHelper.executeSqlUnlocked(
-          'INSERT OR REPLACE INTO rss_pending_reads (feedId, articleKey, isRead, readModifiedAt) ' +
-          'SELECT ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM rss_pending_reads WHERE feedId = ? ' +
+          'INSERT OR REPLACE INTO rss_pending_reads (rowid, feedId, articleKey, isRead, readModifiedAt) ' +
+          'SELECT ' + first + ', ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM rss_pending_reads WHERE feedId = ? ' +
           "AND articleKey = ? AND (? = 0 OR (typeof(readModifiedAt)='integer' AND readModifiedAt <= ?)) AND (readModifiedAt > ? OR " +
           '(readModifiedAt = ? AND readModifiedAt > 0 AND isRead <= ?)))',
-          [id, keys[j], read ? 1 : 0, stamp, id, keys[j], replaceInvalid, DBHelper.MAX_RSS_CLOCK,
-            stamp, stamp, read ? 1 : 0])
+          args)
         if (keys[j].startsWith(DBHelper.RSS_LINKED_KEY)) {
           const split: number = keys[j].indexOf(':', DBHelper.RSS_LINKED_KEY.length)
           if (split > DBHelper.RSS_LINKED_KEY.length && split < keys[j].length - 1) {
@@ -11910,15 +12271,16 @@ export class DBHelper {
 
   static async prepareMigrationCopies(): Promise<void> {
     if (DBHelper.store && DBHelper.migrationStore === DBHelper.store) return
+    const columns = new Map<string, Set<string>>()
     await DBHelper.safeExecuteSql("CREATE TABLE IF NOT EXISTS storage_switch_pending (" +
       "id INTEGER PRIMARY KEY, oldMode TEXT NOT NULL, oldUri TEXT NOT NULL)")
     await DBHelper.safeExecuteSql("CREATE TABLE IF NOT EXISTS migration_pending_copies (" +
       "itemId INTEGER PRIMARY KEY, sourcePath TEXT NOT NULL, id TEXT NOT NULL, " +
       "fileName TEXT NOT NULL, relativePath TEXT NOT NULL, fileSize INTEGER NOT NULL, copyPath TEXT NOT NULL DEFAULT '')")
     await DBHelper.addColumnIfMissing('migration_pending_copies', 'copyPath',
-      "ALTER TABLE migration_pending_copies ADD COLUMN copyPath TEXT NOT NULL DEFAULT ''")
+      "ALTER TABLE migration_pending_copies ADD COLUMN copyPath TEXT NOT NULL DEFAULT ''", columns)
     await DBHelper.addColumnIfMissing('migration_pending_copies', 'lastMissingPath',
-      "ALTER TABLE migration_pending_copies ADD COLUMN lastMissingPath TEXT NOT NULL DEFAULT ''")
+      "ALTER TABLE migration_pending_copies ADD COLUMN lastMissingPath TEXT NOT NULL DEFAULT ''", columns)
     await DBHelper.safeExecuteSql("CREATE INDEX IF NOT EXISTS migration_legacy_paths " +
       "ON local_articles(filePath) WHERE filePath!=''")
     await DBHelper.safeExecuteSql("CREATE INDEX IF NOT EXISTS migration_pending_hex ON migration_pending_copies(id COLLATE NOCASE)")
@@ -11927,9 +12289,9 @@ export class DBHelper {
     // Keep an unverified fallback reserved, but only allow a duplicate
     // with an independent, pre-move digest to participate in recovery.
     await DBHelper.addColumnIfMissing('migration_retained_files', 'duplicateOwner',
-      'ALTER TABLE migration_retained_files ADD COLUMN duplicateOwner INTEGER NOT NULL DEFAULT 0')
+      'ALTER TABLE migration_retained_files ADD COLUMN duplicateOwner INTEGER NOT NULL DEFAULT 0', columns)
     await DBHelper.addColumnIfMissing('migration_retained_files', 'duplicateDigest',
-      "ALTER TABLE migration_retained_files ADD COLUMN duplicateDigest TEXT NOT NULL DEFAULT ''")
+      "ALTER TABLE migration_retained_files ADD COLUMN duplicateDigest TEXT NOT NULL DEFAULT ''", columns)
     await DBHelper.safeExecuteSql("CREATE INDEX IF NOT EXISTS migration_retained_hex ON migration_retained_files(id COLLATE NOCASE)")
     await DBHelper.safeExecuteSql("CREATE TRIGGER IF NOT EXISTS migration_release_removed " +
       "AFTER DELETE ON migration_retained_files BEGIN DELETE FROM citeora_app_metadata " +
@@ -12807,12 +13169,7 @@ export class DBHelper {
    *  Call this on explicit user refresh to re-sync the cached flag with actual attachment data. */
   static async refreshAllHasPrimaryAttachment(): Promise<void> {
     if (!DBHelper.store) throw new Error('DBHelper.store is not initialized')
-    const sql: string = `UPDATE local_articles SET hasPrimaryAttachment = ` +
-      `CASE WHEN EXISTS (SELECT 1 FROM attachments a WHERE a.itemId = local_articles.id ` +
-      `AND a.isPrimary = 1) THEN 1 ELSE 0 END WHERE hasPrimaryAttachment != ` +
-      `CASE WHEN EXISTS (SELECT 1 FROM attachments a WHERE a.itemId = local_articles.id ` +
-      `AND a.isPrimary = 1) THEN 1 ELSE 0 END`
-    await DBHelper.safeExecuteSql(sql)
+    await DBHelper.safeExecuteSql(DBHelper.PRIMARY_FLAGS)
   }
 
   /** Minimal id+title pairs for note source badges. */

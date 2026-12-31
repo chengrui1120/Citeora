@@ -19,9 +19,20 @@ export class WorkspaceSessionManager {
   private static nextFocus: string = ''
   private static revision: number = 0
 
-  static setCallbacks(onTabsChanged: () => void, onActiveTabChanged: () => void): void {
+  static setCallbacks(onTabsChanged: () => void, onActiveTabChanged: () => void): () => void {
     WorkspaceSessionManager.onTabsChangedCallback = onTabsChanged
     WorkspaceSessionManager.onActiveTabChangedCallback = onActiveTabChanged
+    // An ability can finish restoring before ArkUI mounts, or replace its window
+    // while the session survives. Replay the snapshot without mutating undo/revision.
+    if (WorkspaceSessionManager.initialized) {
+      onTabsChanged()
+      onActiveTabChanged()
+    }
+    return (): void => {
+      if (WorkspaceSessionManager.onActiveTabChangedCallback !== onActiveTabChanged) return
+      WorkspaceSessionManager.onTabsChangedCallback = null
+      WorkspaceSessionManager.onActiveTabChangedCallback = null
+    }
   }
 
   static getTabs(): Array<WorkspaceTab> {
@@ -61,20 +72,25 @@ export class WorkspaceSessionManager {
   }
 
   /** Migrate the legacy mixed tab list without losing open PDFs. */
-  static async init(): Promise<void> {
+  static async init(active: () => boolean = (): boolean => true): Promise<void> {
     if (WorkspaceSessionManager.initialized) return
     const restoredTabs: Array<WorkspaceTab> = await PreferencesUtil.getWorkspaceTabs()
+    if (!active()) return
     const restoredActiveId: string = PreferencesUtil.getActiveTabId()
     const selectedNodeId: string = PreferencesUtil.getSelectedNodeId()
     let context: WorkspaceTab = WorkspaceTab.library()
     let fallbackContext: WorkspaceTab | null = null
     const pdfTabs: Array<WorkspaceTab> = []
+    const seenPdfTabs = new Set<string>()
     const legacyWebsites: Array<WorkspaceTab> = []
 
     for (let i: number = 0; i < restoredTabs.length; i++) {
       const tab: WorkspaceTab = restoredTabs[i]
       if (tab.type === 'pdf') {
-        if (tab.articleId > 0 && !pdfTabs.some((prior: WorkspaceTab) => prior.id === tab.id)) pdfTabs.push(tab)
+        if (Number.isSafeInteger(tab.articleId) && tab.articleId > 0 && !seenPdfTabs.has(tab.id)) {
+          seenPdfTabs.add(tab.id)
+          pdfTabs.push(tab)
+        }
       } else if (tab.type === 'website') {
         // Legacy website context tabs migrate into the browser session below.
         legacyWebsites.push(tab)
@@ -95,14 +111,14 @@ export class WorkspaceSessionManager {
     }
 
     context.isCloseable = false
-    WorkspaceSessionManager.tabs = [context]
-    for (let i: number = 0; i < pdfTabs.length; i++) {
-      WorkspaceSessionManager.tabs.push(pdfTabs[i])
-    }
+    // Do not expose partial validation to a new window. Another ability can
+    // take over the process while a PDF availability query is suspended.
+    const validated = await WorkspaceSessionManager.validateTabs([context, ...pdfTabs], active)
+    if (!active() || WorkspaceSessionManager.initialized) return
+    WorkspaceSessionManager.tabs = validated
     WorkspaceSessionManager.activeTabId =
       WorkspaceSessionManager.findTabIndex(restoredActiveId) >= 0 ? restoredActiveId : context.id
 
-    await WorkspaceSessionManager.validateTabs()
     WorkspaceSessionManager.ensureWorkspaceShape()
 
     // Migrate legacy website tabs into the browser session. Both historical id
@@ -164,7 +180,7 @@ export class WorkspaceSessionManager {
     hilog.info(DOMAIN, TAG, `openPdf: ${tab.id}, total=${WorkspaceSessionManager.getPdfTabs().length}`)
   }
 
-  static setContext(tab: WorkspaceTab): void {
+  static setContext(tab: WorkspaceTab, keepActivePdf: boolean = false): void {
     if (tab.type === 'website') {
       // Website tabs live in the browser multi-tab session, not the workspace.
       WorkspaceSessionManager.routeWebsiteToBrowser(tab)
@@ -175,6 +191,7 @@ export class WorkspaceSessionManager {
       return
     }
     tab.isCloseable = false
+    const stayInReader = keepActivePdf && WorkspaceSessionManager.getActiveTab()?.type === 'pdf'
     const contextIndex: number = WorkspaceSessionManager.findContextIndex()
     if (contextIndex >= 0) {
       WorkspaceSessionManager.tabs[contextIndex] = tab
@@ -185,9 +202,9 @@ export class WorkspaceSessionManager {
     } else {
       WorkspaceSessionManager.tabs.unshift(tab)
     }
-    WorkspaceSessionManager.activeTabId = tab.id
+    if (!stayInReader) WorkspaceSessionManager.activeTabId = tab.id
     WorkspaceSessionManager.notifyTabsChanged()
-    WorkspaceSessionManager.notifyActiveChanged()
+    if (!stayInReader) WorkspaceSessionManager.notifyActiveChanged()
     WorkspaceSessionManager.saveState()
     hilog.info(DOMAIN, TAG, `setContext: ${tab.id} (${tab.type})`)
   }
@@ -421,14 +438,24 @@ export class WorkspaceSessionManager {
     }
   }
 
-  private static async validateTabs(): Promise<void> {
+  private static async validateTabs(tabs: WorkspaceTab[], active: () => boolean): Promise<WorkspaceTab[]> {
     const validTabs: Array<WorkspaceTab> = []
-    for (let i: number = 0; i < WorkspaceSessionManager.tabs.length; i++) {
-      const tab: WorkspaceTab = WorkspaceSessionManager.tabs[i]
+    const pdfIds: number[] = []
+    for (const tab of tabs) {
+      if (tab.type === 'pdf') pdfIds.push(tab.articleId)
+    }
+    const available = new Set<number>()
+    for (let i: number = 0; i < pdfIds.length; i += 500) {
+      if (!active()) return []
+      const batch = await DBHelper.queryActiveLiteratureIds(pdfIds.slice(i, i + 500))
+      batch.forEach((id: number): void => { available.add(id) })
+    }
+    for (const tab of tabs) {
+      if (!active()) break
       let isValid: boolean = true
       if (tab.type === 'collection') {
-        const colId: number = parseInt(tab.id.replace('col_', ''))
-        isValid = await DBHelper.queryCollectionById(colId) !== null
+        const colId: number = Number(tab.id.replace('col_', ''))
+        isValid = Number.isSafeInteger(colId) && colId > 0 && await DBHelper.queryCollectionById(colId) !== null
       } else if (tab.type === 'feed') {
         const feedId: number = parseInt(tab.id.replace('feed_', ''))
         const feeds = await DBHelper.queryAllFeeds()
@@ -440,7 +467,7 @@ export class WorkspaceSessionManager {
           }
         }
       } else if (tab.type === 'pdf') {
-        isValid = await DBHelper.queryActiveLiteratureItemById(tab.articleId) !== null
+        isValid = available.has(tab.articleId)
       }
       // Website tabs no longer enter the workspace session (they route into
       // the browser session), so no website validation branch is needed.
@@ -448,7 +475,7 @@ export class WorkspaceSessionManager {
         validTabs.push(tab)
       }
     }
-    WorkspaceSessionManager.tabs = validTabs
+    return validTabs
   }
 
   private static notifyTabsChanged(): void {

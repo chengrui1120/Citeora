@@ -80,7 +80,25 @@ export class RssParser {
   private itemAbout: string = ''
   private linkText: string = ''
   private feedFormat: string = ''
+  private documentRoot: string = ''
+  private depth: number = 0
+  private inChannel: boolean = false
+  private hasEntries: boolean = false
+  private itemDepth: number = 0
+  private titleDepth: number = 0
+  private titleText: string = ''
+  private articleTitleKey: string = ''
   private pendingAttrs: Array<AttrPair> = []
+
+  // A well-formed web page can also be valid XML. A replacement must prove
+  // that it is a subscription before the writer can retire the old cache.
+  async fetchSubscription(address: string): Promise<RssFeedParseResult> {
+    const result = await this.fetchFeed(address)
+    if (result.notModified || (!result.feedTitle.trim() && !result.articles.length)) {
+      throw new Error('Invalid RSS or Atom document')
+    }
+    return result
+  }
 
   async fetchFeed(url: string, etag: string = '', lastModified: string = ''): Promise<RssFeedParseResult> {
     const result: RssFeedParseResult = new RssFeedParseResult()
@@ -90,7 +108,8 @@ export class RssParser {
       // unchanged feed — zero body traffic on the common path.
       const headers: Record<string, string> = {
         'Accept': 'application/rss+xml, application/atom+xml, application/xml, text/xml, text/html, */*',
-        'User-Agent': 'Mozilla/5.0 (Linux; HarmonyOS) Citeora/2.5.2 RSS Reader',
+        'Cache-Control': 'no-cache',
+        'User-Agent': 'Mozilla/5.0 (Linux; HarmonyOS) Citeora/2.5.3 RSS Reader',
         'Accept-Encoding': 'identity'
       }
       if (etag.length > 0) {
@@ -127,6 +146,11 @@ export class RssParser {
       } catch (parseErr) {
         throw new Error('XML 解析失败: ' + (parseErr as Error).message)
       }
+      // A captive portal can reply HTTP 200 with a well-formed HTML page.
+      // Never advance refresh time or validators for that response.
+      if (this.hasEntries ? !this.articles.length : !this.feedTitle) {
+        throw new Error('Invalid RSS or Atom document')
+      }
       result.feedTitle = this.feedTitle
       result.feedDescription = this.feedDescription
       result.feedLink = this.feedLink
@@ -141,7 +165,7 @@ export class RssParser {
     return result
   }
 
-  async syncFeed(feed: RssFeed, forceFull: boolean = false): Promise<number> {
+  async syncFeed(feed: RssFeed, forceFull: boolean = false, canStart?: () => boolean): Promise<number> {
     const key: string = RssParser.requestKey(feed)
     if (feed.id > 0) {
       const existing: Promise<number> | undefined = RssParser.inFlightSyncs.get(key)?.result
@@ -169,6 +193,9 @@ export class RssParser {
         // Fall through and register a fresh full task below.
       }
     }
+    // The caller may have left the foreground while the earlier request
+    // finished. Keep its committed rows, without starting another download.
+    if (canStart && !canStart()) return 0
     const task: Promise<number> = this.syncFeedOnce(feed, forceFull)
     if (feed.id > 0) {
       RssParser.inFlightSyncs.set(key, { feed: feed, result: task })
@@ -214,23 +241,10 @@ export class RssParser {
     let newCount: number = 0
     let writeError: string = ''
     const failed: RssArticle[] = []
-    let skippedFrontMatter: number = 0
-    // Insert in REVERSE feed order (Zotero's toSave trick): feeds list the
-    // newest entry first, so reversing makes the newest item get the largest
-    // dateAdded and the dateAdded-DESC list keeps the feed's own order
-    // within one sync batch instead of showing it inverted.
-    for (let i = parseResult.articles.length - 1; i >= 0; i--) {
-      const article: RssArticle = parseResult.articles[i]
+    const batch = RssParser.articlesForInsert(parseResult.articles)
+    const skippedFrontMatter = parseResult.articles.length - batch.length
+    for (const article of batch) {
       article.feedId = feed.id
-      article.contentFingerprint = RssParser.generateFingerprint(article.title, article.author, article.publishDate)
-      // TOC-alert feeds (IEEE etc.) re-serve non-literature front/back matter
-      // with a FRESH document id every issue, so dedup never catches them and
-      // they would surface as the issue's only "new" items while the actual
-      // papers were already delivered as early access. Skip them.
-      if (RssParser.isFrontMatterArticle(article.title)) {
-        skippedFrontMatter++
-        continue
-      }
       try {
         const inserted: boolean = await DBHelper.insertArticleIfAbsent(article, requestedUrl, feed.subscriptionResetAt)
         if (inserted) {
@@ -259,9 +273,10 @@ export class RssParser {
       }
       if (writeError) throw new RssWriteFailure(writeError, newCount)
     }
-    // Persist fresh validators (keep old ones when this response sent none).
-    if (parseResult.etag.length > 0) feed.etag = parseResult.etag
-    if (parseResult.lastModified.length > 0) feed.lastModified = parseResult.lastModified
+    // Only a 304 can reuse the previous body's validators. A new response
+    // may drop either or both headers independently.
+    feed.etag = parseResult.etag ?? ''
+    feed.lastModified = parseResult.lastModified ?? ''
     feed.lastSyncTime = Date.now()
     try {
       await DBHelper.updateFeedRefreshState(feed, requestedUrl)
@@ -274,27 +289,52 @@ export class RssParser {
   }
 
   async syncAllFeeds(downloaded?: Map<number, string>, forceFull: boolean = false,
-    onSuccess?: (feed: RssFeed) => void): Promise<void> {
+    onSuccess?: (feed: RssFeed) => void, canStart?: () => boolean): Promise<void> {
     const feeds: Array<RssFeed> = await DBHelper.queryAllFeeds()
     for (let i = 0; i < feeds.length; i++) {
+      if (canStart && !canStart()) break
+      let inserted: number = 0
       try {
         if (!forceFull || downloaded?.get(feeds[i].id) !== RssParser.downloadKey(feeds[i])) {
           // A joined background task updates its own feed object, not this snapshot.
           const current: RssSyncTask | undefined = RssParser.inFlightSyncs.get(RssParser.requestKey(feeds[i]))
           const source: RssFeed = forceFull ? feeds[i] : (current?.feed ?? feeds[i])
-          await this.syncFeed(feeds[i], forceFull)
-          onSuccess?.(feeds[i])
-          // A 304 still needs a full retry when the selected feed has no cache.
-          if (!source.notModifiedStreak) downloaded?.set(feeds[i].id, RssParser.downloadKey(source))
-        }
-        if (forceFull) {
-          await DBHelper.cleanupExpiredArticles(feeds[i].id, feeds[i].unreadRetentionDays, feeds[i].readRetentionDays)
+          inserted = await this.syncFeed(feeds[i], forceFull, canStart)
+          if (!canStart || canStart()) {
+            onSuccess?.(feeds[i])
+            // A 304 still needs a full retry when the selected feed has no cache.
+            if (!source.notModifiedStreak) downloaded?.set(feeds[i].id, RssParser.downloadKey(source))
+          }
         }
       } catch (e) {
+        inserted = RssParser.insertedBeforeFailure(e as Error) ?? 0
         const err = e as BusinessError
         hilog.error(DOMAIN, TAG, `Failed to sync feed ${feeds[i].title}: ${err.message}`)
       }
+      if (forceFull || inserted > 0) {
+        try {
+          await DBHelper.cleanupExpiredArticles(feeds[i].id, feeds[i].unreadRetentionDays,
+            feeds[i].readRetentionDays, 'read')
+        } catch (e) {
+          hilog.warn(DOMAIN, TAG, `Failed to expire feed ${feeds[i].id}: ${(e as Error).message}`)
+        }
+      }
     }
+  }
+
+  // The list reads newest insert first. Insert in reverse source order on
+  // both initial download and refresh, omitting recurring covers and TOCs.
+  static articlesForInsert(articles: RssArticle[]): RssArticle[] {
+    const batch: RssArticle[] = []
+    for (let i = articles.length - 1; i >= 0; i--) {
+      const article = articles[i]
+      if (RssParser.isFrontMatterArticle(article.title)) continue
+      if (!article.contentFingerprint) {
+        article.contentFingerprint = RssParser.generateFingerprint(article.title, article.author, article.publishDate)
+      }
+      batch.push(article)
+    }
+    return batch
   }
 
   static generateFingerprint(title: string, author: string, date: string): string {
@@ -374,6 +414,14 @@ export class RssParser {
     this.articles = []
     this.currentArticle = new RssArticle()
     this.feedFormat = ''
+    this.documentRoot = ''
+    this.depth = 0
+    this.inChannel = false
+    this.hasEntries = false
+    this.itemDepth = 0
+    this.titleDepth = 0
+    this.titleText = ''
+    this.articleTitleKey = ''
     this.pendingAttrs = []
   }
 
@@ -411,7 +459,18 @@ export class RssParser {
       this.currentArticle.guid = this.itemAbout
       this.currentArticle.guidFromRdf = true
     }
-    if (this.currentArticle.title.length > 0) this.articles.push(this.currentArticle)
+    if (this.currentArticle.title.length > 0) {
+      // Earlier releases trimmed each XML fragment individually. Preserve
+      // that identity for GUID-less items while displaying the full title.
+      if (this.articleTitleKey && this.articleTitleKey !== this.currentArticle.title &&
+        this.articleTitleKey.replace(/\s/g, '') === this.currentArticle.title.replace(/\s/g, '')) {
+        this.currentArticle.contentFingerprint = RssParser.generateFingerprint(this.articleTitleKey,
+          this.currentArticle.author, this.currentArticle.publishDate)
+      }
+      this.articles.push(this.currentArticle)
+    }
+    this.articleTitleKey = ''
+    this.itemDepth = 0
     this.itemAbout = ''
     this.isInItem = false
   }
@@ -419,13 +478,38 @@ export class RssParser {
   private handleToken(eventType: xml.EventType, parseInfo: xml.ParseInfo): void {
     if (eventType === xml.EventType.START_TAG) {
       const tagName: string = parseInfo.getName()
+      this.depth++
+      // Atom titles may contain XHTML. Nested tags and their attributes
+      // are presentation only, never a link or another feed entry.
+      if (this.titleDepth) {
+        this.pendingAttrs = []
+        return
+      }
+      if (this.depth === 1) this.documentRoot = tagName === 'rdf:RDF' ? 'RDF' : tagName
+      if (this.depth === 2) {
+        this.inChannel = (this.documentRoot === 'rss' || this.documentRoot === 'RDF') && tagName === 'channel'
+      }
       this.currentTag = tagName
       this.currentHref = ''
       this.linkText = ''
 
+      if (tagName === 'title') {
+        const mainTitle = this.isInItem ? this.depth === this.itemDepth + 1 :
+          (this.documentRoot === 'feed' && this.depth === 2) || (this.inChannel && this.depth === 3)
+        if (mainTitle) this.titleDepth = this.depth
+        this.titleText = ''
+        this.currentTag = ''
+        this.pendingAttrs = []
+        return
+      }
+
       if (tagName === 'item' || tagName === 'entry') {
+        if ((this.documentRoot === 'feed' && this.depth === 2 && tagName === 'entry') ||
+          (this.documentRoot === 'RDF' && this.depth === 2 && tagName === 'item') ||
+          (this.inChannel && this.depth === 3 && tagName === 'item')) this.hasEntries = true
         this.finishItem()
         this.isInItem = true
+        this.itemDepth = this.depth
         this.currentArticle = new RssArticle()
         this.flushPendingAttrs(tagName)
         return
@@ -443,31 +527,33 @@ export class RssParser {
       }
     } else if (eventType === xml.EventType.END_TAG) {
       const tagName: string = parseInfo.getName()
+      if (this.titleDepth) {
+        if (this.titleDepth === this.depth) {
+          const title = this.titleText.trim()
+          if (this.isInItem) this.applyArticleField('title', title)
+          else this.feedTitle = title
+          this.titleDepth = 0
+          this.titleText = ''
+        }
+        this.depth--
+        return
+      }
+      if (this.depth === 2) this.inChannel = false
+      this.depth--
       if (tagName === 'item' || tagName === 'entry') {
         this.finishItem()
         this.currentArticle = new RssArticle()
       }
       this.currentTag = ''
       this.currentHref = ''
-    } else if (eventType === xml.EventType.TEXT || eventType === xml.EventType.CDSECT) {
+    } else if (eventType === xml.EventType.TEXT || eventType === xml.EventType.CDSECT ||
+      eventType === xml.EventType.ENTITY_REFERENCE) {
       const text: string = parseInfo.getText()
-      const trimmed: string = text.trim()
-      if (trimmed.length === 0 || this.currentTag.length === 0) {
+      if (this.titleDepth) {
+        this.titleText += text
+        if (this.isInItem && this.titleDepth === this.depth) this.articleTitleKey += text.trim()
         return
       }
-      if (this.currentTag === 'item' || this.currentTag === 'entry') {
-        return
-      }
-      hilog.info(DOMAIN, TAG, `TEXT: tag="${this.currentTag}", isInItem=${this.isInItem}, text="${trimmed.substring(0, 40)}"`)
-      if (!this.isInItem) {
-        this.applyFeedField(this.currentTag, trimmed)
-      } else {
-        this.applyArticleField(this.currentTag, trimmed)
-      }
-    } else if (eventType === xml.EventType.START_DOCUMENT || eventType === xml.EventType.END_DOCUMENT) {
-      // skip
-    } else if (eventType === xml.EventType.ENTITY_REFERENCE) {
-      const text: string = parseInfo.getText()
       const trimmed: string = text.trim()
       if (trimmed.length === 0 || this.currentTag.length === 0) {
         return
@@ -529,9 +615,7 @@ export class RssParser {
   }
 
   private applyFeedField(tagName: string, value: string): void {
-    if (tagName === 'title') {
-      this.feedTitle = value
-    } else if (tagName === 'description' || tagName === 'subtitle') {
+    if (tagName === 'description' || tagName === 'subtitle') {
       this.feedDescription = value
     } else if (tagName === 'link') {
       if (value.length > 0) {

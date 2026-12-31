@@ -13,6 +13,22 @@
       "value": "Citeora"
     },
     {
+      "name": "startup_window_failed",
+      "value": "Citeora 主界面加载失败"
+    },
+    {
+      "name": "startup_library_failed",
+      "value": "暂时无法打开本地文库"
+    },
+    {
+      "name": "startup_session_failed",
+      "value": "暂时无法恢复上次打开的标签页"
+    },
+    {
+      "name": "startup_retry_hint",
+      "value": "请重试。重试不会清除本地文献和附件。"
+    },
+    {
       "name": "perm_download_reason",
       "value": "用于导入本地 PDF 和 EPUB 文档文件"
     },
@@ -95,6 +111,22 @@
     {
       "name": "btn_mark_all_read",
       "value": "全部标记已读"
+    },
+    {
+      "name": "rss_manage",
+      "value": "管理订阅"
+    },
+    {
+      "name": "rss_mark_feed_read",
+      "value": "本订阅全部标记已读"
+    },
+    {
+      "name": "rss_feed_read_done",
+      "value": "本订阅的文章已全部标记为已读"
+    },
+    {
+      "name": "rss_all_read_done",
+      "value": "所有订阅的文章已全部标记为已读"
     },
     {
       "name": "btn_sync_now",
@@ -547,6 +579,38 @@
     {
       "name": "ctx_open_pdf",
       "value": "打开 PDF"
+    },
+    {
+      "name": "ctx_export_pdf",
+      "value": "导出 PDF"
+    },
+    {
+      "name": "msg_pdf_exporting",
+      "value": "正在导出 PDF…"
+    },
+    {
+      "name": "msg_pdf_exported",
+      "value": "PDF 已导出"
+    },
+    {
+      "name": "msg_pdf_export_missing",
+      "value": "本机没有可导出的 PDF，请先下载或添加附件"
+    },
+    {
+      "name": "msg_pdf_export_invalid",
+      "value": "PDF 不完整或无法读取，请重新下载或替换附件"
+    },
+    {
+      "name": "msg_pdf_export_changed",
+      "value": "文献或主 PDF 已变更，请确认后重新导出"
+    },
+    {
+      "name": "msg_pdf_export_exists",
+      "value": "该文件已存在，请换一个文件名或保存位置"
+    },
+    {
+      "name": "msg_pdf_export_failed",
+      "value": "导出 PDF 失败，请检查文件权限和剩余空间"
     },
     {
       "name": "ctx_open_folder",
@@ -2546,7 +2610,7 @@
     },
     {
       "name": "help_web_feed_text1",
-      "value": "长按或右键点击订阅源，可编辑或取消订阅。"
+      "value": "在「管理订阅」中拖动手柄调整顺序，点选订阅源可编辑或取消订阅。也可长按或右键点击订阅源。"
     },
     {
       "name": "help_web_feed_text2",
