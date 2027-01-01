@@ -142,8 +142,8 @@ struct Index {
   @StorageLink('prefsReady') @Watch('onPrefsReady') prefsReady: number = 0
   @StorageLink('dbReady') @Watch('onDbReady') dbReady: number = 0
   @StorageProp('workspaceRestoring') @Watch('connectWorkspaceWhenReady') workspaceRestoring: boolean = true
-  @StorageLink('playLaunchSignature') @Watch('onStartupVisibilityChanged') playLaunchSignature: boolean = false
-  @StorageLink('dbInitError') @Watch('onDbInitError') dbInitError: string = ''
+  @StorageLink('playLaunchSignature') @Watch('onLaunchVisibilityChanged') playLaunchSignature: boolean = false
+  @StorageLink('dbInitError') @Watch('onStartupErrorChanged') dbInitError: string = ''
   @StorageLink('storageInitError') @Watch('onStorageInitError') storageInitError: string = ''
   @StorageLink('externalPermissionLost') @Watch('onExternalPermissionLost') externalPermissionLost: boolean = false
   private prefsInitialized: boolean = false
@@ -214,7 +214,7 @@ struct Index {
   @StorageLink('helpGuideFirstRun') helpGuideFirstRun: boolean = false
   @StorageLink('themeFontPrimary') fontPrimary: string = ''
   @StorageLink('themeFontSecondary') fontSecondary: string = ''
-  @StorageLink('themePageBackground') pageBackground: string = ''
+  @StorageLink('themePageBackground') @Watch('onTopSurfaceChanged') pageBackground: string = ''
   @StorageLink('themeHoverOverlay') hoverOverlay: string = ''
   @StorageLink('themeBrandPrimary') brandPrimary: string = ''
   @StorageLink('themeRowSelected') rowSelected: string = ''
@@ -223,7 +223,7 @@ struct Index {
   @StorageLink('themeSidebarBackground') sidebarBackground: string = ''
   @StorageLink('themeFontWarning') fontWarning: string = ''
   @StorageLink('themeWarningBackground') warningBackground: string = ''
-  @StorageProp('currentColorMode') currentColorMode: number = 1
+  @StorageLink('currentColorMode') currentColorMode: number = 1
   private websiteImportController: CustomDialogController | null = null
   @State searchFocusTrigger: number = 0
   @State pdfSearchFocusTrigger: number = 0
@@ -528,6 +528,20 @@ struct Index {
         this.tabBarVersion++
       }
     )
+  }
+
+  private onTopSurfaceChanged(): void {
+    this.getUIContext().getHostContext()?.eventHub.emit('citeora.topSurfaceChanged')
+  }
+
+  private onLaunchVisibilityChanged(): void {
+    this.onStartupVisibilityChanged()
+    this.onTopSurfaceChanged()
+  }
+
+  private onStartupErrorChanged(): void {
+    this.onDbInitError()
+    this.onTopSurfaceChanged()
   }
 
   private onStartupVisibilityChanged(): void {
@@ -1145,7 +1159,9 @@ struct Index {
     .width('100%').height('100%')
     .onKeyEvent((event: KeyEvent) => this.workspaceKey(event))
     .padding({ left: this.fold.left, right: this.fold.right, top: this.fold.top, bottom: this.fold.bottom })
-    .backgroundColor(this.pageBackground)
+    .backgroundColor(this.dbInitError || !this.pageBackground ? $r('app.color.page_background') : this.pageBackground)
+    .expandSafeArea([SafeAreaType.SYSTEM, SafeAreaType.CUTOUT],
+      [SafeAreaEdge.TOP, SafeAreaEdge.START, SafeAreaEdge.END])
   }
 
   @Builder
@@ -1626,6 +1642,8 @@ struct Index {
     if (this.showCitationDialog || this.showBibRules) {
       Stack({ alignContent: this.contentAreaWidth < 600 ? Alignment.Bottom : Alignment.Center }) {
         Column().width('100%').height('100%').backgroundColor($r('app.color.hover_overlay'))
+          .expandSafeArea([SafeAreaType.SYSTEM, SafeAreaType.CUTOUT],
+            [SafeAreaEdge.TOP, SafeAreaEdge.START, SafeAreaEdge.END])
           .onClick(() => { this.dismissCitation() })
         Column() {
           if (this.showBibRules) {
@@ -1657,6 +1675,8 @@ struct Index {
         .width('100%')
         .height('100%')
         .backgroundColor($r('app.color.hover_overlay'))
+        .expandSafeArea([SafeAreaType.SYSTEM, SafeAreaType.CUTOUT],
+          [SafeAreaEdge.TOP, SafeAreaEdge.START, SafeAreaEdge.END])
 
       Column() {
         WelcomeStorageDialog({
@@ -1689,6 +1709,8 @@ struct Index {
         .width('100%')
         .height('100%')
         .backgroundColor($r('app.color.hover_overlay'))
+        .expandSafeArea([SafeAreaType.SYSTEM, SafeAreaType.CUTOUT],
+          [SafeAreaEdge.TOP, SafeAreaEdge.START, SafeAreaEdge.END])
         .onClick(() => {
           this.requestUi('settingsBackRequest')
         })
@@ -3593,9 +3615,10 @@ struct Index {
   private handleThemeModeChange(mode: number): void {
     // mode: 0=dark, 1=light, 2=auto
     this.currentColorMode = mode
-    const prefNames: string[] = ['dark', 'light', 'auto']
-    const prefName: string = prefNames[mode]
-    
+    const schemeId = AppStorage.get<string>('currentColorScheme') ?? DEFAULT_SCHEME_ID
+    const initialDark = resolveIsDark(mode)
+    applyThemeToAppStorage(schemeId, initialDark)
+
     const context: common.UIAbilityContext | undefined =
       AppStorage.get<common.UIAbilityContext>('abilityContext')
     if (context !== undefined) {
@@ -3606,17 +3629,19 @@ struct Index {
           ConfigurationConstant.ColorMode.COLOR_MODE_NOT_SET,
         ]
         context.getApplicationContext().setColorMode(colorModes[mode])
+        // Configuration callbacks may arrive before context.config is updated.
+        // Only use the context again if it actually changed during this call.
+        if (mode === 2) {
+          const dark = resolveIsDark(mode)
+          if (dark !== initialDark && dark !== AppStorage.get<boolean>('themeIsDark')) {
+            applyThemeToAppStorage(schemeId, dark)
+          }
+        }
       } catch (e) {
         hilog.error(DOMAIN, TAG, 'handleThemeModeChange failed: %{public}s', (e as Error).message)
       }
     }
-    PreferencesUtil.setColorMode(prefName)
-    
-    // Update theme palette for runtime colors
-    const isDark: boolean = resolveIsDark(mode)
-    const schemeId: string = AppStorage.get<string>('currentColorScheme') ?? DEFAULT_SCHEME_ID
-    applyThemeToAppStorage(schemeId, isDark)
-    
+
     // Show confirmation message
     const modeLabels: Resource[] = [
       $r('app.string.theme_dark'),

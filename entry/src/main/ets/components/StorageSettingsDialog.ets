@@ -13,7 +13,7 @@ import { DisplaySettings } from './DisplaySettings'
 import { UIContext } from '@kit.ArkUI'
 import { LibraryTransferTask, TransferSnapshot } from '../services/LibraryTransferTask'
 import { LibraryTransferProgress, LibraryTransferResult, LibraryTransferService } from '../services/LibraryTransferService'
-import { common, ConfigurationConstant, Want, bundleManager } from '@kit.AbilityKit'
+import { common, Want, bundleManager } from '@kit.AbilityKit'
 import { deviceInfo, pasteboard } from '@kit.BasicServicesKit'
 import { Environment, fileIo as fs, picker } from '@kit.CoreFileKit'
 import { hilog } from '@kit.PerformanceAnalysisKit'
@@ -21,7 +21,7 @@ import { I18nUtil } from '../utils/I18nUtil'
 import { ServiceMsg } from '../utils/ServiceMsg'
 import { FolderPickerHelper } from '../utils/FolderPickerHelper'
 import { i18n } from '@kit.LocalizationKit'
-import { applyThemeToAppStorage, SCHEME_IDS, SCHEME_LABELS, SCHEME_BRAND_COLORS, SCHEME_BRAND_COLORS_DARK, DEFAULT_SCHEME_ID, resolveIsDark } from '../utils/ThemePalette'
+import { applyThemeToAppStorage, SCHEME_IDS, SCHEME_LABELS, SCHEME_BRAND_COLORS, SCHEME_BRAND_COLORS_DARK, DEFAULT_SCHEME_ID } from '../utils/ThemePalette'
 
 async function decideLegacyType(ui: UIContext, title: string, local: string, incoming: string): Promise<boolean> {
   try {
@@ -90,7 +90,7 @@ export struct StorageSettingsDialog {
   @State selectedThemeMode: number = 1
   @State selectedSchemeId: string = 'A'
   @State selectedLanguage: string = 'auto'
-  @State isDarkMode: boolean = false
+  @StorageProp('themeIsDark') isDarkMode: boolean = false
   @State appVersionName: string = ''
   @State openingRelease: boolean = false
   @State copyingRelease: boolean = false
@@ -150,7 +150,6 @@ export struct StorageSettingsDialog {
     this.selectedThemeMode = this.currentColorMode
     this.selectedSchemeId = AppStorage.get<string>('currentColorScheme') ?? DEFAULT_SCHEME_ID
     this.selectedLanguage = PreferencesUtil.getAppLanguage()
-    this.isDarkMode = resolveIsDark(this.selectedThemeMode)
     try {
       bundleManager.getBundleInfoForSelf(bundleManager.BundleFlag.GET_BUNDLE_INFO_DEFAULT)
         .then((info: bundleManager.BundleInfo): void => {
@@ -729,25 +728,8 @@ export struct StorageSettingsDialog {
     this.selectedThemeMode = mode
     const prefNames: string[] = ['dark', 'light', 'auto']
     const prefName: string = prefNames[mode]
-    const context: common.UIAbilityContext | undefined =
-      AppStorage.get<common.UIAbilityContext>('abilityContext')
-    if (context !== undefined) {
-      try {
-        const colorModes: Array<ConfigurationConstant.ColorMode> = [
-          ConfigurationConstant.ColorMode.COLOR_MODE_DARK,
-          ConfigurationConstant.ColorMode.COLOR_MODE_LIGHT,
-          ConfigurationConstant.ColorMode.COLOR_MODE_NOT_SET,
-        ]
-        context.getApplicationContext().setColorMode(colorModes[mode])
-      } catch (e) {
-        hilog.error(0xA000, 'StorageSettings', `applyThemeMode failed: ${(e as Error).message}`)
-      }
-    }
+    // The host publishes the selected mode before asking the OS to change it.
     PreferencesUtil.setColorMode(prefName)
-    const isDark: boolean = resolveIsDark(mode)
-    this.isDarkMode = isDark
-    const schemeId: string = AppStorage.get<string>('currentColorScheme') ?? DEFAULT_SCHEME_ID
-    applyThemeToAppStorage(schemeId, isDark)
     this.onThemeModeChange(mode)
   }
 
@@ -1458,7 +1440,6 @@ export struct StorageSettingsDialog {
     this.selectedSchemeId = schemeId
     PreferencesUtil.setColorScheme(schemeId)
     AppStorage.setOrCreate<string>('currentColorScheme', schemeId)
-    this.isDarkMode = resolveIsDark(this.selectedThemeMode)
     applyThemeToAppStorage(schemeId, this.isDarkMode)
   }
 

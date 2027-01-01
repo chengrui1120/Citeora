@@ -15,7 +15,7 @@ export struct LaunchSignature {
   private watchdog: number = -1
   private deadline: number = 0
   private remaining: number = 0
-  private dark: boolean = false
+  @StorageProp('themeIsDark') @Watch('onInkColorChanged') dark: boolean = resolveIsDark(2)
 
   aboutToAppear(): void {
     // The scene must remain usable if the renderer never sends onReady or onFinish.
@@ -84,6 +84,13 @@ export struct LaunchSignature {
     SignatureInk.draw(this.surface, this.inkProgress, this.dark)
   }
 
+  private onInkColorChanged(): void {
+    // During playback the next frame uses the new ink. The held signature
+    // has no more frames, so update it without restarting the animation.
+    if (!this.holding || this.stopped || this.fadingOut) return
+    try { this.paint() } catch (_) { this.finish() }
+  }
+
   private holdSignature(): void {
     if (this.stopped || this.holding) return
     this.holding = true
@@ -133,7 +140,6 @@ export struct LaunchSignature {
         .width('86%').constraintSize({ maxWidth: 546, maxHeight: '85%' }).aspectRatio(620 / 230)
         .accessibilityLevel('no')
         .onReady((): void => {
-          this.dark = resolveIsDark(2)
           this.start()
         })
     }
@@ -141,6 +147,8 @@ export struct LaunchSignature {
     .backgroundColor($r('app.color.start_window_background'))
     .radialGradient({ center: ['50%', '49%'], radius: '76%',
       colors: [[$r('app.color.launch_glow'), 0], [$r('app.color.start_window_background'), 1]] })
+    .expandSafeArea([SafeAreaType.SYSTEM, SafeAreaType.CUTOUT],
+      [SafeAreaEdge.TOP, SafeAreaEdge.START, SafeAreaEdge.END])
     .opacity(this.fadingOut ? 0 : 1)
     .animation({ duration: 240, curve: Curve.EaseOut })
     .focusable(true).defaultFocus(true)

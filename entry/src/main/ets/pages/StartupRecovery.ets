@@ -8,5 +8,8 @@ struct StartupRecovery {
     Stack() {
       StartupFailure({ title: $r('app.string.startup_window_failed') })
     }.width('100%').height('100%')
+      .backgroundColor($r('app.color.page_background'))
+      .expandSafeArea([SafeAreaType.SYSTEM, SafeAreaType.CUTOUT],
+        [SafeAreaEdge.TOP, SafeAreaEdge.START, SafeAreaEdge.END])
   }
 }

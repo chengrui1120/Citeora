@@ -512,7 +512,7 @@ export struct PdfReaderView {
   onAssistant: () => void = () => {}
   private appliedPageRequest: number = 0
 
-  @StorageProp('currentColorMode') @Watch('onColorModeChanged') currentColorMode: number = 1
+  @StorageProp('themeIsDark') @Watch('onColorModeChanged') isDarkMode: boolean = false
 
   @State currentPage: number = 1
   @State totalPages: number = 0
@@ -560,7 +560,6 @@ export struct PdfReaderView {
   @State readerAreaHeight: number = 0
   @State @Watch('publishLayer') showAnnotationColorPicker: boolean = false
   @State @Watch('publishLayer') showReaderThemePicker: boolean = false
-  @State isDarkMode: boolean = false
   @State @Watch('publishLayer') popupMode: string = ''
   @State contextMenuX: number = 0
   @State contextMenuY: number = 0
@@ -767,10 +766,7 @@ export struct PdfReaderView {
   }
 
   private onColorModeChanged(): void {
-    // ColorMode: 0 = DARK, 1 = LIGHT, -1 = NOT_SET
-    const isDark: boolean = this.currentColorMode === 0
-    this.isDarkMode = isDark
-    this.runViewerScript("window.setThemeBlendMode(" + (isDark ? 'true' : 'false') + ')')
+    this.runViewerScript("window.setThemeBlendMode(" + (this.isDarkMode ? 'true' : 'false') + ')')
   }
 
   private loadReaderThemePreferences(): void {
@@ -1557,8 +1553,10 @@ export struct PdfReaderView {
       // ArkWeb does not await a JavaScript Promise result on this platform. Load annotations before
       // starting the asynchronous PDF parse so the first render always sees the persisted collection.
       this.annotationBridge.onDocumentReady = readyEvent
+      const initialDark = this.isDarkMode
       await this.runJs('window.loadAnnotations(' + session.json + ', ' +
-        session.id.toString() + ', ' + session.revision.toString() + ', ' + session.readOnly.toString() + ');' +
+        session.id.toString() + ', ' + session.revision.toString() + ', ' + session.readOnly.toString() +
+        ', ' + (initialDark ? 'true' : 'false') + ');' +
         "window.setAnnotationTool('select', '" + this.highlightColor + "', " +
           JSON.stringify('Text Note') + ');' +
         "window.setSelectionColor('rgba(113,173,253,0.42)');window.finishPdfTransfer(" + signal + ')', 8000)
@@ -1622,6 +1620,7 @@ export struct PdfReaderView {
       this.saveStatus = session.saveStatus()
       this.totalPages = readyPages
       this.viewerReady = true
+      if (initialDark !== this.isDarkMode) this.onColorModeChanged()
       if (this.pageRequest && this.pageRequest !== this.appliedPageRequest) this.onPageRequest()
       this.updateTranslationEntry()
       if (this.pdfSearchActive && this.pdfSearchQuery.trim().length > 0) {

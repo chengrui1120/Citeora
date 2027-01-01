@@ -479,6 +479,7 @@ export function applyThemeToAppStorage(schemeId: string, isDark: boolean): void 
     return
   }
   const palette: Record<string, string> = isDark ? pair.dark : pair.light
+  AppStorage.setOrCreate<boolean>('themeIsDark', isDark)
   for (let i = 0; i < THEME_TOKENS.length; i++) {
     const key: string = THEME_TOKENS[i]
     const value: string | undefined = palette[key]

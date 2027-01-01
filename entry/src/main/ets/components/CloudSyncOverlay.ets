@@ -1283,6 +1283,8 @@ export struct CloudSyncOverlay {
     Stack({ alignContent: this.windowWidth < 600 ? Alignment.Bottom : Alignment.Center }) {
       if (this.opened && this.task.started) {
         Column().width('100%').height('100%').backgroundColor($r('app.color.hover_overlay'))
+          .expandSafeArea([SafeAreaType.SYSTEM, SafeAreaType.CUTOUT],
+            [SafeAreaEdge.TOP, SafeAreaEdge.START, SafeAreaEdge.END])
           .onClick(() => { this.collapse() })
         this.dialog()
       } else if (!this.hiddenTray()) {

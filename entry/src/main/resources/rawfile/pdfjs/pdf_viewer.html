@@ -1096,6 +1096,7 @@
       isDarkTheme = mql.matches;
       if (mql.addEventListener) {
         mql.addEventListener('change', function (e) {
+          if (typeof window.__citeoraAnnotationDark === 'boolean' || isDarkTheme === e.matches) return;
           isDarkTheme = e.matches;
           renderAllAnnotations();
         });
@@ -3378,8 +3379,10 @@
       var session = annotationSession;
       try {
         statusHost.textContent = viewerMessages.parsing;
-        // Initialize dark mode detection before rendering
-        isDarkTheme = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        // The host may force a palette different from ArkWeb's media query.
+        if (typeof window.__citeoraAnnotationDark !== 'boolean') {
+          isDarkTheme = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        }
         if (!transferBytes || transferOffset !== transferBytes.length) {
           throw new Error(viewerMessages.incomplete);
         }
@@ -3662,7 +3665,7 @@
           });
       });
     }
-    window.loadAnnotations = function (value, session, revision, readOnly) {
+    window.loadAnnotations = function (value, session, revision, readOnly, dark) {
       var ids = new Set();
       if (!Array.isArray(value) || value.some(function (item) {
         if (!item || typeof item !== 'object' || Array.isArray(item)) return true;
@@ -3692,8 +3695,9 @@
         migrateLegacyAnnotations(annotations);
         migratedLegacySnapshot = snapshotAnnotations();
       }
-      // Initialize dark mode detection
-      isDarkTheme = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      if (typeof dark === 'boolean') window.__citeoraAnnotationDark = dark;
+      isDarkTheme = typeof window.__citeoraAnnotationDark === 'boolean' ?
+        window.__citeoraAnnotationDark : window.matchMedia('(prefers-color-scheme: dark)').matches;
       // Selection color is now fixed blue, no dynamic update
       renderAllAnnotations();
       return String(annotations.length);
@@ -4153,6 +4157,9 @@
     };
 
     window.setThemeBlendMode = function (isDark) {
+      if (typeof isDark !== 'boolean') return;
+      window.__citeoraAnnotationDark = isDark;
+      if (isDarkTheme === isDark) return;
       isDarkTheme = isDark;
       renderAllAnnotations();
     };

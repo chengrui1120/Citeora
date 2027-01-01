@@ -123,9 +123,9 @@
     "SELECT_PRODUCT_NAME": "default",
     "MODULE_BUILD_DIR": "E:\\github\\chengrui1120.github.io\\Citeora\\build",
     "BUNDLE_NAME": "com.citeora.huawei",
-    "VERSION_CODE": 2050002,
-    "VERSION_NAME": "2.5.2",
-    "BUILD_VERSION": "28",
+    "VERSION_CODE": 2050003,
+    "VERSION_NAME": "2.5.3",
+    "BUILD_VERSION": "29",
     "BUILD_PATH": {
       "OUTPUT_PATH": "E:\\github\\chengrui1120.github.io\\Citeora\\build\\outputs\\default"
     },
@@ -182,7 +182,8 @@
               "signAlg": "SHA256withECDSA",
               "profile": "E:/github/chengrui1120.github.io/keyDoc/CiteoraRelease.p7b",
               "certpath": "E:/github/chengrui1120.github.io/keyDoc/Citeora.cer"
-            }
+            },
+            "source": "build-profile.json5"
           }
         ]
       },

@@ -2,6 +2,7 @@ import { AbilityConstant, Configuration, ConfigurationConstant, UIAbility, Want 
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { window } from '@kit.ArkUI';
 import lazy { FoldMonitor } from '../utils/FoldMonitor';
+import { StatusBar } from '../utils/StatusBar';
 import { DBHelper } from '../model/DBHelper';
 import { LiteratureItem } from '../model/LiteratureItem';
 import { BibKeyService } from '../services/BibKeyService';
@@ -24,6 +25,8 @@ export default class EntryAbility extends UIAbility {
   private preferencesReady: boolean = false
   private workspaceInitStarted: boolean = false
   private mainStage?: window.WindowStage
+  private statusBar?: StatusBar
+  private recoveryVisible: boolean = false
   private loadGeneration: number = 0
   private retryPending: number = 0
   private pageLoading: boolean = false
@@ -41,8 +44,25 @@ export default class EntryAbility extends UIAbility {
   }
 
   private readonly windowEvent = (event: window.WindowStageEventType): void => {
-    if (event === window.WindowStageEventType.SHOWN) this.startupMark('window shown')
-    if (event === window.WindowStageEventType.ACTIVE) this.startupMark('window active')
+    if (event === window.WindowStageEventType.SHOWN || event === window.WindowStageEventType.ACTIVE) {
+      this.startupMark(event === window.WindowStageEventType.SHOWN ? 'window shown' : 'window active')
+      this.onTopSurfaceChanged()
+    }
+  }
+
+  private readonly onTopSurfaceChanged = (): void => {
+    this.restoreStatusBar(false)
+  }
+
+  private restoreStatusBar(force: boolean = true): void {
+    if (!this.mainStage || this.destroyed) return
+    try {
+      if (!this.statusBar) this.statusBar = StatusBar.attach(this.mainStage, this.context)
+      this.statusBar?.refresh(this.recoveryVisible, force)
+    } catch (_) {
+      // Styling is optional. A later window or theme event can try again.
+      hilog.info(DOMAIN, 'CiteoraStatusBar', 'Status bar not available yet')
+    }
   }
 
   private readonly onWorkspaceVisible = (): void => {
@@ -67,6 +87,7 @@ export default class EntryAbility extends UIAbility {
     this.createdAt = Date.now()
     this.context.eventHub?.on('citeora.retryStartup', this.retryStartup)
     this.context.eventHub?.on('citeora.workspaceVisible', this.onWorkspaceVisible)
+    this.context.eventHub?.on('citeora.topSurfaceChanged', this.onTopSurfaceChanged)
     DBHelper.configureBibKeys(BibKeyService.assign, BibKeyService.suffix, LiteratureItem.validBibKey,
       BibKeyService.alternative)
     try {
@@ -87,6 +108,7 @@ export default class EntryAbility extends UIAbility {
     this.detachWindow()
     this.context.eventHub?.off('citeora.retryStartup', this.retryStartup)
     this.context.eventHub?.off('citeora.workspaceVisible', this.onWorkspaceVisible)
+    this.context.eventHub?.off('citeora.topSurfaceChanged', this.onTopSurfaceChanged)
     if (this.trashCleanupTimerId !== -1) {
       clearInterval(this.trashCleanupTimerId)
       this.trashCleanupTimerId = -1
@@ -95,15 +117,19 @@ export default class EntryAbility extends UIAbility {
   }
 
   onConfigurationUpdate(newConfig: Configuration): void {
-    // When the system color mode changes and the app is in auto (follow system) mode,
-    // re-apply the theme palette so runtime tokens match the new effective mode.
-    const currentMode: number = AppStorage.get<number>('currentColorMode') ?? 1
-    if (currentMode === 2) {
-      const schemeId: string = AppStorage.get<string>('currentColorScheme') ?? DEFAULT_SCHEME_ID
-      const isDark: boolean = newConfig.colorMode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK
-      applyThemeToAppStorage(schemeId, isDark)
-      hilog.info(DOMAIN, 'testTag', 'System colorMode changed, re-applied theme (isDark=%{public}s)', isDark.toString())
-    }
+    this.syncSystemPalette(newConfig)
+    // Native configuration callbacks can precede resource color resolution.
+    // Read the latest surface after this turn, never a captured window/color.
+    if (newConfig.colorMode !== undefined) Promise.resolve().then(this.onTopSurfaceChanged)
+  }
+
+  private syncSystemPalette(config: Configuration): void {
+    if (AppStorage.get<number>('currentColorMode') !== 2) return
+    if (config.colorMode !== ConfigurationConstant.ColorMode.COLOR_MODE_DARK &&
+      config.colorMode !== ConfigurationConstant.ColorMode.COLOR_MODE_LIGHT) return
+    const dark = config.colorMode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK
+    if (AppStorage.get<boolean>('themeIsDark') === dark) return
+    applyThemeToAppStorage(AppStorage.get<string>('currentColorScheme') ?? DEFAULT_SCHEME_ID, dark)
   }
 
   onNewWant(want: Want, launchParam: AbilityConstant.LaunchParam): void {
@@ -123,7 +149,7 @@ export default class EntryAbility extends UIAbility {
     try {
       windowStage.on('windowStageEvent', this.windowEvent)
     } catch (_) {
-      // Window events are diagnostic only. UIAbility remains the lifecycle owner.
+      // Foreground and page events also restore the status bar.
     }
 
     AppStorage.setOrCreate('abilityContext', this.context)
@@ -145,9 +171,16 @@ export default class EntryAbility extends UIAbility {
       AppStorage.setOrCreate('storageInitError', '')
       AppStorage.setOrCreate('currentColorMode', 1)
       AppStorage.setOrCreate('currentColorScheme', 'A')
+      // A new ability can reuse AppStorage before its saved theme is available.
+      const mode = this.context?.config?.colorMode
+      if (mode !== undefined && (mode === ConfigurationConstant.ColorMode.COLOR_MODE_LIGHT ||
+        mode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK)) {
+        AppStorage.setOrCreate<boolean>('themeIsDark', mode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK)
+      }
       AppStorage.setOrCreate('externalPermissionLost', false)
       AppStorage.setOrCreate('openStorageSettings', 0)
     }
+    this.restoreStatusBar()
     this.loadPage(windowStage, 0)
     if (!this.preferencesReady) this.openLibrary()
     else this.activateLibraryWhenVisible()
@@ -172,6 +205,8 @@ export default class EntryAbility extends UIAbility {
         return
       }
       this.contentLoaded = !recovery
+      this.recoveryVisible = recovery
+      this.onTopSurfaceChanged()
       this.startupMark(recovery ? 'recovery page loaded' : 'index loaded')
       if (recovery) return
       FoldMonitor.start(windowStage)
@@ -315,6 +350,9 @@ export default class EntryAbility extends UIAbility {
     this.pageLoading = false
     this.retryPending = 0
     this.workspaceVisible = false
+    this.statusBar?.dispose()
+    this.statusBar = undefined
+    this.recoveryVisible = false
     try { this.mainStage.off('windowStageEvent', this.windowEvent) } catch (_) {}
     this.mainStage = undefined
     FoldMonitor.stop()
@@ -329,6 +367,8 @@ export default class EntryAbility extends UIAbility {
     if (this.destroyed) return
     this.inForeground = true
     this.startupMark('foreground')
+    if (this.preferencesReady && this.context.config) this.syncSystemPalette(this.context.config)
+    this.restoreStatusBar()
     AppStorage.setOrCreate<boolean>('rssInBackground', false)
     this.retryPageWhenVisible()
     this.activateLibraryWhenVisible()

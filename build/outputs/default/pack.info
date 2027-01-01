@@ -1,0 +1,58 @@
+{
+	"summary": {
+		"app": {
+			"bundleName": "com.citeora.huawei",
+			"bundleType": "app",
+			"version": {
+				"code": 2050003,
+				"name": "2.5.3",
+				"build": "29"
+			}
+		},
+		"modules": [
+			{
+				"mainAbility": "EntryAbility",
+				"deviceType": [
+					"tablet",
+					"2in1",
+					"phone"
+				],
+				"abilities": [
+					{
+						"name": "EntryAbility",
+						"label": "$string:EntryAbility_label"
+					}
+				],
+				"extensionAbilities": [
+					{
+						"name": "EntryBackupAbility",
+						"forms": []
+					}
+				],
+				"distro": {
+					"moduleType": "entry",
+					"installationFree": false,
+					"deliveryWithInstall": true,
+					"moduleName": "entry"
+				},
+				"apiVersion": {
+					"compatible": 24,
+					"releaseType": "Release",
+					"target": 24
+				}
+			}
+		]
+	},
+	"packages": [
+		{
+			"deviceType": [
+				"tablet",
+				"2in1",
+				"phone"
+			],
+			"moduleType": "entry",
+			"deliveryWithInstall": true,
+			"name": "entry-default"
+		}
+	]
+}

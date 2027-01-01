@@ -316,6 +316,8 @@ export struct TransferTaskOverlay {
     Stack({ alignContent: this.windowWidth < 600 ? Alignment.Bottom : Alignment.Center }) {
       if (this.visible && this.opened) {
         Column().width('100%').height('100%').backgroundColor($r('app.color.hover_overlay'))
+          .expandSafeArea([SafeAreaType.SYSTEM, SafeAreaType.CUTOUT],
+            [SafeAreaEdge.TOP, SafeAreaEdge.START, SafeAreaEdge.END])
           .onClick(() => { this.collapse() })
         this.TaskDialog()
       } else if (this.visible && !this.settingsOpen) {
