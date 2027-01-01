@@ -44,22 +44,13 @@ export struct EmptyState {
   @Prop animateIcon: boolean = true
   onAction: (() => void) | null = null
   @State private visible: boolean = false
-  @State private iconBounce: number = 0
-  @State private iconScaleState: number = 1
-  // Timers must be cleared on destroy: mutating @State of a destroyed
-  // component keeps its node alive and leaves a permanent ghost overlay.
   private pendingShowTimerId: number = -1
-  private iconAnimTimerId: number = -1
 
   aboutToAppear(): void {
     this.pendingShowTimerId = setTimeout(() => {
       this.pendingShowTimerId = -1
       this.visible = true
     }, 120)
-
-    if (this.animateIcon && (this.sceneType === 'welcome' || this.sceneType === 'empty' || this.sceneType === 'no-data')) {
-      this.startIconAnimation()
-    }
   }
 
   aboutToDisappear(): void {
@@ -67,18 +58,13 @@ export struct EmptyState {
       clearTimeout(this.pendingShowTimerId)
       this.pendingShowTimerId = -1
     }
-    if (this.iconAnimTimerId !== -1) {
-      clearInterval(this.iconAnimTimerId)
-      this.iconAnimTimerId = -1
-    }
   }
 
-  private startIconAnimation(): void {
-    this.iconAnimTimerId = setInterval(() => {
-      if (this.sceneType === 'welcome' || this.sceneType === 'empty' || this.sceneType === 'no-data') {
-        this.iconBounce = Math.sin(Date.now() * 0.002) * 3
-      }
-    }, 50)
+  private iconScale(): number {
+    if (!this.animateIcon || (this.sceneType !== 'welcome' && this.sceneType !== 'empty' && this.sceneType !== 'no-data')) {
+      return 1
+    }
+    return this.visible ? 1.03 : 0.97
   }
 
   private getSceneStyles(): SceneStyles {
@@ -185,9 +171,9 @@ export struct EmptyState {
           SymbolGlyph(this.icon)
             .fontSize(this.getSceneStyles().iconSize)
             .fontColor([this.getSceneStyles().iconColor])
-            .scale({ x: this.iconScaleState + this.iconBounce * 0.01, y: this.iconScaleState + this.iconBounce * 0.01 })
-            .animation({ duration: 1000, curve: Curve.EaseInOut })
         }
+        .scale({ x: this.iconScale(), y: this.iconScale() })
+        .animation({ duration: 1570, curve: Curve.EaseInOut, iterations: -1, playMode: PlayMode.Alternate })
       }
       .opacity(this.visible ? 1.0 : 0.0)
       .scale({ x: this.visible ? 1.0 : 0.85, y: this.visible ? 1.0 : 0.85 })
